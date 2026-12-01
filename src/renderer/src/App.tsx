@@ -575,6 +575,17 @@ export function App() {
     updateLayout((l) => addTab(l, id, paneId))
   }
 
+  // "Show in tree" (from the diff tab): open the worktree's Files tab beside it and ask it to reveal the file.
+  const [filesReveal, setFilesReveal] = useState<Record<string, { path: string; n: number }>>({})
+  const revealInTree = (fromTermId: string, projectId: string, worktreePath: string, path: string) => {
+    const p = config?.projects.find((x) => x.id === projectId)
+    const wt = worktrees[projectId]?.find((w) => w.path === worktreePath)
+    if (!p || !wt) return
+    openFiles(p, wt, paneOfTerm(layoutRef.current, fromTermId) ?? undefined)
+    const t = termsRef.current.find((x) => x.kind === 'files' && x.projectId === projectId && x.worktreePath === worktreePath)
+    if (t) setFilesReveal((m) => ({ ...m, [t.id]: { path, n: (m[t.id]?.n ?? 0) + 1 } }))
+  }
+
   const closeTerm = (id: string) => {
     const k = termsRef.current.find((t) => t.id === id)?.kind
     if (k !== 'diff' && k !== 'reply' && k !== 'files') window.api.pty.kill(id)
@@ -1369,7 +1380,7 @@ export function App() {
             const pid = termPane(t.id)
             const visible = !!pid && layout.panes[pid].active === t.id
             if (t.kind === 'files')
-              return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} />
+              return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} />
             if (t.kind === 'reply')
               return (
                 <ReplyView
@@ -1392,6 +1403,7 @@ export function App() {
                   rect={pid ? body(rects[pid]) : {}}
                   onFocusPane={() => focusTerm(t.id)}
                   onError={showError}
+                  onReveal={(path) => revealInTree(t.id, t.projectId, t.worktreePath, path)}
                   fontFamily={config.settings.fontFamily}
                   fontSize={Math.max(11, config.settings.fontSize - 1)}
                 />

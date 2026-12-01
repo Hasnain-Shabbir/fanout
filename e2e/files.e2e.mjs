@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, ptyChildren, sleep, waitTerm } from './harness.mjs'
+import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, ptyChildren, settledPtyCount, sleep, waitTerm } from './harness.mjs'
 
 const sb = makeSandbox('files')
 const { app, page, pid } = await launch(sb)
@@ -47,10 +47,34 @@ try {
   const log = readFileSync(join(sb.root, 'code-args.log'), 'utf8')
   check('clicking a file opens it in the editor', log.includes('deep/er/leaf.ts'), log)
 
+  // Changed folders open by themselves; the changed-only view lists just the changed and new files in their folders.
+  await page.fill('[data-testid="fv-filter"]', '')
+  check('a folder holding a change is open on first load (the deleted file is visible)', (await page.locator('[data-testid="fv-file"][data-path="src/app.ts"]').count()) === 1)
+  await page.click('[data-testid="fv-changed-only"]')
+  await page.waitForFunction(() => !document.querySelector('[data-testid="fv-file"][data-path="deep/er/leaf.ts"]'))
+  const only = await page.locator('[data-testid="fv-file"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-path')).sort())
+  check('changed-only lists exactly the changed and new files', JSON.stringify(only) === JSON.stringify(['README.md', 'fresh.md', 'src/app.ts']), JSON.stringify(only))
+  await page.click('[data-testid="fv-changed-only"]')
+
+  // A brand-new feature file in a brand-new folder shows up where it belongs after a refresh, folders already open.
+  mkdirSync(join(wt, 'feature/ui'), { recursive: true })
+  writeFileSync(join(wt, 'feature/ui/Widget.tsx'), 'export const W = 1\n')
+  await page.click('[data-testid="fv-refresh"]')
+  await page.waitForSelector('[data-testid="fv-file"][data-path="feature/ui/Widget.tsx"]', { timeout: 10000 })
+  check('a new file appears inside its (auto-opened) folders', true)
+
+  // Diff tab -> Show in tree reveals and selects the file.
+  await page.click('[data-testid="open-diff"]')
+  await page.waitForSelector('[data-testid="diff-file-feature/ui/Widget.tsx"]', { timeout: 10000 })
+  await page.click('[data-testid="diff-file-feature/ui/Widget.tsx"]')
+  await page.click('[data-testid="diff-reveal"]')
+  await page.waitForSelector('[data-testid="files-view"][data-visible="true"] [data-testid="fv-file"][data-path="feature/ui/Widget.tsx"][data-selected="true"]', { timeout: 10000 })
+  check('"Show in tree" opens the tree on that file, selected', true)
+
   await page.click('.tab[data-kind="files"] .tab-x')
   await page.waitForSelector('[data-testid="files-view"]', { state: 'detached' }).catch(() => {})
   await sleep(500)
-  check('closing the files tab kills no process', ptyChildren(pid).length === procsBefore, `${ptyChildren(pid).length} vs ${procsBefore}`)
+  { const n = await settledPtyCount(pid, procsBefore); check('closing the files tab kills no process', n === procsBefore, `${n} vs ${procsBefore}`) }
 } catch (e) {
   check('files flow ran without exception', false, String(e))
 } finally {

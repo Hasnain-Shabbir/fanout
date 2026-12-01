@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { DiffFile, DiffMode, DiffSummary, FileDiff } from '@shared/types'
 import { Ico } from './components'
-import { RefreshCw, Copy, Columns2, Rows2 } from 'lucide-react'
+import { RefreshCw, Copy, Columns2, Rows2, FolderTree } from 'lucide-react'
 import { annotateWordDiff, parsePatch, toSplit, type DiffLine } from './lib/diff'
 import { applyRanges, highlightLine, languageFor } from './lib/syntax'
 
@@ -12,6 +12,8 @@ interface Props {
   rect: CSSProperties
   onFocusPane: () => void
   onError: (e: unknown) => void
+  /** Show this file in the worktree's file tree (opens the Files tab, expands its folders). */
+  onReveal?: (path: string) => void
   fontFamily: string
   fontSize: number
 }
@@ -21,7 +23,7 @@ const STATUS_TITLE: Record<DiffFile['status'], string> = { A: 'Added', M: 'Modif
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** Read-only diff of one worktree: changed-file list on the left, the selected file's patch on the right (unified or split). */
-export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, fontFamily, fontSize }: Props) {
+export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, onReveal, fontFamily, fontSize }: Props) {
   const [mode, setMode] = useState<DiffMode>('changes')
   const [view, setView] = useState<'unified' | 'split'>('unified')
   const [summary, setSummary] = useState<DiffSummary | null>(null)
@@ -190,6 +192,11 @@ export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPan
           {current && (
             <div className="diff-title">
               <span className={`dst dst-${current.status}`}>{current.status}</span> {current.oldPath ? `${current.oldPath} → ` : ''}{current.path}
+              {onReveal && (
+                <button type="button" className="mini reveal-btn" data-testid="diff-reveal" title="Show this file in the folder tree" onClick={() => onReveal(current.path)}>
+                  <Ico as={FolderTree} size={12} /> Show in tree
+                </button>
+              )}
             </div>
           )}
           {patch?.binary && <div className="hint indent">Binary file: no text diff.</div>}

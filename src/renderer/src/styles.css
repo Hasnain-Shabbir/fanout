@@ -460,7 +460,10 @@ body.resizing { cursor: col-resize; user-select: none; }
 .fv-row { height: 24px; display: flex; align-items: center; gap: 6px; padding-right: 10px; cursor: pointer; white-space: nowrap; font-size: 12.5px; }
 .fv-row:hover { background: rgba(255, 255, 255, 0.05); }
 .fv-name { overflow: hidden; text-overflow: ellipsis; }
-.fv-changed .fv-name { color: #e0c070; }
+.fv-changed.fs-m .fv-name { color: #e2c08d; }
+.fv-changed.fs-a .fv-name { color: #73c991; }
+.fv-changed.fs-d .fv-name { color: #c74e39; }
+.fv-sel { background: var(--active) !important; box-shadow: inset 2px 0 0 var(--accent); }
 .fv-del { text-decoration: line-through; opacity: 0.6; }
 .fv-dir { color: var(--dim); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
 .fv-badge { margin-left: auto; font-size: 10.5px; font-weight: 600; }
@@ -504,3 +507,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 .wt-block:has(.live-row.active) > .wt-row.active { --rowbg: transparent; }
 .wt-block:has(.live-row.active) > .wt-row.active:hover { --rowbg: var(--hover); }
 .dot.idle { opacity: 0.55; }
+
+.reveal-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+

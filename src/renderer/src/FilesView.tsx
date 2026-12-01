@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
-import { ChevronDown, ChevronRight, Folder, FolderOpen, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronRight, Folder, FolderOpen, GitCompare, RefreshCw } from 'lucide-react'
 import type { DiffStatus, FileList } from '@shared/types'
 import { Ico } from './components'
 import { fuzzyScore } from './lib/fuzzy'
@@ -13,6 +13,8 @@ interface Props {
   rect: CSSProperties
   onFocusPane: () => void
   onError: (e: unknown) => void
+  /** Ask to show this file in place (expand its folders, scroll to it, highlight it). A new object = a new request. */
+  reveal?: { path: string; n: number } | null
 }
 
 const ROW_H = 24
@@ -33,11 +35,16 @@ const BADGE: Record<DiffStatus, { t: string; title: string; cls: string }> = {
  * collapsed by default. Clicking a file opens it in the editor through `link:open` (checked inside the worktree in main).
  * Re-reads when shown or on the button, no timers. Only the visible rows are rendered (fixed row height).
  */
-export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane, onError }: Props) {
+export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, reveal }: Props) {
   const [data, setData] = useState<FileList | null>(null)
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [filter, setFilter] = useState('')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [changedOnly, setChangedOnly] = useState(false)
+  const seenChanged = useRef(new Set<string>()) // changed files whose folders were already opened for the user
+  const pendingScroll = useRef<string | null>(null)
+  const reloaded = useRef(0)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
   const seq = useRef(0)
@@ -69,7 +76,21 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   }, [visible])
 
   const status = data?.status ?? {}
-  const tree = useMemo(() => buildTree(data?.paths ?? []), [data])
+
+  // Where did the new work land? Folders that hold a changed or new file open by themselves, once per file (so a later
+  // refresh opens the folders of files that appeared since, without re-opening what you closed).
+  useEffect(() => {
+    if (!data) return
+    const fresh = Object.keys(data.status).filter((p) => !seenChanged.current.has(p))
+    if (fresh.length === 0) return
+    fresh.forEach((p) => seenChanged.current.add(p))
+    const folders = ancestorsOf(fresh)
+    setOpen((o) => (o.size === 0 || [...folders].some((f) => !o.has(f)) ? new Set([...o, ...folders]) : o))
+  }, [data])
+
+  const treePaths = useMemo(() => (changedOnly && data ? data.paths.filter((p) => data.status[p]) : (data?.paths ?? [])), [data, changedOnly])
+  const tree = useMemo(() => buildTree(treePaths), [treePaths])
+  const shownOpen = useMemo(() => (changedOnly ? ancestorsOf(treePaths) : open), [changedOnly, treePaths, open])
   const dirty = useMemo(() => changedFolders(status), [status])
 
   const q = filter.trim()
@@ -84,10 +105,38 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
     return { list: scored.slice(0, MAX_MATCHES).map((x) => x.p), total: scored.length }
   }, [q, data])
 
-  const rows = useMemo(() => (matches ? [] : visibleRows(tree, open)), [matches, tree, open])
+  const rows = useMemo(() => (matches ? [] : visibleRows(tree, shownOpen)), [matches, tree, shownOpen])
   const count = matches ? matches.list.length : rows.length
   const first = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN)
   const last = Math.min(count, Math.ceil((scrollTop + height) / ROW_H) + OVERSCAN)
+
+  useEffect(() => {
+    if (!reveal || !data) return
+    if (!data.paths.includes(reveal.path)) {
+      // The file may be newer than the list we hold: re-read once for this request.
+      if (reloaded.current !== reveal.n) {
+        reloaded.current = reveal.n
+        void load()
+      }
+      return
+    }
+    setFilter('')
+    setChangedOnly(false)
+    setOpen((o) => new Set([...o, ...ancestorsOf([reveal.path])]))
+    setSelected(reveal.path)
+    pendingScroll.current = reveal.path
+  }, [reveal, data, load])
+
+  useEffect(() => {
+    const target = pendingScroll.current
+    if (!target || matches) return
+    const i = rows.findIndex((r) => r.node.path === target)
+    if (i < 0) return
+    pendingScroll.current = null
+    const top = Math.max(0, i * ROW_H - height / 2 + ROW_H)
+    if (box.current) box.current.scrollTop = top
+    setScrollTop(top)
+  }, [rows, matches, height])
 
   const toggle = (path: string) =>
     setOpen((o) => {
@@ -103,7 +152,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
     const ic = fileIconFor(name)
     const st = status[path]
     return (
-      <div key={path} className={`fv-row ${st ? 'fv-changed' : ''}`} style={{ paddingLeft: 8 + depth * 14 + 16 }} data-testid="fv-file" data-path={path} title={path} onClick={() => openFile(path)}>
+      <div key={path} className={`fv-row ${st ? `fv-changed ${BADGE[st].cls}` : ''} ${selected === path ? 'fv-sel' : ''}`} style={{ paddingLeft: 8 + depth * 14 + 16 }} data-testid="fv-file" data-path={path} data-selected={selected === path} title={path} onClick={() => { setSelected(path); openFile(path) }}>
         <Ico as={ic.icon} size={14} style={{ color: ic.color, flex: 'none' }} />
         <span className={`fv-name ${st === 'D' ? 'fv-del' : ''}`}>{name}</span>
         {dirPart && <span className="fv-dir">{dirPart}</span>}
@@ -112,9 +161,9 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
     )
   }
   const dirRow = (n: TreeNode, depth: number) => {
-    const isOpen = open.has(n.path)
+    const isOpen = shownOpen.has(n.path)
     return (
-      <div key={n.path} className="fv-row fv-folder" style={{ paddingLeft: 8 + depth * 14 }} data-testid="fv-folder" data-path={n.path} onClick={() => toggle(n.path)}>
+      <div key={n.path} className="fv-row fv-folder" style={{ paddingLeft: 8 + depth * 14 }} data-testid="fv-folder" data-path={n.path} onClick={() => !changedOnly && toggle(n.path)}>
         <Ico as={isOpen ? ChevronDown : ChevronRight} size={13} style={{ flex: 'none', opacity: 0.7 }} />
         <Ico as={isOpen ? FolderOpen : Folder} size={14} style={{ color: '#8fa8d6', flex: 'none' }} />
         <span className="fv-name">{n.name}</span>
@@ -150,6 +199,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
           {data ? (matches ? `${matches.total} match${matches.total === 1 ? '' : 'es'}${matches.total > MAX_MATCHES ? ` (showing ${MAX_MATCHES})` : ''}` : `${data.paths.length} files${data.truncated ? ' (list capped)' : ''}${Object.keys(status).length ? ` · ${Object.keys(status).length} changed` : ''}`) : loading ? 'Loading…' : ''}
         </span>
         <span className="diff-bar-actions">
+          <button type="button" className={`ibtn ${changedOnly ? 'on' : ''}`} title={changedOnly ? 'Showing changed and new files only: click for the full tree' : 'Show only changed and new files, in their folders'} data-testid="fv-changed-only" aria-pressed={changedOnly} disabled={!data || Object.keys(status).length === 0} onClick={() => setChangedOnly((v) => !v)}><Ico as={GitCompare} size={14} filled={changedOnly} /></button>
           <button type="button" className="ibtn" title="Expand all folders" onClick={expandAll} disabled={!data}><Ico as={FolderOpen} size={14} /></button>
           <button type="button" className="ibtn" title="Collapse all folders" onClick={() => setOpen(new Set())} disabled={!data}><Ico as={Folder} size={14} /></button>
           <button type="button" className="ibtn" title="Refresh" data-testid="fv-refresh" onClick={() => void load()}><Ico as={RefreshCw} size={14} className={loading ? 'spin' : ''} /></button>
