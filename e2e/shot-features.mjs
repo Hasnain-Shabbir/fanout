@@ -138,6 +138,17 @@ try {
   }
   await setTheme('midnight')
 
+  // Workspaces: save the current screen, then show the list.
+  await page.click('[data-testid="open-workspaces"]')
+  await page.fill('[data-testid="ws-name"]', 'Billing feature')
+  await page.click('[data-testid="ws-save"]')
+  await page.waitForSelector('[data-testid="ws-row"]')
+  await page.fill('[data-testid="ws-name"]', 'Review before release')
+  await page.click('[data-testid="ws-save"]')
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="ws-row"]').length === 2)
+  await shot('14-workspaces-dialog')
+  await page.click('[data-testid="workspaces-dialog"] button:has-text("Close")')
+
   // Group form with a brand-new worktree.
   await page.click('[data-testid="open-groups"]')
   await page.waitForSelector('[data-testid="group-form"]')

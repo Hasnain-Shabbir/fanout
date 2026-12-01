@@ -35,11 +35,12 @@ import {
   GitCompare,
   Layers,
   Server,
+  Bookmark,
   FileText,
   BookOpenText,
   Square
 } from 'lucide-react'
-import type { AddWorktreeResult, BranchInfo, Config, Group, GroupMember, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspacePreview, PtyStatus, SessionLaunch, ServerInfo, SessionMeta, SessionUsage, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '@shared/types'
+import type { AddWorktreeResult, BranchInfo, Config, Group, SavedWorkspace, GroupMember, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspacePreview, PtyStatus, SessionLaunch, ServerInfo, SessionMeta, SessionUsage, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '@shared/types'
 import { CONTRAST_RATIO, NUMBER_LIMITS, READING_WIDTH, sanitizeSettings, validatePostCreateCommand } from '@shared/settingsValidation'
 import type { ToolStatus } from '@shared/tools'
 import { aggregate } from '@shared/statusRank'
@@ -52,6 +53,8 @@ import { GroupsDialog } from './GroupsDialog'
 import { GroupPromptDialog, type PromptReq } from './GroupPromptDialog'
 import { summarizeGroup } from './lib/groupStatus'
 import { ServersDialog } from './ServersDialog'
+import { WorkspacesDialog } from './WorkspacesDialog'
+import { restoreLayout, snapshotWorkspace } from './lib/workspaces'
 import { Ico, IconButton, Kbd, PopMenu, StatusMark, menuAt, tintFor, type MenuItem, type MenuState } from './components'
 import { fuzzyRank } from './lib/fuzzy'
 import { keyToAction } from './lib/shortcuts'
@@ -76,11 +79,11 @@ interface Term {
   groupId?: string
   /** Explicit launch (new/continue/resume). Undefined = plain worktree click (honors autoStartClaude). Used by Restart. */
   launch?: SessionLaunch
+  /** Claude tabs: the conversation id this tab started under (`--session-id`) or resumed; lets a saved workspace resume it. */
+  sessionId?: string
 }
 
 /** A pending rename: the dialog shows `initial`, `save` gets the trimmed text (null = reset, only when not `required`). */
-  /** Claude tabs: the conversation id this tab started under (`--session-id`) or resumed; lets a saved workspace resume it. */
-  sessionId?: string
 interface RenameReq {
   title: string
   initial: string
@@ -293,6 +296,7 @@ export function App() {
   const [hooksFor, setHooksFor] = useState<Project | null>(null)
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   const [serversOpen, setServersOpen] = useState(false)
+  const [workspacesOpen, setWorkspacesOpen] = useState(false)
   const [usage, setUsage] = useState<SessionUsage | null>(null)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -679,6 +683,100 @@ export function App() {
     const { config: c } = await window.api.getConfig()
     setConfig({ ...c })
   }
+  /** Save the current screen. Claude tabs keep their conversation id only when that session really exists (checked against Claude's own files). */
+  const saveWorkspace = async (name: string) => {
+    const c = configRef.current!
+    const claude = termsRef.current.filter((t) => t.kind === 'claude')
+    const lists = new Map<string, SessionMeta[]>()
+    for (const t of claude) {
+      const k = `${t.projectId}\n${t.worktreePath}`
+      if (!lists.has(k)) lists.set(k, await window.api.listSessions(t.projectId, t.worktreePath).catch(() => []))
+    }
+    const sessionOf = new Map<string, string>()
+    const claimed = new Set<string>()
+    for (const t of claude) {
+      const known = lists.get(`${t.projectId}\n${t.worktreePath}`) ?? []
+      if (t.sessionId && known.some((s) => s.id === t.sessionId)) {
+        sessionOf.set(t.id, t.sessionId)
+        claimed.add(t.sessionId)
+      }
+    }
+    for (const t of claude) {
+      // "continue" tabs do not know their id: they hold the newest conversation nobody else claimed.
+      if (sessionOf.has(t.id) || t.launch?.mode !== 'continue') continue
+      const pick = (lists.get(`${t.projectId}\n${t.worktreePath}`) ?? []).find((s) => !claimed.has(s.id))
+      if (pick) {
+        sessionOf.set(t.id, pick.id)
+        claimed.add(pick.id)
+      }
+    }
+    const snap = snapshotWorkspace(layoutRef.current, termsRef.current.map((t) => ({ ...t, sessionId: sessionOf.get(t.id) })), { collapsed: c.ui.collapsed, sidebarW, appTheme: c.settings.appTheme })
+    await window.api.saveWorkspace({ name, ...snap })
+    await reloadConfig()
+  }
+
+  /** Replace the screen with a saved one: close what is open, start each saved tab again (Claude tabs resume), rebuild the splits. */
+  const openWorkspace = async (ws: SavedWorkspace) => {
+    const c = configRef.current!
+    const open = termsRef.current.length
+    if (open > 0 && !window.confirm(`Opening “${ws.name}” closes the ${open} tab(s) that are open now. Running Claude sessions end; you can resume them from History.`)) return
+    for (const t of [...termsRef.current]) closeTerm(t.id)
+    const created: Term[] = []
+    const termIdAt: (string | undefined)[] = []
+    const failures: string[] = []
+    const existing = new Map<string, Set<string>>()
+    for (const tab of ws.tabs) {
+      const p = c.projects.find((x) => x.id === tab.projectId)
+      const wt = worktrees[tab.projectId]?.find((w) => w.path === tab.worktreePath)
+      if (!p || !wt) {
+        termIdAt.push(undefined)
+        failures.push(`${tab.title}: its worktree no longer exists`)
+        continue
+      }
+      const base = { projectId: tab.projectId, worktreePath: tab.worktreePath, title: tab.title }
+      try {
+        if (tab.kind === 'diff' || tab.kind === 'reply' || tab.kind === 'files') {
+          const id = `${tab.kind}-${crypto.randomUUID()}`
+          created.push({ id, kind: tab.kind, ...base })
+          termIdAt.push(id)
+        } else if (tab.kind === 'shell') {
+          const id = await window.api.pty.create({ projectId: tab.projectId, worktreePath: tab.worktreePath, kind: 'shell', cols: 100, rows: 30 })
+          created.push({ id, kind: 'shell', ...base })
+          termIdAt.push(id)
+        } else {
+          const key = `${tab.projectId}\n${tab.worktreePath}`
+          if (!existing.has(key)) existing.set(key, new Set((await window.api.listSessions(tab.projectId, tab.worktreePath).catch(() => [])).map((s) => s.id)))
+          const resume = !!tab.sessionId && existing.get(key)!.has(tab.sessionId)
+          const launch: SessionLaunch = resume ? { mode: 'resume', id: tab.sessionId! } : { mode: 'new' }
+          const newSessionId = resume ? undefined : crypto.randomUUID()
+          const id = await window.api.pty.create({ projectId: tab.projectId, worktreePath: tab.worktreePath, kind: 'claude', cols: 100, rows: 30, session: launch, newSessionId, groupId: tab.groupId })
+          created.push({ id, kind: 'claude', ...base, launch, groupId: tab.groupId, sessionId: resume ? tab.sessionId : newSessionId })
+          termIdAt.push(id)
+        }
+      } catch (e) {
+        termIdAt.push(undefined)
+        failures.push(`${tab.title}: ${errMsg(e)}`)
+      }
+    }
+    termsRef.current = created
+    setTerms(created)
+    updateLayout(() => restoreLayout(ws, termIdAt))
+    for (const key of new Set([...c.projects.map((p) => p.id), ...Object.keys(c.ui.collapsed)])) {
+      if (!!configRef.current!.ui.collapsed[key] !== !!ws.collapsed[key]) setCollapsed(key, !!ws.collapsed[key])
+    }
+    if (ws.sidebarW) {
+      setSidebarW(ws.sidebarW)
+      try { localStorage.setItem('wt.sidebarW', String(ws.sidebarW)) } catch { /* not persisted */ }
+    }
+    if (ws.appTheme && ws.appTheme !== c.settings.appTheme) {
+      const st = await window.api.saveSettings({ appTheme: ws.appTheme })
+      setConfig((cur) => (cur ? { ...cur, settings: st } : cur))
+    }
+    created.filter((t) => t.kind === 'claude').forEach((t) => setTimeout(() => void refreshSessions(t.projectId, t.worktreePath), 3000))
+    if (failures.length) setToast(`Opened “${ws.name}”, but ${failures.length} tab(s) could not start:\n${failures.slice(0, 4).join('\n')}`)
+    else setWorkspacesOpen(false)
+  }
+
   const askRename = (req: Omit<RenameReq, 'save'> & { save: (v: string | null) => Promise<void> }) =>
     setRenameFor({ ...req, save: async (v) => { try { await req.save(v); await reloadConfig() } catch (e) { showError(e) } } })
   const renameProject = (p: Project) => askRename({ title: 'Rename project', initial: p.name, required: true, save: (v) => window.api.renameProject(p.id, v ?? p.name) })
@@ -908,7 +1006,7 @@ export function App() {
   act.current = (action: string) => {
     const c = config
     if (!c) return
-    const dialogOpen = serversOpen || switcher || createFor || removeFor || groupFor || setupFor || hooksFor || workspaceOpen
+    const dialogOpen = serversOpen || workspacesOpen || switcher || createFor || removeFor || groupFor || setupFor || hooksFor || workspaceOpen
     if (action === 'quick-switch') return setSwitcher((v) => !v)
     if (action === 'open-settings') {
       if (!dialogOpen) setSettingsOpen((v) => !v)
@@ -1270,6 +1368,7 @@ export function App() {
               <Ico as={Plus} size={13} strokeWidth={2.2} /> Add project
             </button>
             <span className="grow" />
+            <IconButton icon={Bookmark} title="Workspaces: save and reopen this screen" testid="open-workspaces" onClick={() => setWorkspacesOpen(true)} />
             <span className="srv-btn">
               <IconButton icon={Server} title="Running servers: see and stop dev servers in every worktree" testid="open-servers" onClick={() => setServersOpen(true)} />
               {serverCount > 0 && <span className="srv-count" data-testid="servers-count">{serverCount}</span>}
@@ -1647,6 +1746,16 @@ export function App() {
             window.api.pty.write(id, text) // typed into the input box only: no Enter, the user reviews and sends it
             focusTerm(id)
           }}
+        />
+      )}
+      {workspacesOpen && (
+        <WorkspacesDialog
+          workspaces={config.workspaces}
+          openTabs={terms.length}
+          onSave={saveWorkspace}
+          onOpen={openWorkspace}
+          onDelete={async (id) => { await window.api.deleteWorkspace(id); await reloadConfig() }}
+          onClose={() => setWorkspacesOpen(false)}
         />
       )}
       {serversOpen && (
