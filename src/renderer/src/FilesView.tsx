@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Folder, FolderOpen, GitCompare, RefreshCw } 
 import type { DiffStatus, FileList } from '@shared/types'
 import { Ico } from './components'
 import { fuzzyScore } from './lib/fuzzy'
-import { fileIconFor } from './lib/fileIcons'
+import { FileTypeIcon, FolderTypeIcon } from './MaterialIcon'
 import { ancestorsOf, buildTree, changedFolders, visibleRows, type TreeNode } from './lib/fileTree'
 
 interface Props {
@@ -149,11 +149,10 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   const expandAll = () => setOpen(ancestorsOf(data?.paths ?? []))
 
   const fileRow = (name: string, path: string, depth: number, dirPart?: string) => {
-    const ic = fileIconFor(name)
     const st = status[path]
     return (
       <div key={path} className={`fv-row ${st ? `fv-changed ${BADGE[st].cls}` : ''} ${selected === path ? 'fv-sel' : ''}`} style={{ paddingLeft: 8 + depth * 14 + 16 }} data-testid="fv-file" data-path={path} data-selected={selected === path} title={path} onClick={() => { setSelected(path); openFile(path) }}>
-        <Ico as={ic.icon} size={14} style={{ color: ic.color, flex: 'none' }} />
+        <FileTypeIcon name={name} size={16} />
         <span className={`fv-name ${st === 'D' ? 'fv-del' : ''}`}>{name}</span>
         {dirPart && <span className="fv-dir">{dirPart}</span>}
         {st && <span className={`fv-badge ${BADGE[st].cls}`} title={BADGE[st].title}>{BADGE[st].t}</span>}
@@ -165,7 +164,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
     return (
       <div key={n.path} className="fv-row fv-folder" style={{ paddingLeft: 8 + depth * 14 }} data-testid="fv-folder" data-path={n.path} onClick={() => !changedOnly && toggle(n.path)}>
         <Ico as={isOpen ? ChevronDown : ChevronRight} size={13} style={{ flex: 'none', opacity: 0.7 }} />
-        <Ico as={isOpen ? FolderOpen : Folder} size={14} style={{ color: '#8fa8d6', flex: 'none' }} />
+        <FolderTypeIcon name={n.name} open={isOpen} size={16} />
         <span className="fv-name">{n.name}</span>
         {dirty.has(n.path) && <span className="fv-dot" title="Contains changed files" />}
       </div>

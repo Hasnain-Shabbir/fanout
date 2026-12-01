@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { ancestorsOf, buildTree, changedFolders, visibleRows } from './fileTree'
-import { fileIconFor } from './fileIcons'
 
 describe('buildTree / visibleRows', () => {
   const t = buildTree(['src/b.ts', 'README.md', 'src/a/x.ts', 'src/a/y.ts', 'Zed.txt', 'src/A.ts'])
@@ -22,16 +21,5 @@ describe('folders of changed files', () => {
   it('lists every ancestor, never the file itself', () => {
     expect([...changedFolders({ 'a/b/c.ts': 'M', 'top.ts': 'A' })].sort()).toEqual(['a', 'a/b'])
     expect([...ancestorsOf(['x/y/z.ts'])].sort()).toEqual(['x', 'x/y'])
-  })
-})
-
-describe('fileIconFor', () => {
-  it('maps extensions, special names and test files', () => {
-    expect(fileIconFor('App.tsx').color).toBe('#3bc7ff')
-    expect(fileIconFor('package.json').color).toBe('#8fd18a')
-    expect(fileIconFor('foo.test.ts').color).toBe('#8fd18a')
-    expect(fileIconFor('.env.local').color).toBe('#8fd18a')
-    expect(fileIconFor('mystery.xyz').color).toBe('#8a93a6')
-    expect(fileIconFor('noext').color).toBe('#8a93a6')
   })
 })
