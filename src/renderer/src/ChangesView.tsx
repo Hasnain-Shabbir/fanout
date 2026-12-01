@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { DiffFile, DiffMode, DiffSummary, FileDiff } from '@shared/types'
-import { Ico } from './components'
+import { Ico, StatusBadge } from './components'
 import { FileTypeIcon } from './MaterialIcon'
 import { RefreshCw, Copy, Columns2, Rows2, FolderTree } from 'lucide-react'
 import { annotateWordDiff, parsePatch, toSplit, type DiffLine } from './lib/diff'
@@ -175,7 +175,7 @@ export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPan
           {summary && summary.files.length === 0 && <div className="hint indent" data-testid="diff-empty">{mode === 'changes' ? 'No uncommitted changes.' : 'Nothing differs from the base branch.'}</div>}
           {files.map((f) => (
             <div key={f.path} className={`diff-file ${f.path === selected ? 'sel' : ''}`} data-testid={`diff-file-${f.path}`} data-status={f.status} title={`${STATUS_TITLE[f.status]}${f.oldPath ? ` (from ${f.oldPath})` : ''}\n${f.path}`} onClick={() => pick(f.path)}>
-              <span className={`dst dst-${f.status}`}>{f.status}</span>
+              <StatusBadge status={f.status} />
               <FileTypeIcon name={f.path.split('/').pop() ?? f.path} size={16} />
               <span className="dname">
                 <span className="dbase">{f.path.split('/').pop()}</span>
@@ -193,7 +193,7 @@ export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPan
           {error && <pre className="err">{error}</pre>}
           {current && (
             <div className="diff-title">
-              <span className={`dst dst-${current.status}`}>{current.status}</span> {current.oldPath ? `${current.oldPath} → ` : ''}{current.path}
+              <StatusBadge status={current.status} /> {current.oldPath ? `${current.oldPath} → ` : ''}{current.path}
               {onReveal && (
                 <button type="button" className="mini reveal-btn" data-testid="diff-reveal" title="Show this file in the folder tree" onClick={() => onReveal(current.path)}>
                   <Ico as={FolderTree} size={12} /> Show in tree

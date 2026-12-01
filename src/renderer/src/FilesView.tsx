@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
 import { ChevronDown, ChevronRight, Folder, FolderOpen, GitCompare, RefreshCw } from 'lucide-react'
 import type { DiffStatus, FileList } from '@shared/types'
-import { Ico } from './components'
+import { Ico, StatusBadge } from './components'
 import { fuzzyScore } from './lib/fuzzy'
 import { FileTypeIcon, FolderTypeIcon } from './MaterialIcon'
 import { ancestorsOf, buildTree, changedFolders, visibleRows, type TreeNode } from './lib/fileTree'
@@ -21,14 +21,8 @@ const ROW_H = 24
 const OVERSCAN = 12
 const MAX_MATCHES = 400
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
-const BADGE: Record<DiffStatus, { t: string; title: string; cls: string }> = {
-  A: { t: 'A', title: 'Added', cls: 'fs-a' },
-  M: { t: 'M', title: 'Modified', cls: 'fs-m' },
-  D: { t: 'D', title: 'Deleted', cls: 'fs-d' },
-  R: { t: 'R', title: 'Renamed', cls: 'fs-m' },
-  T: { t: 'T', title: 'Type changed', cls: 'fs-m' },
-  U: { t: 'U', title: 'Untracked (new)', cls: 'fs-a' }
-}
+/** Row colour class per status (the name takes the status colour, like VS Code). */
+const NAME_CLASS: Record<DiffStatus, string> = { A: 'fs-a', M: 'fs-m', D: 'fs-d', R: 'fs-m', T: 'fs-m', U: 'fs-a' }
 
 /**
  * Read-only file tree of one worktree: tracked + untracked-not-ignored files (git ls-files), git status badges, folders
@@ -151,11 +145,11 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   const fileRow = (name: string, path: string, depth: number, dirPart?: string) => {
     const st = status[path]
     return (
-      <div key={path} className={`fv-row ${st ? `fv-changed ${BADGE[st].cls}` : ''} ${selected === path ? 'fv-sel' : ''}`} style={{ paddingLeft: 8 + depth * 14 + 16 }} data-testid="fv-file" data-path={path} data-selected={selected === path} title={path} onClick={() => { setSelected(path); openFile(path) }}>
+      <div key={path} className={`fv-row ${st ? `fv-changed ${NAME_CLASS[st]}` : ''} ${selected === path ? 'fv-sel' : ''}`} style={{ paddingLeft: 8 + depth * 14 + 16 }} data-testid="fv-file" data-path={path} data-selected={selected === path} title={path} onClick={() => { setSelected(path); openFile(path) }}>
         <FileTypeIcon name={name} size={16} />
         <span className={`fv-name ${st === 'D' ? 'fv-del' : ''}`}>{name}</span>
         {dirPart && <span className="fv-dir">{dirPart}</span>}
-        {st && <span className={`fv-badge ${BADGE[st].cls}`} title={BADGE[st].title}>{BADGE[st].t}</span>}
+        {st && <StatusBadge status={st} className="fv-badge" />}
       </div>
     )
   }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent as RMouseEvent, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import type { PtyStatus } from '@shared/types'
+import type { DiffStatus, PtyStatus } from '@shared/types'
 
 /**
  * One icon family for the whole UI (lucide: 24px grid, rounded strokes). Icons come in two states:
@@ -123,4 +123,15 @@ export function tintFor(id: string): { fg: string; bg: string } {
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
   const [fg, bg] = TINTS[h % TINTS.length]
   return { fg, bg }
+}
+
+const GIT_STATUS_TITLE: Record<DiffStatus, string> = { A: 'Added', M: 'Modified', D: 'Deleted', R: 'Renamed', T: 'Type changed', U: 'Untracked (new)' }
+
+/** The one git-status letter badge (M, A, D, R, T, U) used by the diff list and the file tree; colours come from the theme. */
+export function StatusBadge({ status, className = '' }: { status: DiffStatus; className?: string }) {
+  return (
+    <span className={`stb stb-${status} ${className}`} title={GIT_STATUS_TITLE[status]} aria-label={GIT_STATUS_TITLE[status]}>
+      {status}
+    </span>
+  )
 }
