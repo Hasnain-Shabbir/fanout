@@ -219,7 +219,9 @@ await scenario('links', async (sb, { page, app }) => {
     await sleep(800)
   }
   await hoverClick('src/app.ts:2:5')
-  const log = existsSync(sb.codeLog) ? readFileSync(sb.codeLog, 'utf8') : ''
+  const readLog = () => (existsSync(sb.codeLog) ? readFileSync(sb.codeLog, 'utf8') : '')
+  for (let i = 0; i < 20 && !readLog().includes(':2:5'); i++) await sleep(300) // the editor is resolved through a login shell: slow under load
+  const log = readLog()
   check('links: clicking path:line:col runs `code -g <realpath>:2:5` (fake code)', log.trim().split('\n').pop() === `-g ${wt}/src/app.ts:2:5`, JSON.stringify(log))
   const before = log
   await hoverClick('../../outside.txt')
