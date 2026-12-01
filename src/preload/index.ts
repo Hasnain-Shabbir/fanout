@@ -1,0 +1,112 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { ToolStatus } from '../shared/tools'
+import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
+
+type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
+  const r = (await ipcRenderer.invoke(channel, ...args)) as Result<T>
+  if (!r.ok) throw new Error(r.error)
+  return r.value
+}
+
+function on<A extends unknown[]>(channel: string, cb: (...a: A) => void): () => void {
+  const h = (_: unknown, ...a: unknown[]) => cb(...(a as A))
+  ipcRenderer.on(channel, h)
+  return () => {
+    ipcRenderer.removeListener(channel, h)
+  }
+}
+
+const dataHandlers = new Map<string, (data: string) => void>()
+
+const api = {
+  getConfig: () => call<{ config: Config; warning?: string }>('config:get'),
+  setCollapsed: (id: string, collapsed: boolean) => call<void>('ui:setCollapsed', id, collapsed),
+  addProject: () => call<Project | null>('projects:add'),
+  setSidebarHidden: (hidden: boolean) => call<void>('ui:setSidebarHidden', hidden),
+  setActive: (projectId: string | null, path: string | null) => call<void>('ui:setActive', projectId, path),
+  setMuted: (id: string, muted: boolean) => call<void>('projects:setMuted', id, muted),
+  renameProject: (id: string, name: string) => call<void>('projects:rename', id, name),
+  setWorktreeName: (id: string, path: string, name: string | null) => call<void>('projects:setWorktreeName', id, path, name),
+  setSessionName: (id: string, sessionId: string, name: string | null) => call<void>('projects:setSessionName', id, sessionId, name),
+  setGroup: (id: string, group: string | null) => call<void>('projects:setGroup', id, group),
+  gitStatuses: (projectId: string) => call<Record<string, WorktreeGitStatus>>('git:statuses', projectId),
+  onStatus: (cb: (s: StatusSnapshot) => void) => on<[StatusSnapshot]>('status:update', cb),
+  onNotifyFocus: (cb: (projectId: string, path: string) => void) => on<[string, string]>('notify:focus', cb),
+  onAction: (cb: (action: string) => void) => on<[string]>('app:action', cb),
+  onBlur: (cb: () => void) => on<[]>('app:blur', cb),
+  removeProject: (id: string) => call<void>('projects:remove', id),
+  listWorktrees: (projectId: string) => call<Worktree[]>('git:worktrees', projectId),
+  listBranches: (projectId: string) => call<BranchInfo>('git:branches', projectId),
+  addWorktree: (projectId: string, input: AddWorktreeInput) => call<AddWorktreeResult>('git:addWorktree', projectId, input),
+  removeWorktree: (projectId: string, input: RemoveWorktreeInput) =>
+    call<{ branchWarning?: string }>('git:removeWorktree', projectId, input),
+  listSessions: (projectId: string, path: string) => call<SessionMeta[]>('claude:sessions', projectId, path),
+  sessionUsage: (projectId: string, path: string) => call<SessionUsage | null>('claude:usage', projectId, path),
+  latestReply: (projectId: string, path: string) => call<LatestReply | null>('claude:latestReply', projectId, path),
+  openInEditor: (projectId: string, path: string) => call<void>('editor:open', projectId, path),
+  openProjectInEditor: (projectId: string) => call<void>('editor:openProject', projectId),
+  saveSettings: (patch: Partial<Settings> & { worktreeBaseDir?: string | null }) => call<Settings>('settings:save', patch),
+  setProjectSetup: (id: string, input: { postCreateCommand: string | null; copyEnv: boolean; copyPaths?: string[] }) => call<void>('projects:setSetup', id, input),
+  groupCreate: (input: { name: string; members: GroupMember[] }) => call<Group>('groups:create', input),
+  groupUpdate: (id: string, input: { name: string; members: GroupMember[] }) => call<Group>('groups:update', id, input),
+  groupRemove: (id: string, deleteFolder: boolean) => call<void>('groups:remove', id, deleteFolder),
+  groupChooseReference: (id: string) => call<Group>('groups:chooseReference', id),
+  groupPickScope: (id: string) => call<Group>('groups:pickScope', id),
+  groupRemoveScopeEntry: (id: string, rel: string) => call<Group>('groups:removeScopeEntry', id, rel),
+  groupImportScope: (id: string) => call<ScopeImportResult>('groups:importScope', id),
+  groupScopeStatus: (id: string) => call<ScopeStatusInfo | null>('groups:scopeStatus', id),
+  groupPrompt: (id: string, action: string, fromWorktreePath: string, toWorktreePath?: string) => call<GroupPromptResult>('groups:prompt', id, action, fromWorktreePath, toWorktreePath),
+  groupKeepAdrs: (id: string) => call<{ dir: string; copied: string[]; skipped: string[] } | null>('groups:keepAdrs', id),
+  groupOpen: (id: string, target: 'finder' | 'editor') => call<void>('groups:open', id, target),
+  listFiles: (projectId: string, path: string) => call<FileList>('files:list', projectId, path),
+  diffSummary: (projectId: string, path: string, mode: DiffMode) => call<DiffSummary>('diff:summary', projectId, path, mode),
+  diffFile: (projectId: string, path: string, mode: DiffMode, file: string) => call<FileDiff>('diff:file', projectId, path, mode, file),
+  serversList: (projectId: string, fresh?: boolean) => call<Record<string, ServerInfo[]>>('servers:list', projectId, fresh),
+  serverOpen: (projectId: string, path: string, port: number) => call<void>('servers:open', projectId, path, port),
+  serverStop: (projectId: string, path: string, pid: number) => call<void>('servers:stop', projectId, path, pid),
+  copyCandidates: (projectId: string) => call<{ name: string; dir: boolean }[]>('worktree:copyCandidates', projectId),
+  checkTools: () => call<ToolStatus[]>('tools:check'),
+  checkLinks: (projectId: string, path: string, candidates: string[]) => call<boolean[]>('link:check', projectId, path, candidates),
+  openLink: (projectId: string, path: string, ref: { path: string; line?: number; col?: number }) => call<void>('link:open', projectId, path, ref),
+  reveal: (projectId: string, path: string) => call<void>('shell:reveal', projectId, path),
+  hooksPreview: (projectId: string, mode: HooksMode) => call<HooksPreview>('hooks:preview', projectId, mode),
+  hooksApply: (projectId: string, mode: HooksMode, items: { path: string; digest: string }[]) => call<HooksApplyResult>('hooks:apply', projectId, mode, items),
+  workspaceChooseDir: () => call<string | null>('workspace:chooseDir'),
+  workspacePreview: (input: WorkspaceInput) => call<WorkspacePreview>('workspace:preview', input),
+  workspaceWrite: (input: WorkspaceInput, overwrite: boolean) => call<{ target: string }>('workspace:write', input, overwrite),
+  workspaceOpen: (input: WorkspaceInput) => call<void>('workspace:open', input),
+  pty: {
+    create: (input: CreatePtyInput) => call<string>('pty:create', input),
+    write: (id: string, data: string) => ipcRenderer.send('pty:write', id, data),
+    resize: (id: string, cols: number, rows: number) => ipcRenderer.send('pty:resize', id, cols, rows),
+    kill: (id: string) => ipcRenderer.send('pty:kill', id),
+    /** One shared IPC listener; data is routed by pty id so N terminals don't each filter every message. */
+    onData: (id: string, cb: (data: string) => void) => {
+      dataHandlers.set(id, cb)
+      return () => {
+        if (dataHandlers.get(id) === cb) dataHandlers.delete(id)
+      }
+    },
+    onExit: (cb: (id: string, code: number) => void) => {
+      const h = (_: unknown, id: string, code: number) => cb(id, code)
+      ipcRenderer.on('pty:exit', h)
+      return () => {
+        ipcRenderer.removeListener('pty:exit', h)
+      }
+    }
+  },
+  onFocus: (cb: () => void) => {
+    const h = () => cb()
+    ipcRenderer.on('app:focus', h)
+    return () => {
+      ipcRenderer.removeListener('app:focus', h)
+    }
+  }
+}
+
+ipcRenderer.on('pty:data', (_: unknown, id: string, data: string) => dataHandlers.get(id)?.(data))
+
+contextBridge.exposeInMainWorld('api', api)
+export type Api = typeof api
