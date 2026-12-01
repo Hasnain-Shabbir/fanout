@@ -19,6 +19,15 @@ if (existsSync(APP_BIN)) {
     await page.keyboard.press('Meta+Comma')
     await page.waitForSelector('[data-testid="settings-dialog"]')
     check('packaged: settings dialog opens with ⌘,', true)
+    await page.click('[data-testid="settings-dialog"] button:has-text("Close")')
+    await page.click('[data-testid="open-files"]')
+    await page.waitForSelector('[data-testid="fv-file"] img', { timeout: 15000 })
+    const icons = await page.evaluate(async () => {
+      const imgs = [...document.querySelectorAll('[data-testid="fv-file"] img, [data-testid="fv-folder"] img')]
+      await Promise.all(imgs.map((i) => i.decode().catch(() => undefined)))
+      return { total: imgs.length, loaded: imgs.filter((i) => i.naturalWidth > 0).length }
+    })
+    check('packaged: file and folder icons load (CSP + file:// + copied svgs)', icons.total > 0 && icons.loaded === icons.total, JSON.stringify(icons))
     check('packaged: 2 pty processes alive before quit', ptyChildren(pid).length === 2, JSON.stringify(ptyChildren(pid)))
   } catch (e) {
     check('packaged: ran without exception', false, String(e).split('\n').slice(0, 4).join(' | '))
