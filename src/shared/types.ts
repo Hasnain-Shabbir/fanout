@@ -209,6 +209,8 @@ export interface FileList {
   status: Record<string, DiffStatus>
 }
 
+  /** Claude tabs only: the id the new conversation should use (`claude --session-id`), so the tab can be resumed later. Not with resume/continue. */
+  newSessionId?: string
 /** Token use of the newest Claude reply in a session (what `/context` mostly shows as the total). */
 export interface SessionUsage {
   sessionId: string

@@ -354,6 +354,10 @@ function registerIpc(): void {
       if (launch.mode !== 'new' && launch.mode !== 'continue' && launch.mode !== 'resume') throw new Error('Invalid session mode')
     }
     const s = store.get().settings
+    if (input.newSessionId !== undefined) {
+      if (input.kind !== 'claude' || !isSessionId(input.newSessionId)) throw new Error('Invalid session id')
+      if (launch && launch.mode !== 'new') throw new Error('A new session id cannot be combined with resume or continue')
+    }
     const id = ptys.spawn({
       cwd: wt.path,
       kind: input.kind,
@@ -365,6 +369,7 @@ function registerIpc(): void {
       groupArgs,
       session: launch,
       postCreateCommand
+      newSessionId: input.newSessionId,
     })
     status.add(id, { projectId: input.projectId, worktreePath: wt.path, kind: input.kind })
     return id

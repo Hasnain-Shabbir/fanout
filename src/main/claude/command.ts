@@ -13,8 +13,12 @@ export function shQuote(s: string): string {
  * claudeArgs come from settings; a resume id must be UUID-like and is quoted like any other arg. `groupArgs` are built in main
  * from a group's own config (folder + role pointer), never taken from the renderer, and are quoted the same way.
  */
-export function buildClaudeCommand(claudeArgs: string[], launch: SessionLaunch = { mode: 'new' }, groupArgs: string[] = []): string {
+export function buildClaudeCommand(claudeArgs: string[], launch: SessionLaunch = { mode: 'new' }, groupArgs: string[] = [], newSessionId?: string): string {
   const extra: string[] = []
+  if (newSessionId !== undefined) {
+    if (!isSessionId(newSessionId) || launch.mode !== 'new') throw new Error('Invalid session id')
+    extra.push('--session-id', newSessionId) // a fresh conversation under an id we know, so a saved workspace can resume it
+  }
   if (launch.mode === 'continue') extra.push('--continue')
   else if (launch.mode === 'resume') {
     if (!isSessionId(launch.id)) throw new Error('Invalid session id')

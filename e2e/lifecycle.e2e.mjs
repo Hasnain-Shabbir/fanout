@@ -48,7 +48,7 @@ import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, pt
     check('autoStartClaude=false: plain click gives a bare shell', /READY>/.test(t) && !/FAKE-CLAUDE/.test(t), t.slice(-200))
     await page.click('[data-testid="sessions-toggle"][data-wt="feat"]')
     await page.click('button:has-text("New session")')
-    await waitTerm(page, /FAKE-CLAUDE-READY args: *$/m)
+    await waitTerm(page, /FAKE-CLAUDE-READY args: *(--session-id [0-9a-f-]{36})? *$/m)
     check('New session starts claude with autoStart off', true)
     await page.click('button:has-text("Continue last")')
     await waitTerm(page, /args: --continue/)

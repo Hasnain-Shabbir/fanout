@@ -79,6 +79,8 @@ interface Term {
 }
 
 /** A pending rename: the dialog shows `initial`, `save` gets the trimmed text (null = reset, only when not `required`). */
+  /** Claude tabs: the conversation id this tab started under (`--session-id`) or resumed; lets a saved workspace resume it. */
+  sessionId?: string
 interface RenameReq {
   title: string
   initial: string
@@ -482,11 +484,12 @@ export function App() {
         return reuse.id
       }
       try {
-        const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind, cols: 100, rows: 30, session: launch, groupId: group?.id })
+        const newSessionId = kind === 'claude' && (!launch || launch.mode === 'new') ? crypto.randomUUID() : undefined
+        const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind, cols: 100, rows: 30, session: launch, groupId: group?.id, newSessionId })
         const n = existing.filter((t) => t.kind === kind && (!t.launch || t.launch.mode === 'new')).length
         const title =
           launch?.mode === 'resume' ? `resume: ${shortTitle(label ?? launch.id.slice(0, 8))}` : launch?.mode === 'continue' ? 'continue' : kind === 'claude' ? (n ? `claude ${n + 1}` : 'claude') : n ? `shell ${n + 1}` : 'shell'
-        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? title, launch, groupId: group?.id }
+        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? title, launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId }
         termsRef.current = [...termsRef.current, term]
         setTerms(termsRef.current)
         updateLayout((l) => addTab(l, id, paneId))
@@ -518,10 +521,12 @@ export function App() {
   /** Replace an ended Claude terminal with a fresh pty in the same tab slot. */
   const respawn = async (t: Term, launch: SessionLaunch | undefined) => {
     try {
-      const id = await window.api.pty.create({ projectId: t.projectId, worktreePath: t.worktreePath, kind: 'claude', cols: 100, rows: 30, session: launch, groupId: t.groupId })
+      const newSessionId = !launch || launch.mode === 'new' ? crypto.randomUUID() : undefined
+      const id = await window.api.pty.create({ projectId: t.projectId, worktreePath: t.worktreePath, kind: 'claude', cols: 100, rows: 30, session: launch, groupId: t.groupId, newSessionId })
       window.api.pty.kill(t.id) // already dead; makes main forget its status entry
       const title = launch?.mode === 'continue' ? 'continue' : t.title
-      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title } : x)))
+      const sessionId = launch?.mode === 'resume' ? launch.id : newSessionId
+      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title, sessionId } : x)))
       updateLayout((l) => replaceTerm(l, t.id, id))
       setTimeout(() => void refreshSessions(t.projectId, t.worktreePath), 3000)
     } catch (e) {

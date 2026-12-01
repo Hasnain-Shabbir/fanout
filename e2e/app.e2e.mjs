@@ -56,7 +56,7 @@ await scenario('sessions', async (sb, { page, app }) => {
   await waitTerm(page, /args: --continue/)
   check('sessions: Continue last runs claude --continue', true)
   await page.click('button:has-text("New session")')
-  await waitTerm(page, /FAKE-CLAUDE-READY args: *\n/)
+  await waitTerm(page, /FAKE-CLAUDE-READY args: *(--session-id [0-9a-f-]{36})? *\n/)
   await typeInTerm(page, 'exit\r')
   await page.waitForSelector('[data-testid="session-ended"]', { timeout: 10000 })
   check('sessions: "Session ended" bar shows the exit code', /exit code 3/.test(await page.textContent('[data-testid="session-ended"]')))

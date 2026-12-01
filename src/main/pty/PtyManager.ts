@@ -22,6 +22,8 @@ export interface SpawnOptions {
   groupArgs?: string[]
   /** Explicit launch (resume/continue/new): always starts claude. Undefined: honors autoStartClaude. */
   session?: SessionLaunch
+  /** A fresh conversation's id (`--session-id`); only for a new session. */
+  newSessionId?: string
   /** Shell kind only: typed into the shell once its prompt is up (post-create command; output stays visible, the shell stays open). */
   postCreateCommand?: string
 }
@@ -65,7 +67,7 @@ export class PtyManager {
     // type-ahead mid-init; give up waiting after 4s.
     const startCmd =
       opts.kind === 'claude' && (opts.session || opts.autoStartClaude)
-        ? buildClaudeCommand(opts.claudeArgs, opts.session, opts.groupArgs)
+        ? buildClaudeCommand(opts.claudeArgs, opts.session, opts.groupArgs, opts.newSessionId)
         : opts.kind === 'shell' && opts.postCreateCommand
           ? buildPostCreateInput(opts.postCreateCommand)
           : null
