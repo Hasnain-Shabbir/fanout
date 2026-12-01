@@ -887,8 +887,13 @@ function buildMenu(): void {
   )
 }
 
+// Test-only (set by e2e/harness.mjs): run without ever showing, focusing or activating a window, so automated runs do not
+// steal focus from whatever the developer is doing. Not a user setting.
+const E2E_BACKGROUND = process.env.WT_CLAUDE_E2E_BG === '1'
+
 function createWindow(): void {
   win = new BrowserWindow({
+    show: !E2E_BACKGROUND,
     width: 1400,
     height: 900,
     minWidth: 800,
@@ -900,7 +905,8 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      backgroundThrottling: !E2E_BACKGROUND // a hidden window must keep running timers at full speed under test
     }
   })
   // No remote content: block navigation and new windows; open external links in the browser.
@@ -918,6 +924,7 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  if (E2E_BACKGROUND) app.dock?.hide() // no Dock icon, no bounce, no app activation
   store = new ConfigStore(app.getPath('userData'))
   notifier = new Notifier(
     () => win,

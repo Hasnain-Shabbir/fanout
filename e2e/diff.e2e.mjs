@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, ptyChildren, sleep, waitTerm } from './harness.mjs'
+import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, ptyChildren, settledPtyCount, sleep, waitTerm } from './harness.mjs'
 
 const sb = makeSandbox('diff')
 const { app, page, pid } = await launch(sb)
@@ -80,7 +80,7 @@ try {
   await page.locator('.tab[data-kind="diff"] .tab-x').click()
   await page.waitForSelector('[data-testid="diff-view"]', { state: 'detached' })
   await sleep(300)
-  check('closing the diff tab kills no process', ptyChildren(pid).length === procsBefore, `${ptyChildren(pid).length} vs ${procsBefore}`)
+  { const n = await settledPtyCount(pid, procsBefore); check('closing the diff tab kills no process', n === procsBefore, `${n} vs ${procsBefore}`) }
   check('the Claude terminal is back and usable', (await page.locator('.term[data-visible="true"]').count()) === 1)
 
   // Keyboard shortcut opens it from the terminal.

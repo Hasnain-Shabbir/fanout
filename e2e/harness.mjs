@@ -95,6 +95,8 @@ export async function launch(sb, { packaged = !!process.env.WT_E2E_PACKAGED, ext
     ZDOTDIR: sb.zdot,
     WT_CLAUDE_DATA_DIR: sb.data,
     WT_CLAUDE_SESSIONS_DIR: sb.sessions,
+    // Background by default: the app window is never shown or focused. WT_E2E_VISIBLE=1 shows it (to watch a run).
+    WT_CLAUDE_E2E_BG: process.env.WT_E2E_VISIBLE ? '' : '1',
     ...extraEnv
   }
   const app = await electron.launch(packaged ? { executablePath: APP_BIN, env } : { args: [join(ROOT, 'out/main/index.js')], env })
@@ -167,6 +169,17 @@ export async function addProjectAndWorktree(page, app, sb, name) {
   await page.fill('input[placeholder="auth"]', name)
   await page.click('button:has-text("Create & open")')
   await page.waitForSelector(`.wt-row[data-wt="${name}"]`)
+}
+
+/** Poll until the pty child count equals `expected` (the app's own short-lived git/lsof helpers come and go); returns the last count. */
+export async function settledPtyCount(pid, expected, ms = 5000) {
+  const end = Date.now() + ms
+  let n = ptyChildren(pid).length
+  while (n !== expected && Date.now() < end) {
+    await sleep(200)
+    n = ptyChildren(pid).length
+  }
+  return n
 }
 
 /**

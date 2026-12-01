@@ -1,7 +1,7 @@
 // Reply pane: the newest Claude reply of a worktree renders as formatted markdown; links are inert; closing it kills nothing.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, ptyChildren, sleep, waitTerm } from './harness.mjs'
+import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, ptyChildren, settledPtyCount, sleep, waitTerm } from './harness.mjs'
 
 const sb = makeSandbox('reply')
 const { app, page, pid } = await launch(sb)
@@ -20,8 +20,17 @@ try {
 
   // Context chip: reselect the worktree so the status bar re-reads the (just written) session file.
   await page.click('.wt-row[data-wt="main"]')
+  await page.waitForFunction(() => document.querySelector('.statusbar')?.textContent?.includes('branch: main'))
+  await sleep(1500) // main's terminal start must finish first, or it takes the selection back
   await page.click('.wt-row[data-wt="reply-wt"]')
-  await page.waitForSelector('[data-testid="ctx-chip"]', { timeout: 10000 })
+  await page.waitForSelector('[data-testid="ctx-chip"]', { timeout: 10000 }).catch(async (e) => {
+    const info = await page.evaluate(async (path) => {
+      const { config } = await window.api.getConfig()
+      const u = await window.api.sessionUsage(config.projects[0].id, path).catch((x) => 'ERR ' + x.message)
+      return JSON.stringify({ u, status: document.querySelector('.statusbar')?.textContent, active: document.querySelector('.wt-row.active')?.getAttribute('data-wt') })
+    }, wt)
+    throw new Error(e.message + ' | ' + info)
+  })
   check('status bar shows the context size from the session file', ((await page.textContent('[data-testid="ctx-chip"]')) ?? '').includes('102k / 200k · 51%'), await page.textContent('[data-testid="ctx-chip"]'))
 
   await sleep(2500) // the worktree clicks above may start a terminal; let its process settle before counting
@@ -39,7 +48,7 @@ try {
 
   await page.click('.tab[data-kind="reply"] .tab-x')
   await sleep(500)
-  check('closing the reply tab kills no terminal', ptyChildren(pid).length === procsBefore, `before=${procsBefore} after=${ptyChildren(pid).length}`)
+  { const n = await settledPtyCount(pid, procsBefore); check('closing the reply tab kills no terminal', n === procsBefore, `before=${procsBefore} after=${n}`) }
 } catch (e) {
   check('reply flow ran without exception', false, String(e))
 } finally {
