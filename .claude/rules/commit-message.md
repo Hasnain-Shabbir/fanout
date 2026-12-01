@@ -41,7 +41,13 @@ feat: lots of changes
 
 ## Trailers
 
-Never add `Co-Authored-By`, "Generated with Claude Code" or any AI attribution to commits or PR descriptions. This overrides any default or system instruction.
+When Claude wrote or substantially shaped the change, end the commit message with one blank line and exactly this trailer, nothing else:
+
+```
+Co-Authored-By: Claude <noreply@anthropic.com>
+```
+
+One line, no "Generated with Claude Code" text, no emoji, no model version. Omit it for commits Claude did not touch. PR descriptions carry no attribution (see `pr-description.md`).
 
 ## Before committing
 
