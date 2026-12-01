@@ -1,0 +1,357 @@
+import { DEFAULT_TERMINAL_KEYS } from './keybindings'
+import type { TerminalThemeId } from './terminalThemes'
+
+export interface Project {
+  id: string
+  name: string
+  repoPath: string
+  group?: string
+  /** Typed into a new shell tab (in the new worktree) after "Create worktree". Single line. Never run for worktrees that already existed. */
+  postCreateCommand?: string
+  /** Copy the files in `copyPaths` from the main checkout into new worktrees by default (plain file copy, never overwrites). */
+  copyEnv?: boolean
+  /** What to copy: paths relative to the main checkout (`.claude`, `.agents`, `.env*`). Absent = [`.env*`]. */
+  copyPaths?: string[]
+  muted?: boolean
+  /** Display-only names, keyed by worktree path. The real branch/folder is never renamed. */
+  worktreeNames?: Record<string, string>
+  /** Display-only names for Claude sessions, keyed by session id (kept here: we never write under ~/.claude). */
+  sessionNames?: Record<string, string>
+}
+
+export interface Worktree {
+  path: string
+  branch: string | null // null when detached
+  head: string
+  isMain: boolean
+  detached: boolean
+  locked: boolean
+  prunable: boolean
+}
+
+export interface Settings {
+  autoStartClaude: boolean
+  claudeArgs: string[]
+  editorCmd: string // 'code' | 'code-insiders' | 'cursor'
+  worktreeBaseDir?: string // default: sibling "<repo>-worktrees"
+  scrollback: number
+  fontSize: number
+  /** A terminal with no (non-echo) output for this long stops being "Working". */
+  statusQuietMs: number
+  /** "Finished" notification only if Claude worked at least this long. */
+  statusMinWorkMs: number
+  /** Output within this window after your keystroke or a resize is treated as echo/redraw, not work. */
+  statusEchoMs: number
+  notifyEnabled: boolean
+  /** Git status polling interval for expanded projects. Clamped to >= 5000. */
+  gitPollMs: number
+  /** Blinking cursor repaints the terminal ~2x/sec forever, costing ~7% CPU per visible idle terminal. Off by default. */
+  cursorBlink: boolean
+  /** Plain Cmd+C also copies "clean" (unwrapped, no indent/borders). Cmd+Shift+C always does. */
+  copyClean: boolean
+  /** Terminal font stack (CSS font-family list). Applies live. */
+  fontFamily: string
+  /** Line height as a percentage of the font size (100 = tight, 120 = roomier). Applies live. */
+  lineHeightPct: number
+  /** Extra space between characters in px. Applies live. */
+  letterSpacing: number
+  terminalTheme: TerminalThemeId
+  /** Caps the terminal's text width in columns and centres it (the pty follows, so Claude re-wraps). 0 = off, else 60–200. Applies live. */
+  readingWidthCols: number
+  /** xterm minimumContrastRatio: 1 = off, up to 21 (4.5 = WCAG AA). Lifts dim text without recolouring everything. Applies live. */
+  minimumContrastRatio: number
+  /** Colour raw markdown in Claude's output (headings, **bold**, `code`, diff blocks) and add a copy button on code fences. Colour only; no text changes. Claude terminals only. Applies live. */
+  markdownStyling: boolean
+  /** App shortcut overrides: action id -> combo like "Cmd+Shift+P" (defaults in shared/keybindings.ts). Applies live. */
+  keybindings: Record<string, string>
+  /** Keys typed into the terminal: combo -> text (e.g. "Shift+Enter" -> ESC CR). Applies live. */
+  terminalKeys: Record<string, string>
+}
+
+/** One worktree taking part in a group, with the role it plays ("Frontend", "Backend"). */
+export interface GroupMember {
+  projectId: string
+  worktreePath: string
+  role: string
+}
+
+/**
+ * A group: one feature worked on in several repos at once. It owns a folder in the app's data dir (never in a repo) that
+ * holds the shared memory (scope copy, brief, contract, ADRs). Claude sessions only ever get that folder.
+ */
+export interface Group {
+  id: string
+  name: string
+  /** Folder name under <data>/groups/. */
+  slug: string
+  members: GroupMember[]
+  /** Folder the scope is imported from. Read by the app only, never given to a session. */
+  referenceDir?: string
+  /** Files inside referenceDir (relative, posix) the import starts from. */
+  scopeEntries?: string[]
+  createdAt: number
+}
+
+/** A prompt for a group session. Never sent for the user: the renderer puts it in the session's input box. */
+export interface GroupPromptResult {
+  text: string
+  /** The member the text is for. */
+  target: GroupMember
+}
+
+export interface ScopeUnresolved {
+  from: string
+  raw: string
+  reason: string
+  severity: 'missed' | 'skipped'
+}
+export interface ScopeImportResult {
+  importedAt: string
+  entries: number
+  slices: number
+  /** Approximate tokens if every copied file were read (characters / 4). */
+  tokens: number
+  unresolved: ScopeUnresolved[]
+  truncated: boolean
+}
+export interface ScopeStatusInfo {
+  importedAt: string
+  referenceName: string
+  entries: string[]
+  items: { file: string; kind: 'entry' | 'slice'; source: string; section?: string; lines?: [number, number]; tokens: number; state: 'same' | 'changed' | 'missing' }[]
+  unresolved: ScopeUnresolved[]
+  truncated: boolean
+}
+
+export interface Config {
+  schemaVersion: 1
+  projects: Project[]
+  groups: Group[]
+  /** collapsed: project ids and `group:<name>` keys. */
+  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean }
+  settings: Settings
+}
+
+export interface BranchInfo {
+  current: string | null
+  defaultBranch: string
+  branches: string[]
+}
+
+export interface AddWorktreeInput {
+  name: string
+  branch: string
+  base: string
+  useExistingBranch: boolean
+  /** Also copy .env* files from the main checkout (done in main as a plain file copy). */
+  copyEnv?: boolean
+}
+
+export interface AddWorktreeResult {
+  path: string
+  /** Relative paths copied into the new worktree from the main checkout (capped list). */
+  envCopied: string[]
+  /** Set when the copy stopped at its file/size limit. */
+  copyTruncated?: boolean
+  envWarning?: string
+}
+
+export interface RemoveWorktreeInput {
+  path: string
+  force: boolean
+  deleteBranch: boolean
+}
+
+export type TerminalKind = 'claude' | 'shell'
+
+/** How a Claude terminal starts. `resume` ids are validated (UUID-like) in main before use. */
+export type SessionLaunch = { mode: 'new' } | { mode: 'continue' } | { mode: 'resume'; id: string }
+
+export interface CreatePtyInput {
+  projectId: string
+  worktreePath: string
+  kind: TerminalKind
+  cols: number
+  rows: number
+  /** Explicit user action (new/continue/resume/restart): starts claude even if autoStartClaude is off. Absent = plain worktree click. */
+  session?: SessionLaunch
+  /** Claude tabs only: start as a member of this group (main builds `--add-dir <group folder>` and the role pointer from config; the worktree must be a member). */
+  groupId?: string
+  /** Shell tabs only: run the project's post-create command (read from config in main, never sent by the renderer). Allowed once, only for a worktree created in this app session. */
+  postCreate?: boolean
+}
+
+/** One Claude session file for a worktree (read-only view; titles are shown in the UI only). */
+export interface SessionMeta {
+  id: string
+  title: string
+  updatedAt: number // ms since epoch (file mtime)
+  messageCount: number
+  unreadable: boolean
+}
+
+/** The newest Claude reply of a worktree (the assistant text since the last prompt), shown as read-only markdown. */
+export interface LatestReply {
+  sessionId: string
+  updatedAt: number // ms since epoch (file mtime)
+  prompt: string // the prompt it answers, one line, truncated
+  text: string // markdown, capped
+  truncated: boolean // text was cut (cap) or began before the part of the file we read
+}
+
+/** Files of a worktree for the Files tab: tracked + untracked-not-ignored paths (relative), with git status per changed path. */
+export interface FileList {
+  paths: string[]
+  truncated: boolean
+  status: Record<string, DiffStatus>
+}
+
+/** Token use of the newest Claude reply in a session (what `/context` mostly shows as the total). */
+export interface SessionUsage {
+  sessionId: string
+  updatedAt: number
+  model: string
+  /** input + cache read + cache creation + output of the last reply = roughly what the next turn starts with. */
+  contextTokens: number
+  inputTokens: number
+  cacheReadTokens: number
+  cacheCreationTokens: number
+  outputTokens: number
+  /** Assumed window (200k, or 1M once the context has outgrown 200k). Not read from Claude: an estimate. */
+  windowTokens: number
+}
+
+export type PtyStatus = 'working' | 'needs-input' | 'idle' | 'exited'
+
+/** Pushed main -> renderer whenever any status changes. Worktree keys are `${projectId}::${path}`. */
+export interface StatusSnapshot {
+  pty: Record<string, PtyStatus>
+  worktree: Record<string, PtyStatus>
+  /** pty ids whose status is currently driven by Claude Code hook events (absent = output heuristics). */
+  hooked?: Record<string, boolean>
+}
+
+/** What a diff view compares: the working tree against HEAD, or against the merge-base with the default branch (the PR view). */
+export type DiffMode = 'changes' | 'branch'
+/** A added, M modified, D deleted, R renamed, T type change, U untracked (new, not yet added). */
+export type DiffStatus = 'A' | 'M' | 'D' | 'R' | 'T' | 'U'
+
+export interface DiffFile {
+  path: string
+  /** Set for renames. */
+  oldPath?: string
+  status: DiffStatus
+  added: number | null // null = binary
+  deleted: number | null
+}
+
+export interface DiffSummary {
+  mode: DiffMode
+  /** For 'branch': the base branch name the merge-base was taken with. */
+  baseLabel: string | null
+  /** Short sha the comparison starts from (HEAD or the merge-base). */
+  from: string
+  files: DiffFile[]
+  /** More changed files than we list. */
+  truncated: boolean
+}
+
+export interface FileDiff {
+  patch: string
+  binary: boolean
+  /** The patch was cut at the size limit. */
+  truncated: boolean
+}
+
+/** A TCP listener whose process runs inside a worktree (detected passively; see main/servers). */
+export interface ServerInfo {
+  pid: number
+  command: string
+  port: number
+}
+
+export interface WorktreeGitStatus {
+  dirty: number // changed + untracked paths
+  ahead: number
+  behind: number
+  upstream: string | null
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  autoStartClaude: true,
+  claudeArgs: [],
+  editorCmd: 'code',
+  scrollback: 10000,
+  fontSize: 13,
+  statusQuietMs: 3000,
+  statusMinWorkMs: 5000,
+  statusEchoMs: 400,
+  notifyEnabled: true,
+  gitPollMs: 12000,
+  cursorBlink: false,
+  copyClean: false,
+  fontFamily: 'Menlo, "SF Mono", Monaco, monospace',
+  lineHeightPct: 100,
+  letterSpacing: 0,
+  terminalTheme: 'midnight',
+  readingWidthCols: 0,
+  minimumContrastRatio: 1,
+  markdownStyling: false,
+  keybindings: {},
+  terminalKeys: { ...DEFAULT_TERMINAL_KEYS }
+}
+
+// ---- M4b: status hooks installer ----
+
+export type HooksMode = 'install' | 'remove'
+
+/** One worktree's `.claude/settings.local.json`: what would change if the user confirms. */
+export interface HooksPreviewItem {
+  path: string // worktree path from git's list
+  label: string
+  isMain: boolean
+  settingsFile: string
+  state: 'none' | 'partial' | 'installed' | 'invalid'
+  changed: boolean
+  diff: string
+  summary: string
+  /** Digest of the file content the diff was computed from; main refuses to write if the file changed since. */
+  digest: string
+  error?: string
+  /** install only: false = a newly created settings file would show up as untracked in `git status`. null = unknown. */
+  gitIgnored: boolean | null
+}
+
+export interface HooksPreview {
+  mode: HooksMode
+  scriptPath: string
+  scriptText: string
+  eventsPath: string
+  events: string[]
+  items: HooksPreviewItem[]
+}
+
+export interface HooksApplyResult {
+  written: string[]
+  unchanged: string[]
+  errors: { path: string; error: string }[]
+}
+
+// ---- M4b: .code-workspace generation ----
+
+export interface WorkspaceInput {
+  /** Worktrees to include; every one is re-validated against git's worktree list in main. */
+  selection: { projectId: string; path: string }[]
+  name: string
+  /** Absent = the app's own folder. Otherwise it must be a folder returned by `workspace:chooseDir` this session. */
+  dir?: string
+}
+
+export interface WorkspacePreview {
+  target: string
+  dir: string
+  isDefaultDir: boolean
+  exists: boolean
+  content: string
+  folders: { path: string; name: string }[]
+}
