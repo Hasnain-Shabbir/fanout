@@ -46,6 +46,58 @@ function Glyph({ cell, color }: { cell: Cell; color?: string }) {
   )
 }
 
+const isFree = (n: string) => /^free space$/i.test(n)
+const isBuffer = (n: string) => /^autocompact buffer$/i.test(n)
+const readView = (): 'list' | 'grid' => {
+  try {
+    return localStorage.getItem('wt.ctxView') === 'grid' ? 'grid' : 'list'
+  } catch {
+    return 'list'
+  }
+}
+
+/** What is actually loaded, largest first, each with its own bar: readable even when the window is huge and little is used. */
+function UsedList({ r }: { r: ContextReport }) {
+  const used = r.categories.filter((c) => !isDeferred(c.name) && !isFree(c.name) && !isBuffer(c.name) && c.tokens > 0).sort((a, b) => b.tokens - a.tokens)
+  const sum = used.reduce((s, c) => s + c.tokens, 0) || 1
+  const rest = r.categories.filter((c) => isFree(c.name) || isBuffer(c.name))
+  const deferred = r.categories.filter((c) => isDeferred(c.name))
+  return (
+    <div className="ctx-list" data-testid="context-categories">
+      <div className="ctx-stack" role="img" aria-label="What is loaded, by category">
+        {used.map((c) => <span key={c.name} style={{ width: `${(c.tokens / sum) * 100}%`, background: colorOf(c.name) }} title={`${c.name}: ${fmtTok(c.tokens)}`} />)}
+      </div>
+      <div className="ctx-list-head dim"><span>Loaded now</span><span>tokens</span><span title="Share of what is loaded">of loaded</span></div>
+      {used.map((c) => (
+        <div className="ctx-item" key={c.name} data-cat={c.name} title={`${c.name}: ${fmtTok(c.tokens)} tokens, ${c.pct.toFixed(1)}% of the window`}>
+          <span className="ctx-dot" style={{ background: colorOf(c.name) }} />
+          <span className="ctx-iname">{c.name}</span>
+          <span className="ctx-track"><span style={{ width: `${(c.tokens / sum) * 100}%`, background: colorOf(c.name) }} /></span>
+          <span className="ctx-tok">{fmtTok(c.tokens)}</span>
+          <span className="ctx-pct">{Math.round((c.tokens / sum) * 100)}%</span>
+        </div>
+      ))}
+      <div className="ctx-foot">
+        {rest.map((c) => (
+          <div className="ctx-item muted" key={c.name} data-cat={c.name}>
+            <span className="ctx-iname">{c.name}</span>
+            <span className="ctx-tok">{fmtTok(c.tokens)}</span>
+            <span className="ctx-pct">{c.pct.toFixed(1)}%</span>
+          </div>
+        ))}
+        {deferred.length > 0 && <div className="ctx-defer-title dim">Available on demand (not loaded)</div>}
+        {deferred.map((c) => (
+          <div className="ctx-item muted" key={c.name} data-cat={c.name}>
+            <span className="ctx-iname">{c.name.replace(' (deferred)', '')}</span>
+            <span className="ctx-tok">{fmtTok(c.tokens)}</span>
+            <span className="ctx-pct" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // Last report per session: shown at once on reopen while a fresh one is requested.
 const cache = new Map<string, { report: ContextReport; at: number }>()
 
@@ -57,6 +109,11 @@ export function ContextDialog({ projectId, worktreePath, sessionId, onClose }: {
   const [entry, setEntry] = useState(cache.get(sessionId) ?? null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [view, setViewState] = useState<'list' | 'grid'>(readView)
+  const setView = (v: 'list' | 'grid') => {
+    setViewState(v)
+    try { localStorage.setItem('wt.ctxView', v) } catch { /* not persisted */ }
+  }
   const seq = useRef(0)
 
   const load = useCallback(async () => {
@@ -86,6 +143,10 @@ export function ContextDialog({ projectId, worktreePath, sessionId, onClose }: {
         <div className="ctx-head">
           <h3>Context Usage</h3>
           <span className="grow" />
+          <div className="seg" role="group" aria-label="View">
+            <button type="button" className={view === 'list' ? 'on' : ''} data-testid="context-view-list" onClick={() => setView('list')}>List</button>
+            <button type="button" className={view === 'grid' ? 'on' : ''} data-testid="context-view-grid" onClick={() => setView('grid')}>Grid</button>
+          </div>
           {entry && <span className="dim ctx-age">{loading ? 'refreshing…' : `as of ${timeAgo(entry.at)}`}</span>}
           <button type="button" className="ibtn" title="Ask Claude again" disabled={loading} data-testid="context-refresh" onClick={() => void load()}>
             <Ico as={RefreshCw} size={14} className={loading ? 'spin' : ''} />
@@ -98,6 +159,7 @@ export function ContextDialog({ projectId, worktreePath, sessionId, onClose }: {
             <div className="ctx-total" data-testid="context-total">
               <b>{fmtTok(r.used)}</b> of {fmtTok(r.window)} tokens · {r.pct}% <span className="dim">· {r.model}</span>
             </div>
+            {view === 'list' ? <UsedList r={r} /> : (
             <div className="ctx-visual">
               <div className="ctx-grid" data-testid="context-grid" role="img" aria-label="Context usage by category">
                 {buildGrid(r.categories, r.window).map((cell, i) => (
@@ -120,6 +182,7 @@ export function ContextDialog({ projectId, worktreePath, sessionId, onClose }: {
                 ))}
               </div>
             </div>
+            )}
             {r.sections.map((s) => (
               <details key={s.title} className="ctx-sec" data-testid="context-section">
                 <summary>{s.title} <span className="dim">({s.rows.length})</span></summary>
