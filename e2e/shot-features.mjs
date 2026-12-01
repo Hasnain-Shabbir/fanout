@@ -95,6 +95,13 @@ try {
   await shot('03-tooltip-near-the-bottom-edge', { clip: { x: 200, y: 560, width: 1000, height: 300 } })
   await page.mouse.move(700, 300)
 
+  // The /context breakdown behind the chip.
+  await page.click('[data-testid="ctx-chip"]')
+  await page.waitForSelector('[data-testid="context-total"]', { timeout: 20000 })
+  await page.click('[data-testid="context-section"] summary >> nth=1')
+  await shot('15-context-breakdown')
+  await page.click('[data-testid="context-dialog"] button:has-text("Close")')
+
   // Branch dropdown.
   await newWorktreeButton(page, 0)
   await page.waitForSelector('[data-testid="branch-base"] .bsel-val:not(.ph)')

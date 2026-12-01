@@ -54,6 +54,8 @@ import { GroupPromptDialog, type PromptReq } from './GroupPromptDialog'
 import { summarizeGroup } from './lib/groupStatus'
 import { ServersDialog } from './ServersDialog'
 import { WorkspacesDialog } from './WorkspacesDialog'
+import { ContextDialog } from './ContextDialog'
+import { fmtTok } from './lib/format'
 import { restoreLayout, snapshotWorkspace } from './lib/workspaces'
 import { Ico, IconButton, Kbd, PopMenu, StatusMark, menuAt, tintFor, type MenuItem, type MenuState } from './components'
 import { fuzzyRank } from './lib/fuzzy'
@@ -103,8 +105,6 @@ type Zone = 'center' | 'left' | 'right' | 'top' | 'bottom'
 const DRAG_MIME = 'application/x-wt-claude'
 
 const keyOf = (s: Sel) => `${s.projectId}::${s.path}`
-/** 113380 -> "113k", 1250000 -> "1.3M". */
-const fmtTok = (n: number): string => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n))
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const STATUS_LABEL: Record<PtyStatus, string> = { working: 'working', 'needs-input': 'needs input', idle: 'idle', exited: 'exited' }
@@ -297,6 +297,7 @@ export function App() {
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   const [serversOpen, setServersOpen] = useState(false)
   const [workspacesOpen, setWorkspacesOpen] = useState(false)
+  const [contextFor, setContextFor] = useState<{ projectId: string; path: string; sessionId: string } | null>(null)
   const [usage, setUsage] = useState<SessionUsage | null>(null)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -1006,7 +1007,7 @@ export function App() {
   act.current = (action: string) => {
     const c = config
     if (!c) return
-    const dialogOpen = serversOpen || workspacesOpen || switcher || createFor || removeFor || groupFor || setupFor || hooksFor || workspaceOpen
+    const dialogOpen = serversOpen || workspacesOpen || !!contextFor || switcher || createFor || removeFor || groupFor || setupFor || hooksFor || workspaceOpen
     if (action === 'quick-switch') return setSwitcher((v) => !v)
     if (action === 'open-settings') {
       if (!dialogOpen) setSettingsOpen((v) => !v)
@@ -1604,9 +1605,9 @@ export function App() {
               <span>branch: {selWt.branch ?? 'detached'}</span>
               {selGit && <span data-testid="git-summary">{selGit.dirty} changed{selGit.upstream ? ` · ↑${selGit.ahead} ↓${selGit.behind}` : ' · no upstream'}</span>}
               {usage && (
-                <span className={`ctx ${usage.contextTokens / usage.windowTokens > 0.85 ? 'ctx-hot' : usage.contextTokens / usage.windowTokens > 0.6 ? 'ctx-warm' : ''}`} data-testid="ctx-chip" title={`Context of the newest Claude session here (${usage.model})\ninput ${fmtTok(usage.inputTokens)} · cache read ${fmtTok(usage.cacheReadTokens)} · cache write ${fmtTok(usage.cacheCreationTokens)} · output ${fmtTok(usage.outputTokens)}\nWindow is an estimate (${fmtTok(usage.windowTokens)}).`}>
+                <button type="button" className={`ctx ${usage.contextTokens / usage.windowTokens > 0.85 ? 'ctx-hot' : usage.contextTokens / usage.windowTokens > 0.6 ? 'ctx-warm' : ''}`} data-testid="ctx-chip" onClick={() => setContextFor({ projectId: selProject.id, path: selWt.path, sessionId: usage.sessionId })} title={`Click for the full /context breakdown\nContext of the newest Claude session here (${usage.model})\ninput ${fmtTok(usage.inputTokens)} · cache read ${fmtTok(usage.cacheReadTokens)} · cache write ${fmtTok(usage.cacheCreationTokens)} · output ${fmtTok(usage.outputTokens)}\nWindow is an estimate (${fmtTok(usage.windowTokens)}).`}>
                   ctx {fmtTok(usage.contextTokens)} / {fmtTok(usage.windowTokens)} · {Math.round((usage.contextTokens / usage.windowTokens) * 100)}%
-                </span>
+                </button>
               )}
               {selStatus && <span className={`st st-${selStatus}`} data-testid="wt-status">{STATUS_LABEL[selStatus]}</span>}
               {(servers[selProject.id]?.[selWt.path] ?? []).length > 0 && (
@@ -1748,6 +1749,7 @@ export function App() {
           }}
         />
       )}
+      {contextFor && <ContextDialog projectId={contextFor.projectId} worktreePath={contextFor.path} sessionId={contextFor.sessionId} onClose={() => setContextFor(null)} />}
       {workspacesOpen && (
         <WorkspacesDialog
           workspaces={config.workspaces}

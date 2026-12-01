@@ -2,7 +2,7 @@
 // WT_CLAUDE_DATA_DIR (config), a temp WT_CLAUDE_SESSIONS_DIR (never ~/.claude), a fake `claude`
 // and a temp ZDOTDIR so the user's real zsh startup files are not used.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron } from 'playwright-core'
@@ -65,9 +65,11 @@ export function makeSandbox(label = 'e2e', { minimalPath = false } = {}) {
   writeFileSync(join(bin, 'fake-claude-hooks.cjs'), FAKE_HOOK_RUNNER)
   writeFileSync(
     join(bin, 'claude'),
-    `#!/bin/sh\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
+    `#!/bin/sh\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
   )
   chmodSync(join(bin, 'claude'), 0o755)
+  // What `claude -p "/context"` prints (a real report, paths made neutral); the fake answers it and logs its arguments.
+  copyFileSync(join(ROOT, 'src/shared/__fixtures__/context-report.md'), join(root, 'ctx-report.md'))
   // Fake `code`: records its args so the file:line link test can assert them.
   const codeLog = join(root, 'code-args.log')
   writeFileSync(join(bin, 'code'), `#!/bin/sh\necho "$@" >> "${codeLog}"\n`)
