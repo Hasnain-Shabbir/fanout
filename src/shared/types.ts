@@ -126,10 +126,37 @@ export interface ScopeStatusInfo {
   truncated: boolean
 }
 
+/** One tab of a saved workspace. Claude tabs carry the id of the session to resume (when it had one). */
+export interface SavedTab {
+  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files'
+  projectId: string
+  worktreePath: string
+  title: string
+  sessionId?: string
+  groupId?: string
+}
+
+export type SavedNode = { t: 'leaf'; id: string } | { t: 'split'; id: string; dir: 'row' | 'col'; ratio: number; a: SavedNode; b: SavedNode }
+
+/** A saved screen: which tabs are open, how the panes are split, and a little of the sidebar/theme. Tabs are referenced by index. */
+export interface SavedWorkspace {
+  id: string
+  name: string
+  savedAt: number
+  tabs: SavedTab[]
+  tree: SavedNode
+  panes: Record<string, { tabs: number[]; active?: number }>
+  focus: string
+  collapsed: Record<string, boolean>
+  sidebarW?: number
+  appTheme?: AppThemeId
+}
+
 export interface Config {
   schemaVersion: 1
   projects: Project[]
   groups: Group[]
+  workspaces: SavedWorkspace[]
   /** collapsed: project ids and `group:<name>` keys. */
   ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean }
   settings: Settings
@@ -182,6 +209,8 @@ export interface CreatePtyInput {
   groupId?: string
   /** Shell tabs only: run the project's post-create command (read from config in main, never sent by the renderer). Allowed once, only for a worktree created in this app session. */
   postCreate?: boolean
+  /** Claude tabs only: the id the new conversation should use (`claude --session-id`), so the tab can be resumed later. Not with resume/continue. */
+  newSessionId?: string
 }
 
 /** One Claude session file for a worktree (read-only view; titles are shown in the UI only). */
@@ -209,8 +238,6 @@ export interface FileList {
   status: Record<string, DiffStatus>
 }
 
-  /** Claude tabs only: the id the new conversation should use (`claude --session-id`), so the tab can be resumed later. Not with resume/continue. */
-  newSessionId?: string
 /** Token use of the newest Claude reply in a session (what `/context` mostly shows as the total). */
 export interface SessionUsage {
   sessionId: string

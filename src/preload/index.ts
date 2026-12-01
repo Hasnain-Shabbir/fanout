@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
-import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
+import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -60,6 +60,8 @@ const api = {
   groupPrompt: (id: string, action: string, fromWorktreePath: string, toWorktreePath?: string) => call<GroupPromptResult>('groups:prompt', id, action, fromWorktreePath, toWorktreePath),
   groupKeepAdrs: (id: string) => call<{ dir: string; copied: string[]; skipped: string[] } | null>('groups:keepAdrs', id),
   groupOpen: (id: string, target: 'finder' | 'editor') => call<void>('groups:open', id, target),
+  saveWorkspace: (input: Omit<SavedWorkspace, 'id' | 'savedAt'>) => call<SavedWorkspace>('workspaces:save', input),
+  deleteWorkspace: (id: string) => call<void>('workspaces:delete', id),
   listFiles: (projectId: string, path: string) => call<FileList>('files:list', projectId, path),
   diffSummary: (projectId: string, path: string, mode: DiffMode) => call<DiffSummary>('diff:summary', projectId, path, mode),
   diffFile: (projectId: string, path: string, mode: DiffMode, file: string) => call<FileDiff>('diff:file', projectId, path, mode, file),

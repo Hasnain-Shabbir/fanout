@@ -2,10 +2,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path'
 import { sanitizeSettings } from '../../shared/settingsValidation'
 import { GROUP_SLUG_RE } from '../../shared/groupTemplates'
+import { sanitizeWorkspaces } from '../../shared/workspaces'
 import { DEFAULT_SETTINGS, type Config, type Group } from '../../shared/types'
 
 export function defaultConfig(): Config {
-  return { schemaVersion: 1, projects: [], groups: [], ui: { collapsed: {}, sidebarHidden: false }, settings: { ...DEFAULT_SETTINGS } }
+  return { schemaVersion: 1, projects: [], groups: [], workspaces: [], ui: { collapsed: {}, sidebarHidden: false }, settings: { ...DEFAULT_SETTINGS } }
 }
 
 function isGroup(g: unknown): g is Group {
@@ -23,6 +24,7 @@ function normalize(raw: unknown): Config {
     schemaVersion: 1,
     projects: Array.isArray(r.projects) ? r.projects.filter((p) => p && typeof p.id === 'string' && typeof p.repoPath === 'string') : d.projects,
     groups: Array.isArray(r.groups) ? r.groups.filter(isGroup) : d.groups,
+    workspaces: sanitizeWorkspaces(r.workspaces),
     // Additive fields fall back to defaults here, so no schema bump is needed for them.
     ui: { collapsed: { ...(r.ui?.collapsed ?? {}) }, sidebarHidden: r.ui?.sidebarHidden === true },
     // Hand-edited garbage falls back per field (and numbers are clamped) instead of reaching the app.

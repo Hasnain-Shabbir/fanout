@@ -4,7 +4,7 @@ import { join, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, realpathSync } from 'node:fs'
 import { BrowserWindow, Menu, app, dialog, ipcMain, shell } from 'electron'
-import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, HooksPreviewItem, Project, PtyStatus, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, RemoveWorktreeInput, LatestReply, FileList, SessionUsage, ServerInfo, SessionMeta, Settings, Worktree, WorktreeGitStatus } from '../shared/types'
+import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, HooksPreviewItem, Project, PtyStatus, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, Worktree, WorktreeGitStatus } from '../shared/types'
 import { gotoArg } from '../shared/links'
 import { sanitizeSettings, validateLabel, validatePostCreateCommand } from '../shared/settingsValidation'
 import { adviceFor, parseCommandV, type ToolStatus } from '../shared/tools'
@@ -25,6 +25,7 @@ import { createBatcher } from './pty/batcher'
 import { StatusService } from './status/service'
 import { needsInputCount, shouldNotify, worktreeKey } from './status/status'
 import { HOOK_EVENTS, SETTINGS_REL_PATH, digest, hookState, planInstall, planRemove } from '../shared/hooksConfig'
+import { MAX_WORKSPACES, validateWorkspace } from '../shared/workspaces'
 import { buildWorkspace, validateFolders, validateWorkspaceName, workspaceFileName } from '../shared/workspace'
 import { hookScript, type HookEvent } from './hooks/events'
 import { EventsWatcher, ensureHookScript, hookPaths, readSettingsFile, writeSettingsFile } from './hooks/files'
@@ -353,11 +354,11 @@ function registerIpc(): void {
       if (launch.mode === 'resume' && !isSessionId(launch.id)) throw new Error('Invalid session id')
       if (launch.mode !== 'new' && launch.mode !== 'continue' && launch.mode !== 'resume') throw new Error('Invalid session mode')
     }
-    const s = store.get().settings
     if (input.newSessionId !== undefined) {
       if (input.kind !== 'claude' || !isSessionId(input.newSessionId)) throw new Error('Invalid session id')
       if (launch && launch.mode !== 'new') throw new Error('A new session id cannot be combined with resume or continue')
     }
+    const s = store.get().settings
     const id = ptys.spawn({
       cwd: wt.path,
       kind: input.kind,
@@ -368,8 +369,8 @@ function registerIpc(): void {
       claudeArgs: s.claudeArgs,
       groupArgs,
       session: launch,
-      postCreateCommand
       newSessionId: input.newSessionId,
+      postCreateCommand
     })
     status.add(id, { projectId: input.projectId, worktreePath: wt.path, kind: input.kind })
     return id
@@ -493,6 +494,27 @@ function registerIpc(): void {
   })
 
   // Removing a group forgets it; the folder is only deleted when asked (it may hold the only copy of the ADRs).
+  // Saved workspaces (screen layouts). Main is the authority: the payload is re-validated, ids and times are set here, and a name
+  // that already exists is overwritten. Nothing in a workspace runs anything; opening a tab goes through pty:create's own checks.
+  handle('workspaces:save', (input: unknown): SavedWorkspace => {
+    const body = input && typeof input === 'object' && !Array.isArray(input) ? (input as Record<string, unknown>) : {}
+    const name = typeof body.name === 'string' ? body.name.trim().toLowerCase() : ''
+    const same = store.get().workspaces.find((w) => w.name.toLowerCase() === name)
+    const r = validateWorkspace({ ...body, id: same?.id ?? randomUUID(), savedAt: Date.now() }, new Set(store.get().projects.map((p) => p.id)))
+    if (!r.ok) throw new Error(r.error)
+    if (!same && store.get().workspaces.length >= MAX_WORKSPACES) throw new Error(`At most ${MAX_WORKSPACES} workspaces: delete one first`)
+    store.update((c) => {
+      c.workspaces = same ? c.workspaces.map((w) => (w.id === same.id ? r.value : w)) : [...c.workspaces, r.value]
+    })
+    return r.value
+  })
+
+  handle('workspaces:delete', (id: string) => {
+    store.update((c) => {
+      c.workspaces = c.workspaces.filter((w) => w.id !== id)
+    })
+  })
+
   handle('groups:remove', (id: string, deleteFolder: boolean) => {
     const g = groupOf(id)
     if (deleteFolder === true) removeGroupFolder(dataDir(), g.slug)
