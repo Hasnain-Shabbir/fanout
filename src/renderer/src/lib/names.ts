@@ -11,3 +11,8 @@ export function worktreeLabel(p: Pick<Project, 'worktreeNames'>, wt: Pick<Worktr
 export function sessionLabel(p: Pick<Project, 'sessionNames'>, id: string, fallback: string): string {
   return str(p.sessionNames?.[id]) ?? fallback
 }
+
+/** Folder name for a new worktree made from a branch name: anything git or a folder name would dislike becomes '-'. */
+export function folderFor(branch: string): string {
+  return branch.trim().replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|-+$/g, '')
+}

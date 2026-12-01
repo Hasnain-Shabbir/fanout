@@ -510,3 +510,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 
 .reveal-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
 
+.member-block { display: flex; flex-direction: column; gap: 6px; }
+.fresh-box { margin: 0 0 4px 138px; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 9px; display: flex; flex-direction: column; gap: 8px; background: rgba(139, 147, 255, 0.04); }
+.fresh-box label, .fresh-box .field { display: flex; flex-direction: column; gap: 4px; color: var(--dim); }

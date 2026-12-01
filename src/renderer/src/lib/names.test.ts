@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sessionLabel, worktreeLabel } from './names'
+import { folderFor, sessionLabel, worktreeLabel } from './names'
 
 const wt = { path: '/r/a', branch: 'feat/x', head: 'abcdef1234' }
 
@@ -16,5 +16,15 @@ describe('names', () => {
   it('session: custom label wins over the file title', () => {
     expect(sessionLabel({ sessionNames: { s1: 'PR draft' } }, 's1', 'fix the thing')).toBe('PR draft')
     expect(sessionLabel({}, 's1', 'fix the thing')).toBe('fix the thing')
+  })
+})
+
+describe('folderFor', () => {
+  it('turns a branch name into a safe folder name', () => {
+    expect(folderFor('feature/auth-ui')).toBe('feature-auth-ui')
+    expect(folderFor('  fix: login bug!  ')).toBe('fix-login-bug')
+    expect(folderFor('v1.2_rc')).toBe('v1.2_rc')
+    expect(folderFor('../../etc')).toBe('etc')
+    expect(folderFor('///')).toBe('')
   })
 })

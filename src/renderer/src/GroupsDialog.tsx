@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Code, FileText, FolderOpen, Layers, Plus, RefreshCw, Trash2, X } from 'lucide-react'
-import type { Config, Group, GroupMember, ScopeImportResult, ScopeStatusInfo, Worktree } from '@shared/types'
+import type { BranchInfo, Config, Group, GroupMember, ScopeImportResult, ScopeStatusInfo, Worktree } from '@shared/types'
+import { BranchSelect } from './BranchSelect'
 import { Ico } from './components'
 import { timeAgo } from './lib/time'
-import { worktreeLabel } from './lib/names'
+import { folderFor, worktreeLabel } from './lib/names'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const MAX_MEMBERS = 4
@@ -20,12 +21,14 @@ interface Props {
   worktrees: Record<string, Worktree[]>
   onClose: () => void
   onChanged: () => Promise<void>
+  /** Worktrees were created from this dialog: refresh those projects' worktree lists. */
+  onWorktreesCreated: (projectIds: string[]) => void
   onError: (e: unknown) => void
   onOpenGroup: (g: Group) => void
 }
 
 /** Create and manage groups: members, the scope folder the copy comes from, the import and what changed since. */
-export function GroupsDialog({ config, worktrees, onClose, onChanged, onError, onOpenGroup }: Props) {
+export function GroupsDialog({ config, worktrees, onClose, onChanged, onWorktreesCreated, onError, onOpenGroup }: Props) {
   const [selected, setSelected] = useState<string | 'new' | null>(config.groups[0]?.id ?? 'new')
   const group = config.groups.find((g) => g.id === selected)
 
@@ -60,7 +63,9 @@ export function GroupsDialog({ config, worktrees, onClose, onChanged, onError, o
             {selected === 'new' || !group ? (
               <GroupForm
                 key="new"
+                config={config}
                 options={options}
+                onWorktreesCreated={onWorktreesCreated}
                 onSubmit={async (name, members) => {
                   const g = await window.api.groupCreate({ name, members })
                   await onChanged()
@@ -69,7 +74,7 @@ export function GroupsDialog({ config, worktrees, onClose, onChanged, onError, o
                 onError={onError}
               />
             ) : (
-              <GroupDetail key={group.id} group={group} options={options} onOpenGroup={onOpenGroup} onChanged={onChanged} onGone={() => setSelected(config.groups.find((g) => g.id !== group.id)?.id ?? 'new')} onError={onError} />
+              <GroupDetail key={group.id} group={group} config={config} onWorktreesCreated={onWorktreesCreated} options={options} onOpenGroup={onOpenGroup} onChanged={onChanged} onGone={() => setSelected(config.groups.find((g) => g.id !== group.id)?.id ?? 'new')} onError={onError} />
             )}
           </div>
         </div>
@@ -78,28 +83,74 @@ export function GroupsDialog({ config, worktrees, onClose, onChanged, onError, o
   )
 }
 
-function GroupForm({ initial, options, onSubmit, onError, onCancel }: { initial?: Group; options: WtOption[]; onSubmit: (name: string, members: GroupMember[]) => Promise<void>; onError: (e: unknown) => void; onCancel?: () => void }) {
+/** A member row that will get a brand-new worktree (and branch) when the group is saved. */
+interface FreshWorktree {
+  projectId: string
+  branch: string
+  base: string
+}
+interface MemberRow {
+  role: string
+  key: string // `${projectId}|${path}` of an existing worktree, or '' while fresh/unchosen
+  fresh?: FreshWorktree
+}
+const NEW_VALUE = '__new__'
+function GroupForm({ initial, config, options, onSubmit, onWorktreesCreated, onError, onCancel }: { initial?: Group; config: Config; options: WtOption[]; onSubmit: (name: string, members: GroupMember[]) => Promise<void>; onWorktreesCreated: (projectIds: string[]) => void; onError: (e: unknown) => void; onCancel?: () => void }) {
   const [name, setName] = useState(initial?.name ?? '')
-  const [rows, setRows] = useState<{ role: string; key: string }[]>(
+  const [rows, setRows] = useState<MemberRow[]>(
     initial ? initial.members.map((m) => ({ role: m.role, key: `${m.projectId}|${m.worktreePath}` })) : [{ role: 'Frontend', key: '' }, { role: 'Backend', key: '' }]
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const ready = name.trim() !== '' && rows.length > 0 && rows.every((r) => r.role.trim() && r.key)
-  const set = (i: number, patch: Partial<{ role: string; key: string }>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+  const [branches, setBranches] = useState<Record<string, BranchInfo>>({})
+  const ready = name.trim() !== '' && rows.length > 0 && rows.every((r) => r.role.trim() && (r.fresh ? !!r.fresh.projectId && !!folderFor(r.fresh.branch) && !!r.fresh.base : !!r.key))
+  const set = (i: number, patch: Partial<MemberRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+
+  // Branch lists are read once per project, when a row first needs them (read-only).
+  const loadBranches = (projectId: string) => {
+    if (!projectId || branches[projectId]) return
+    window.api.listBranches(projectId).then(
+      (info) => {
+        setBranches((b) => ({ ...b, [projectId]: info }))
+        setRows((rs) => rs.map((r) => (r.fresh && r.fresh.projectId === projectId && !r.fresh.base ? { ...r, fresh: { ...r.fresh, base: info.defaultBranch } } : r)))
+      },
+      (e) => setError(errMsg(e))
+    )
+  }
+  const startFresh = (i: number) => {
+    const projectId = config.projects[0]?.id ?? ''
+    set(i, { key: '', fresh: { projectId, branch: '', base: branches[projectId]?.defaultBranch ?? '' } })
+    loadBranches(projectId)
+  }
+  const setFresh = (i: number, patch: Partial<FreshWorktree>) => setRows((rs) => rs.map((r, j) => (j === i && r.fresh ? { ...r, fresh: { ...r.fresh, ...patch } } : r)))
 
   const submit = async () => {
     setBusy(true)
     setError(null)
+    const created: string[] = []
+    let current = rows
     try {
-      const members = rows.map((r) => {
+      // Create the new worktrees first, one at a time. A created row becomes an ordinary chosen worktree at once, so if a later
+      // step fails and the user retries, nothing is created twice.
+      for (let i = 0; i < current.length; i++) {
+        const r = current[i]
+        if (!r.fresh) continue
+        const f = r.fresh
+        const res = await window.api.addWorktree(f.projectId, { name: folderFor(f.branch), branch: f.branch.trim(), base: f.base, useExistingBranch: false, copyEnv: config.projects.find((p) => p.id === f.projectId)?.copyEnv === true })
+        created.push(f.projectId)
+        current = current.map((x, j) => (j === i ? { role: x.role, key: `${f.projectId}|${res.path}` } : x))
+        setRows(current)
+      }
+      if (created.length) onWorktreesCreated([...new Set(created)])
+      const members = current.map((r) => {
         const o = options.find((x) => x.key === r.key)
         const [projectId, ...rest] = r.key.split('|')
         return { projectId: o?.projectId ?? projectId, worktreePath: o?.path ?? rest.join('|'), role: r.role.trim() }
       })
       await onSubmit(name.trim(), members)
     } catch (e) {
-      setError(errMsg(e))
+      if (created.length) onWorktreesCreated([...new Set(created)])
+      setError(`${errMsg(e)}${created.length ? `\n\n${created.length} worktree(s) were already created and are kept; fix the problem and press the button again.` : ''}`)
       onError(e)
     } finally {
       setBusy(false)
@@ -109,20 +160,41 @@ function GroupForm({ initial, options, onSubmit, onError, onCancel }: { initial?
   return (
     <form className="group-form" data-testid="group-form" onSubmit={(e) => { e.preventDefault(); if (ready) void submit() }}>
       <h4>{initial ? 'Edit group' : 'New group'}</h4>
-      <div className="hint tight">A group is one feature worked on in several repos at once. It gets its own folder for the shared notes (outside your repos, never committed).</div>
+      <div className="hint tight">A group is one feature worked on in several repos at once. It gets its own folder for the shared notes (outside your repos, never committed). Pick existing worktrees or create new ones (with new branches) right here.</div>
       <label>Name
         <input autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="F01 Auth" data-testid="group-name-input" />
       </label>
       <div className="member-rows">
         {rows.map((r, i) => (
-          <div className="member-row" key={i}>
-            <input className="role" value={r.role} maxLength={60} onChange={(e) => set(i, { role: e.target.value })} placeholder="Role" data-testid={`group-role-${i}`} />
-            <select value={r.key} onChange={(e) => set(i, { key: e.target.value })} data-testid={`group-wt-${i}`}>
-              <option value="">Choose a worktree…</option>
-              {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-              {r.key && !options.some((o) => o.key === r.key) && <option value={r.key}>(worktree no longer listed)</option>}
-            </select>
-            {rows.length > 1 && <button type="button" className="mini" title="Remove this member" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}><Ico as={X} size={12} /></button>}
+          <div className="member-block" key={i}>
+            <div className="member-row">
+              <input className="role" value={r.role} maxLength={60} onChange={(e) => set(i, { role: e.target.value })} placeholder="Role" data-testid={`group-role-${i}`} />
+              <select value={r.fresh ? NEW_VALUE : r.key} onChange={(e) => (e.target.value === NEW_VALUE ? startFresh(i) : set(i, { key: e.target.value, fresh: undefined }))} data-testid={`group-wt-${i}`} disabled={busy}>
+                <option value="">Choose a worktree…</option>
+                {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+                {r.key && !options.some((o) => o.key === r.key) && <option value={r.key}>(worktree no longer listed)</option>}
+                <option value={NEW_VALUE}>＋ New worktree and branch…</option>
+              </select>
+              {rows.length > 1 && <button type="button" className="mini" title="Remove this member" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}><Ico as={X} size={12} /></button>}
+            </div>
+            {r.fresh && (
+              <div className="fresh-box" data-testid={`group-fresh-${i}`}>
+                {config.projects.length > 1 && (
+                  <label>Project
+                    <select value={r.fresh.projectId} onChange={(e) => { setFresh(i, { projectId: e.target.value, base: branches[e.target.value]?.defaultBranch ?? '' }); loadBranches(e.target.value) }} data-testid={`group-fresh-project-${i}`}>
+                      {config.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                  </label>
+                )}
+                <label>New branch name
+                  <input value={r.fresh.branch} onChange={(e) => setFresh(i, { branch: e.target.value })} placeholder="feature/auth-ui" data-testid={`group-fresh-branch-${i}`} spellCheck={false} />
+                </label>
+                <div className="field">Based on
+                  <BranchSelect value={r.fresh.base} onChange={(b) => setFresh(i, { base: b })} branches={branches[r.fresh.projectId]?.branches ?? []} current={branches[r.fresh.projectId]?.current} defaultBranch={branches[r.fresh.projectId]?.defaultBranch} testid={`group-fresh-base-${i}`} />
+                </div>
+                <small>Folder: <code>{folderFor(r.fresh.branch) || '…'}</code> (created when you press {initial ? 'Save' : 'Create group'}).</small>
+              </div>
+            )}
           </div>
         ))}
         {rows.length < MAX_MEMBERS && <button type="button" className="mini" onClick={() => setRows((rs) => [...rs, { role: '', key: '' }])}><Ico as={Plus} size={12} /> Add member</button>}
@@ -130,13 +202,13 @@ function GroupForm({ initial, options, onSubmit, onError, onCancel }: { initial?
       {error && <pre className="err">{error}</pre>}
       <div className="row">
         {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
-        <button type="submit" className="primary" disabled={!ready || busy} data-testid="group-create">{initial ? 'Save' : 'Create group'}</button>
+        <button type="submit" className="primary" disabled={!ready || busy} data-testid="group-create">{busy ? 'Working…' : initial ? 'Save' : 'Create group'}</button>
       </div>
     </form>
   )
 }
 
-function GroupDetail({ group, options, onChanged, onGone, onError, onOpenGroup }: { group: Group; options: WtOption[]; onChanged: () => Promise<void>; onGone: () => void; onError: (e: unknown) => void; onOpenGroup: (g: Group) => void }) {
+function GroupDetail({ group, config, onWorktreesCreated, options, onChanged, onGone, onError, onOpenGroup }: { group: Group; config: Config; onWorktreesCreated: (projectIds: string[]) => void; options: WtOption[]; onChanged: () => Promise<void>; onGone: () => void; onError: (e: unknown) => void; onOpenGroup: (g: Group) => void }) {
   const [status, setStatus] = useState<ScopeStatusInfo | null>(null)
   const [result, setResult] = useState<ScopeImportResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -179,6 +251,8 @@ function GroupDetail({ group, options, onChanged, onGone, onError, onOpenGroup }
     return (
       <GroupForm
         initial={group}
+        config={config}
+        onWorktreesCreated={onWorktreesCreated}
         options={options}
         onCancel={() => setEditing(false)}
         onError={onError}

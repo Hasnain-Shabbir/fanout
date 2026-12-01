@@ -1623,7 +1623,7 @@ export function App() {
         />
       )}
       {hooksFor && <HooksDialog project={hooksFor} onClose={() => setHooksFor(null)} />}
-      {groupsOpen && <GroupsDialog config={config} worktrees={worktrees} onClose={() => setGroupsOpen(false)} onChanged={reloadConfig} onError={showError} onOpenGroup={(g) => { setGroupsOpen(false); void openGroup(g) }} />}
+      {groupsOpen && <GroupsDialog config={config} worktrees={worktrees} onClose={() => setGroupsOpen(false)} onChanged={reloadConfig} onWorktreesCreated={(ids) => config.projects.filter((p) => ids.includes(p.id)).forEach((p) => void refreshProject(p))} onError={showError} onOpenGroup={(g) => { setGroupsOpen(false); void openGroup(g) }} />}
       {promptFor && (
         <GroupPromptDialog
           req={promptFor}
