@@ -1,4 +1,5 @@
 import { validateKeybindings, validateTerminalKeys } from './keybindings'
+import { isAppThemeId } from './appThemes'
 import { isThemeId } from './terminalThemes'
 import { DEFAULT_SETTINGS, type Settings } from './types'
 
@@ -142,6 +143,10 @@ export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     const v = validateFontFamily(r.fontFamily)
     if (v.ok) value.fontFamily = v.value
     else errors.fontFamily = v.error
+  }
+  if ('appTheme' in r) {
+    if (isAppThemeId(r.appTheme)) value.appTheme = r.appTheme
+    else errors.appTheme = 'Unknown theme'
   }
   if ('terminalTheme' in r) {
     if (isThemeId(r.terminalTheme)) value.terminalTheme = r.terminalTheme

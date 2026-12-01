@@ -118,6 +118,10 @@ describe('terminal appearance settings', () => {
     expect(sanitizeSettings({ fontFamily: '  ' }).value.fontFamily).toBe(DEFAULT_SETTINGS.fontFamily)
   })
   it('only known themes are accepted', () => {
+    expect(sanitizeSettings({ appTheme: 'monokai' }).value.appTheme).toBe('monokai')
+    expect(sanitizeSettings({ appTheme: 'neon' }).errors.appTheme).toBeTruthy()
+    expect(sanitizeSettings({ appTheme: '__proto__' }).errors.appTheme).toBeTruthy()
+    expect(sanitizeSettings({}).value.appTheme).toBe('midnight')
     expect(sanitizeSettings({ terminalTheme: 'graphite' }).value.terminalTheme).toBe('graphite')
     expect(sanitizeSettings({ terminalTheme: 'neon' }).errors.terminalTheme).toBeTruthy()
     expect(sanitizeSettings({ terminalTheme: '__proto__' }).errors.terminalTheme).toBeTruthy()

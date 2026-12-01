@@ -5,7 +5,8 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { cleanCopy } from '@shared/cleanCopy'
 import { comboFromEvent } from '@shared/keybindings'
 import { findFileLinks } from '@shared/links'
-import { TERMINAL_THEMES, type TerminalTheme, type TerminalThemeId } from '@shared/terminalThemes'
+import { resolveTerminalTheme, type AppThemeId } from '@shared/appThemes'
+import type { TerminalTheme, TerminalThemeId } from '@shared/terminalThemes'
 import { attachMarkdownStyling, type MarkdownStyling } from './lib/mdDecorations'
 import { DARK_PALETTE, LIGHT_PALETTE } from './lib/mdStyle'
 
@@ -31,6 +32,7 @@ interface Props {
   lineHeightPct: number
   letterSpacing: number
   terminalTheme: TerminalThemeId
+  appTheme: AppThemeId
   /** Max text columns (0 = full width). The terminal is centred and the pty follows the cap. */
   readingWidthCols: number
   /** xterm minimumContrastRatio (1 = off). */
@@ -40,10 +42,10 @@ interface Props {
   terminalKeys: Record<string, string>
 }
 
-const xtermTheme = (id: TerminalThemeId) => {
-  const t = TERMINAL_THEMES[id]
+const xtermTheme = (id: TerminalThemeId, app: AppThemeId) => {
+  const t: TerminalTheme = resolveTerminalTheme(id, app)
   const base = { background: t.background, foreground: t.foreground, cursor: t.cursor, selectionBackground: t.selection }
-  const a = 'ansi' in t ? t.ansi : undefined
+  const a = t.ansi
   if (!a) return base
   const names = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white', 'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite']
   return { ...base, ...Object.fromEntries(names.map((n, i) => [n, a[i]])) }
@@ -53,7 +55,7 @@ const xtermTheme = (id: TerminalThemeId) => {
  * One xterm per pty. The component stays mounted (hidden with display:none) while the user
  * looks at another worktree, so scrollback and the running process are never lost.
  */
-export function TerminalView({ ptyId, projectId, worktreePath, onError, visible, rect, layoutKey, focused, onFocusPane, scrollback, fontSize, cursorBlink, copyClean, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio, markdownStyling, terminalKeys }: Props) {
+export function TerminalView({ ptyId, projectId, worktreePath, onError, visible, rect, layoutKey, focused, onFocusPane, scrollback, fontSize, cursorBlink, copyClean, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio, markdownStyling, terminalKeys, appTheme }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<Terminal | null>(null)
   const fit = useRef<FitAddon | null>(null)
@@ -86,7 +88,7 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, visible,
       allowProposedApi: true,
       macOptionIsMeta: true,
       minimumContrastRatio,
-      theme: xtermTheme(terminalTheme)
+      theme: xtermTheme(terminalTheme, appTheme)
     })
     const f = new FitAddon()
     t.loadAddon(f)
@@ -213,18 +215,18 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, visible,
     t.options.fontFamily = fontFamily
     t.options.lineHeight = lineHeightPct / 100
     t.options.letterSpacing = letterSpacing
-    t.options.theme = xtermTheme(terminalTheme)
+    t.options.theme = xtermTheme(terminalTheme, appTheme)
     t.options.minimumContrastRatio = minimumContrastRatio
     if (host.current && host.current.offsetParent !== null) fitNow.current()
-  }, [fontSize, scrollback, cursorBlink, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio])
+  }, [fontSize, scrollback, cursorBlink, fontFamily, lineHeightPct, letterSpacing, terminalTheme, appTheme, readingWidthCols, minimumContrastRatio])
 
   // Markdown styling follows the setting and the theme (light themes need darker colours); all live.
   useEffect(() => {
     const md = mdRef.current
     if (!md) return
-    md.setPalette((TERMINAL_THEMES[terminalTheme] as TerminalTheme).light ? LIGHT_PALETTE : DARK_PALETTE)
+    md.setPalette(resolveTerminalTheme(terminalTheme, appTheme).light ? LIGHT_PALETTE : DARK_PALETTE)
     md.setEnabled(markdownStyling)
-  }, [markdownStyling, terminalTheme])
+  }, [markdownStyling, terminalTheme, appTheme])
 
   useEffect(() => {
     if (!visible) return
@@ -243,5 +245,5 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, visible,
     if (visible && focused) term.current?.focus()
   }, [focused, visible])
 
-  return <div ref={host} className="term" data-visible={visible} data-focused={visible && focused} data-pty={ptyId} style={{ ...rect, display: visible ? 'block' : 'none', background: TERMINAL_THEMES[terminalTheme].background }} />
+  return <div ref={host} className="term" data-visible={visible} data-focused={visible && focused} data-pty={ptyId} style={{ ...rect, display: visible ? 'block' : 'none', background: resolveTerminalTheme(terminalTheme, appTheme).background }} />
 }

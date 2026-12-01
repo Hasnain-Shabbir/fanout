@@ -18,7 +18,7 @@ const LIGHT_ANSI = ['#2B2F36', '#C0392B', '#1E7B34', '#9A6700', '#1F5FBF', '#8E3
 const READING_ANSI = ['#2B2F38', '#FF7B72', '#7EE787', '#E3B341', '#79C0FF', '#D2A8FF', '#76E3EA', '#D5D9E3', '#9AA3B2', '#FFA198', '#9BF0A4', '#F2CC60', '#A5D6FF', '#E2C5FF', '#A5F3F8', '#FFFFFF'] as const
 
 export const TERMINAL_THEMES = {
-  midnight: { label: 'Midnight (default)', background: '#0B0E14', foreground: '#D5D9E3', cursor: '#8B93FF', selection: '#8B93FF40' },
+  midnight: { label: 'Follow the app theme (default)', background: '#0B0E14', foreground: '#D5D9E3', cursor: '#8B93FF', selection: '#8B93FF40' },
   graphite: { label: 'Graphite (softer, neutral)', background: '#1C1E24', foreground: '#E4E6EB', cursor: '#9AA4FF', selection: '#9AA4FF3A' },
   paper: { label: 'Paper (light, easy on the eyes)', background: '#FAF8F3', foreground: '#2B2F36', cursor: '#3A5BD9', selection: '#3A5BD933', ansi: LIGHT_ANSI, light: true },
   reading: { label: 'Reading (bright text, readable dim grey)', background: '#15181E', foreground: '#EDEFF4', cursor: '#9AA4FF', selection: '#9AA4FF40', ansi: READING_ANSI },

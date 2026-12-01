@@ -57,7 +57,9 @@ import { fuzzyRank } from './lib/fuzzy'
 import { keyToAction } from './lib/shortcuts'
 import { timeAgo } from './lib/time'
 import { MAX_PANES, activateTerm, addTab, closePane, collapseEmpty, computeLayout, equalize, focusPane, focusedTerm, initialLayout, neighborPane, newSwipe, stepTab, swipeStep, paneCount, paneOfTerm, ratioFromPointer, removeTerm, replaceTerm, setRatio, splitPane, tileGrid, leaves, type Dir, type Divider, type Layout, type Rect } from './lib/panes'
+import { APP_THEMES, type AppThemeId } from '@shared/appThemes'
 import { TERMINAL_THEMES, type TerminalThemeId } from '@shared/terminalThemes'
+import { applyAppTheme } from './lib/theme'
 import { DEFAULT_COPY_PATHS, validateCopyPatterns } from '@shared/copyPaths'
 import { APP_ACTIONS, comboFromEvent, decodeSend, effectiveBindings, encodeSend, isModifierOnly } from '@shared/keybindings'
 import { sessionLabel, worktreeLabel } from './lib/names'
@@ -973,6 +975,8 @@ export function App() {
   bindingsRef.current = config?.settings.keybindings
   // Context chip: read the newest reply's token usage when the selection changes and when its status settles (no timer).
   // (A hook: must stay above the `!config` early return.)
+  const themeId = config?.settings.appTheme
+  useEffect(() => applyAppTheme(themeId ?? 'midnight'), [themeId])
   const usageKey = selProject && selWt ? `${selProject.id}\n${selWt.path}` : ''
   const usageStatus = sel ? snap.worktree[`${sel.projectId}::${sel.path}`] : undefined
   useEffect(() => {
@@ -1428,6 +1432,7 @@ export function App() {
                 lineHeightPct={config.settings.lineHeightPct}
                 letterSpacing={config.settings.letterSpacing}
                 terminalTheme={config.settings.terminalTheme}
+                appTheme={config.settings.appTheme}
                 readingWidthCols={config.settings.readingWidthCols}
                 minimumContrastRatio={config.settings.minimumContrastRatio}
                 markdownStyling={config.settings.markdownStyling && t.kind === 'claude'}
@@ -1938,7 +1943,7 @@ function ProjectSetupDialog({ project, onClose, onSave }: { project: Project; on
   )
 }
 
-type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; cursorBlink: string; copyClean: string; terminalTheme: string; keybindings: string; terminalKeys: string }
+type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; cursorBlink: string; copyClean: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
 const toDraft = (s: Settings): Draft => ({
   autoStartClaude: String(s.autoStartClaude),
   claudeArgs: s.claudeArgs.join('\n'),
@@ -1951,6 +1956,7 @@ const toDraft = (s: Settings): Draft => ({
   fontFamily: s.fontFamily,
   lineHeightPct: String(s.lineHeightPct),
   letterSpacing: String(s.letterSpacing),
+  appTheme: s.appTheme,
   terminalTheme: s.terminalTheme,
   readingWidthCols: String(s.readingWidthCols),
   minimumContrastRatio: String(s.minimumContrastRatio),
@@ -2001,6 +2007,7 @@ const fromDraft = (d: Draft) => ({
   markdownStyling: d.markdownStyling === 'true',
   keybindings: parseJsonObject(d.keybindings),
   terminalKeys: parseKeyLines(d.terminalKeys),
+  appTheme: d.appTheme as AppThemeId,
   terminalTheme: d.terminalTheme as TerminalThemeId, // validated for real by sanitizeSettings (here and in main)
   statusQuietMs: num(d.statusQuietMs),
   statusMinWorkMs: num(d.statusMinWorkMs),
@@ -2092,11 +2099,17 @@ function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
             <input value={d.fontFamily} onChange={(e) => set('fontFamily', e.target.value)} data-testid="set-fontFamily" spellCheck={false} />
             <small>{errors.fontFamily ?? 'Comma-separated font names; the first installed one is used. Applies live.'}</small>
           </label>
-          <label>Theme
+          <label>App theme
+            <select value={d.appTheme} onChange={(e) => set('appTheme', e.target.value)} data-testid="set-appTheme">
+              {Object.entries(APP_THEMES).map(([id, t]) => <option key={id} value={id}>{t.label}</option>)}
+            </select>
+            <small>{errors.appTheme ?? 'Colours the whole app, the code in diffs and the terminal. Applies live.'}</small>
+          </label>
+          <label>Terminal theme
             <select value={d.terminalTheme} onChange={(e) => set('terminalTheme', e.target.value)} data-testid="set-terminalTheme">
               {Object.entries(TERMINAL_THEMES).map(([id, t]) => <option key={id} value={id}>{t.label}</option>)}
             </select>
-            <small>{errors.terminalTheme ?? 'Applies live.'}</small>
+            <small>{errors.terminalTheme ?? 'The default follows the app theme; pick another to override it. Applies live.'}</small>
           </label>
           <div className="grid2">
             <label>Reading width (columns)

@@ -1,4 +1,5 @@
 import { DEFAULT_TERMINAL_KEYS } from './keybindings'
+import type { AppThemeId } from './appThemes'
 import type { TerminalThemeId } from './terminalThemes'
 
 export interface Project {
@@ -55,6 +56,8 @@ export interface Settings {
   lineHeightPct: number
   /** Extra space between characters in px. Applies live. */
   letterSpacing: number
+  /** Whole-app colour theme: UI, code/diff colours and (unless overridden by `terminalTheme`) the terminal. Applies live. */
+  appTheme: AppThemeId
   terminalTheme: TerminalThemeId
   /** Caps the terminal's text width in columns and centres it (the pty follows, so Claude re-wraps). 0 = off, else 60–200. Applies live. */
   readingWidthCols: number
@@ -293,6 +296,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: 'Menlo, "SF Mono", Monaco, monospace',
   lineHeightPct: 100,
   letterSpacing: 0,
+  appTheme: 'midnight',
   terminalTheme: 'midnight',
   readingWidthCols: 0,
   minimumContrastRatio: 1,
