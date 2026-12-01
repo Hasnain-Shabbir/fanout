@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
+import type { ContextReport } from '../shared/contextReport'
 import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -43,6 +44,7 @@ const api = {
   removeWorktree: (projectId: string, input: RemoveWorktreeInput) =>
     call<{ branchWarning?: string }>('git:removeWorktree', projectId, input),
   listSessions: (projectId: string, path: string) => call<SessionMeta[]>('claude:sessions', projectId, path),
+  claudeContext: (projectId: string, path: string, sessionId: string) => call<ContextReport>('claude:context', projectId, path, sessionId),
   sessionUsage: (projectId: string, path: string) => call<SessionUsage | null>('claude:usage', projectId, path),
   latestReply: (projectId: string, path: string) => call<LatestReply | null>('claude:latestReply', projectId, path),
   openInEditor: (projectId: string, path: string) => call<void>('editor:open', projectId, path),
