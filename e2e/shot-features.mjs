@@ -99,10 +99,7 @@ try {
   await page.click('[data-testid="ctx-chip"]')
   await page.waitForSelector('[data-testid="context-total"]', { timeout: 20000 })
   await page.click('[data-testid="context-section"] summary >> nth=1')
-  await shot('15-context-breakdown-list')
-  await page.click('[data-testid="context-view-grid"]')
-  await shot('16-context-breakdown-grid')
-  await page.click('[data-testid="context-view-list"]')
+  await shot('15-context-breakdown')
   await page.click('[data-testid="context-dialog"] button:has-text("Close")')
 
   // Branch dropdown.

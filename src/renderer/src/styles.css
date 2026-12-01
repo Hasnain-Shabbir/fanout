@@ -542,13 +542,6 @@ button.ctx:hover:not(:disabled) { background: var(--hover); border: 0; }
 .ctx-head h3 { margin: 0; }
 .ctx-age { font-size: 11px; }
 .ctx-total { font-size: 13px; }
-.ctx-visual { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
-.ctx-grid { display: grid; grid-template-columns: repeat(20, 16px); gap: 3px; flex: none; }
-.ctx-cell { width: 16px; height: 16px; display: block; }
-.ctx-legend { display: flex; flex-direction: column; gap: 3px; min-width: 260px; flex: 1; }
-.ctx-line { display: flex; align-items: center; gap: 8px; height: 22px; font-size: 12.5px; }
-.ctx-line svg { flex: none; }
-.ctx-line.deferred { opacity: 0.7; }
 .ctx-defer-title { font-size: 11px; margin-top: 8px; }
 .ctx-tok, .ctx-pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .ctx-sec { border-top: 1px solid var(--line); padding-top: 6px; }

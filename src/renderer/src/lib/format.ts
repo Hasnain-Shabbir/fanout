@@ -6,3 +6,6 @@ export const fmtTokPrecise = (n: number): string => {
   const trim = (x: number) => x.toFixed(1).replace(/\.0$/, '')
   return n >= 1_000_000 ? `${trim(n / 1_000_000)}m` : n >= 1000 ? `${trim(n / 1000)}k` : String(n)
 }
+
+/** `claude /context` lists tools that are only available on demand as "... (deferred)"; they are not loaded into the context. */
+export const isDeferred = (name: string): boolean => /\(deferred\)$/.test(name)
