@@ -1,0 +1,155 @@
+# Architecture
+
+wt-claude is an Electron app (main + sandboxed renderer) whose product is the real `claude` CLI running in a pty per terminal tab, grouped by git worktree. There is no chat UI, no Claude API use and no network access. State of record: **git** for worktrees, **Claude's own files** (read-only) for session history, and one JSON file for the app's own settings.
+
+```
+renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> main (Node) --> git / node-pty / fs
+```
+
+## Modules
+
+| Path | Responsibility |
+|---|---|
+| `src/main/index.ts` | App lifecycle, window, application menu, **all IPC handlers** (`handle()`), `knownWorktree()` path validation, tool resolution via the login shell, quit cleanup |
+| `src/main/git/git.ts` | The only code that runs git: `execFile('git', args[])`, never a shell string. Worktree list/add/remove, branch info, `status --porcelain=v2` (with `--no-optional-locks`). Rejects refs starting with `-`, passes paths after `--` |
+| `src/main/pty/PtyManager.ts` | Spawns `$SHELL -l -i` in a node-pty per terminal, then types the start line (`exec claude …`, or the post-create command) once the shell is quiet. Resize/write/kill, `killAll` on quit |
+| `src/main/claude/command.ts` | `shQuote`, `buildClaudeCommand` (every arg quoted, `exec claude …`), `buildPostCreateInput` (single line, typed as-is) |
+| `src/main/claude/sessions.ts` | Read-only reader for `~/.claude/projects` (see below). Pure Node |
+| `src/main/status/status.ts` | Pure status heuristics (see below). `service.ts` is the timer wrapper |
+| `src/main/notify/notify.ts` | macOS notifications (`project / worktree` text only) and dock badge |
+| `src/main/config/store.ts` | `ConfigStore`: load + `normalize()` (settings pass through `sanitizeSettings`), atomic write (`update`), corrupt-file backup |
+| `src/main/links/links.ts` | `isInside` (pure) and `resolveInsideWorktree` (realpath containment check) for clickable file links |
+| `src/main/hooks/events.ts` | Pure: hook event line format, `parseEventLine`, `EventStream` (partial lines, size cap), and the text of the hook script |
+| `src/main/hooks/files.ts` | fs side of hooks: `hookPaths`, `ensureHookScript`, `read/writeSettingsFile` (atomic, symlink-refusing), `EventsWatcher` (fs.watch tail, no timer) |
+| `src/main/pty/killer.ts` | Pure kill escalation (SIGHUP then SIGKILL) and bounded shutdown wait used by `PtyManager` and quit |
+| `src/main/workspace/workspace.ts` | `.code-workspace` target checks and the no-clobber atomic write |
+| `src/shared/hooksConfig.ts` | Pure: plan install/remove of our hook entries in `settings.local.json` (merge, diff, digest) |
+| `src/shared/workspace.ts` | Pure: workspace name validation and file content |
+| `src/renderer/src/ChangesView.tsx` + `lib/diff.ts` | The read-only diff tab (file list + unified/split patch); `lib/diff.ts` is the pure unified-diff parser / side-by-side pairing (tests alongside) |
+| `src/renderer/src/lib/panes.ts` | Pure tiled layout: binary split tree, per-pane tab lists, rects/dividers, grid tiling, resize (tests in `panes.test.ts`) |
+| `src/renderer/src/components.tsx` | UI kit: lucide `Ico` (outline/filled), `IconButton`, `StatusMark`, `PopMenu`, per-project tint |
+| `src/main/worktree/envCopy.ts` | Plain-fs copy of `.env*` files from the main checkout into a new worktree (`COPYFILE_EXCL`, no symlinks) |
+| `src/shared/types.ts` | Types shared by main/preload/renderer, `DEFAULT_SETTINGS` |
+| `src/shared/settingsValidation.ts` | Pure validation/clamping of settings and the per-project post-create command (used by renderer for inline errors and by main as the authority) |
+| `src/shared/cleanCopy.ts` | Pure "copy clean": unwrap hard-wrapped lines, strip indent/box borders, keep code fences/lists (tests alongside) |
+| `src/shared/keybindings.ts` | Pure: app actions + default combos, combo parsing (matched on `KeyboardEvent.code`), validation (Cmd required, reserved keys, no duplicates), terminal-key map and escape encoding |
+| `src/shared/terminalThemes.ts` | Terminal colour presets (incl. Reading) |
+| `src/renderer/src/lib/mdStyle.ts` / `mdDecorations.ts` | Markdown/diff colouring of terminal text: pure rules + xterm decorations (colour only) and copy buttons |
+| `src/main/pty/batcher.ts` | Pure: coalesces pty output per terminal (~8ms / 64KB) before it crosses IPC |
+| `src/shared/copyPaths.ts` | Pure: validation of the "copy into new worktrees" list (relative, no `..`/`.git`, one `*` in the last part) |
+| `src/main/worktree/copyFiles.ts` | Plain recursive copy main checkout -> new worktree: no overwrite, no symlinks, limits |
+| `src/main/servers/servers.ts` | Pure parsers + attribution of listening ports to worktrees (lsof); tests alongside |
+| `src/shared/scopeImport.ts` | Pure: follow pointers (markdown links with `#anchor`, `path.md › Heading` citations), cut sections verbatim, provenance header, `SCOPE-INDEX.md`; tests alongside |
+| `src/shared/groupTemplates.ts` | Pure: group slug rules and the starter files (`GROUP.md`, brief, implemented design, contract, log, ADR readme) |
+| `src/main/groups/scope.ts`, `folder.ts` | fs side of the scope import (read-only on the reference) and of the group folder |
+| `src/renderer/src/GroupsDialog.tsx` | Create/manage groups, choose the scope folder, add files, import, "changed since copied" |
+| `src/shared/links.ts` | Pure parser for `path`, `path:line`, `path:line:col` in a terminal line; `gotoArg` for `code -g` |
+| `src/shared/tools.ts` | `ToolStatus`, per-tool install advice, `parseCommandV` |
+| `src/preload/index.ts` | The only bridge: `window.api`, one explicit function per channel |
+| `src/renderer/src/App.tsx` | Sidebar tree, panes with tab strips, dialogs (create/remove/group/project setup/settings/switcher), banners, shortcut handling |
+| `src/renderer/src/TerminalView.tsx` | One xterm.js per pty, kept mounted (hidden) while another worktree is shown; file-link provider; live font/scrollback/blink |
+| `src/renderer/src/lib/` | Pure helpers with tests: fuzzy ranking, shortcut mapping, sidebar tree |
+| `e2e/` | Playwright-for-Electron flows (see README), run against throwaway repos and dirs |
+
+## IPC contract
+
+All `invoke` channels go through `handle()` in main and resolve to `{ ok: true, value } | { ok: false, error }` (preload unwraps and throws `Error(error)`, so the real git/stderr/validation text reaches the UI). Any channel taking a worktree path calls `knownWorktree(projectId, path)` first: the path must be in `git worktree list` of a known project.
+
+Renderer → main, request/response:
+
+| Channel | Args → result | Notes |
+|---|---|---|
+| `config:get` | → `{config, warning?}` | `warning` set when a corrupt config was backed up |
+| `ui:setCollapsed` / `ui:setSidebarHidden` | id, bool | persisted UI state |
+| `ui:setActive` | projectId\|null, path\|null | validated; used to skip notifications for the visible worktree |
+| `projects:add` | → Project\|null | native folder picker, must be a git repo |
+| `projects:remove` / `projects:setMuted` / `projects:setGroup` | | remove never touches files |
+| `projects:rename` / `projects:setWorktreeName` / `projects:setSessionName` | `(id, name)` / `(id, path, name\|null)` / `(id, sessionId, name\|null)` | display names only (single line, <= 60 chars); worktree path checked with `knownWorktree()`, session id must be a UUID; nothing on disk, in git or under `~/.claude` is renamed |
+| `projects:setSetup` | id, `{postCreateCommand, copyEnv, copyPaths?}` | post-create command validated (single line, no control chars) |
+| `git:worktrees` / `git:statuses` / `git:branches` | projectId → … | statuses poll uses `--no-optional-locks` |
+| `groups:create` / `groups:update` | `{name, members[{projectId, worktreePath, role}]}` | 1-4 members, each checked with `knownWorktree()`; folder `<data>/groups/<slug>` derived in main from a validated slug and scaffolded (never overwrites) |
+| `groups:remove` | id, deleteFolder | forgets the group; the folder is deleted only when asked (never through a symlink) |
+| `groups:chooseReference` / `groups:pickScope` / `groups:removeScopeEntry` | id [, rel] | native dialogs only; entries must be `.md` files inside the realpath of the reference folder and are stored relative |
+| `groups:importScope` | id → `{entries, slices, tokens, unresolved[], truncated}` | reads the reference (containment, size caps), writes only `<group>/scope/` (built aside, then swapped) |
+| `groups:scopeStatus` | id → per-item `same/changed/missing` or null | compares hashes with the originals; modifies nothing |
+| `groups:prompt` | id, action, from worktree path [, to worktree path] → `{text, target}` | single-line pointer text built in main from the group's config (folder, roles); the renderer only puts it in a session's input box, never sends it |
+| `pty:create` + `groupId` | | Claude tabs only; main checks the worktree is a member and builds `--add-dir <group folder>` + the role pointer itself (the renderer sends only the id) |
+| `groups:keepAdrs` | id → `{dir, copied[], skipped[]}` or null | copies `decisions/*.md` (not the README) into a folder chosen in a native dialog; `COPYFILE_EXCL`, regular files only |
+| `groups:open` | id, `finder`\|`editor` | opens the group folder; path derived in main |
+| `diff:summary` | projectId, worktree path, mode (`changes`\|`branch`) → `{files[], baseLabel, from, truncated}` | read-only `git diff` (`--no-optional-locks`); `changes` = working tree vs HEAD + untracked, `branch` = vs merge-base with the default branch; capped at 500 files |
+| `diff:file` | projectId, worktree path, mode, file path → `{patch, binary, truncated}` | the file must be in the recomputed change list (never a raw renderer path); patch capped at 1 MB |
+| `servers:list` | projectId, `fresh?` → `{[worktreePath]: {pid, command, port}[]}` | passive: `lsof` TCP listeners whose process cwd is inside a worktree of the project; cached ~4s; polled with the git poll (expanded projects, visible window, >= 5s); `fresh: true` (Servers dialog open/refresh) skips the cache |
+| `claude:usage` | projectId, worktreePath → `SessionUsage \| null` | read-only: token counts (numbers only, never text) of the newest assistant reply in the worktree's newest session; bounded 1 MB tail read in `claude/sessions.ts`; window size (200k/1M) is an estimate. Status-bar chip refreshes on selection/status change, no timer |
+| `files:list` | projectId, worktreePath → `FileList` | read-only: `git ls-files --cached --others --exclude-standard` (no ignored/node_modules), capped at 30000 paths, plus the status of changed paths from the diff list. Opening a file goes through `link:open` |
+| `servers:open` / `servers:stop` | projectId, worktree path, port / pid | `knownWorktree()` + a fresh scan: only a port/pid currently attributed to that worktree is opened (`http://localhost:<port>`) / sent SIGTERM |
+| `worktree:copyCandidates` | projectId → `{name, dir}[]` | read-only: top-level untracked/ignored names of the main checkout (suggestions for "copy into new worktrees") |
+| `git:addWorktree` | projectId, input → `{path, envCopied, envWarning?}` | optional copy of the project's `copyPaths` (default `.env*`) in main, list read from config; records the path as "created in this app" |
+| `git:removeWorktree` | projectId, `{path, force, deleteBranch}` | validated; kills that worktree's ptys |
+| `claude:sessions` | projectId, path → SessionMeta[] | read-only |
+| `claude:latestReply` | projectId, path → LatestReply \| null | read-only; newest reply (assistant text since the last prompt) from the tail of the newest session file, shown as markdown in the Reply tab |
+| `pty:create` | `{projectId, worktreePath, kind, cols, rows, session?, postCreate?}` → ptyId | `postCreate` only for shell tabs, only for a worktree created in this app this session, one-shot; the command is read from config in main, never taken from the renderer |
+| `editor:open` | projectId, path | `editorCmd` resolved through the login shell; falls back to `open -a "Visual Studio Code"` |
+| `editor:openProject` | projectId | writes `<data>/workspaces/<project>-all-worktrees.code-workspace` (folders = git's worktree list; app-managed, rewritten atomically) and opens it with the editor; a single-worktree project just opens the folder |
+| `link:check` | projectId, path, candidates[] → boolean[] | which candidates are real files inside the worktree |
+| `link:open` | projectId, path, `{path, line?, col?}` | re-validates containment, then `code -g real:line:col`; rejects with "not inside this worktree" |
+| `settings:save` | partial settings → full Settings | re-validated/clamped in main; any invalid field rejects the whole save (nothing written) |
+| `tools:check` | → ToolStatus[] | git, claude, editor via `$SHELL -l -i -c 'command -v "$1"'` (fixed script, command passed as `$1`) |
+| `hooks:preview` | projectId, mode (`install`\|`remove`) → `{scriptPath, scriptText, eventsPath, events, items[]}` | per non-prunable worktree (git's list): state, unified diff, digest of the file as read; nothing is written |
+| `hooks:apply` | projectId, mode, `[{path, digest}]` → `{written, unchanged, errors}` | `knownWorktree()` per path, re-reads and refuses if the digest changed since the preview, replans, writes `<worktree>/.claude/settings.local.json` atomically; creates the hook script in the data dir on install |
+| `workspace:chooseDir` | → path\|null | native folder dialog; the chosen real path is remembered as approved |
+| `workspace:preview` | `{selection:[{projectId,path}], name, dir?}` → `{target, dir, isDefaultDir, exists, content, folders}` | every path through `knownWorktree()`; `dir` must be the default (`<data>/workspaces`) or one returned by `workspace:chooseDir` |
+| `workspace:write` | input, overwrite → `{target}` | no-clobber unless `overwrite === true`; atomic; refuses symlinks |
+| `workspace:open` | input | recomputes the target from validated input, requires the file to exist, runs the editor (`resolveTool`) with the file via `execFile` |
+| `shell:reveal` | projectId, path | Finder |
+
+Fire-and-forget (`ipcRenderer.send`): `pty:write`, `pty:resize`, `pty:kill` (ids are random pty ids; unknown ids are no-ops).
+
+Main → renderer events: `pty:data`, `pty:exit`, `status:update` (full snapshot), `notify:focus`, `app:action` (menu items), `app:focus`, `app:blur`.
+
+## Config
+
+`~/Library/Application Support/wt-claude/config.json` (`WT_CLAUDE_DATA_DIR` overrides, tests only): `{schemaVersion: 1, projects[], ui, settings}`. Writes are atomic (temp file + rename) via `ConfigStore.update`. New fields are additive and get defaults/validation in `normalize()`, so no schema bump; anything else needs a migration. A corrupt file is renamed `config.json.corrupt-<ts>` and a default is used.
+
+## Status detection
+
+Output heuristics are the default; opt-in Claude Code hooks take precedence for terminals that send events (see Status hooks). All in `status/status.ts`, pure, clock passed in, unit-tested.
+
+- **Working**: the terminal produced non-echo output within `statusQuietMs` (Claude's spinner redraws while it works). Output within `statusEchoMs` of a keystroke or resize is echo/redraw, not work.
+- **Needs input**: quiet, and either a real BEL arrived since the last keystroke or the last ~800 chars of ANSI-stripped output match a prompt pattern (`Do you want to proceed?`, `❯ 1. Yes`, `(y/n)`, `Esc to cancel`, …). The tail is cleared on every keystroke.
+- **Idle**: quiet, neither. **Exited**: process ended.
+- Only `claude` tabs can be Needs input; shell tabs never feed the worktree status, notifications or badge. A worktree shows the most urgent of its Claude tabs.
+- `status/service.ts` owns the timer, which runs only while something can still change without new output, so a settled app has no timer. Thresholds are read from settings on every tick (live). Notifications: "Needs your input", and "Claude finished" after ≥ `statusMinWorkMs` of work that followed a keystroke; none for the focused, visible worktree; muted projects excluded.
+- The tail is in memory only, bounded, never logged or persisted.
+
+## Status hooks (opt-in, M4b)
+
+**Decision (from the documented hook behavior, not a measurement against a live Claude):** hooks are more reliable than output heuristics for the cases heuristics cannot see: `PermissionRequest` fires immediately, `Stop` is an explicit end of turn, and a prose question ("which option?") has no bell or prompt pattern. They are not sufficient alone: `Stop` is not sent when you interrupt, hooks only run after the folder trust prompt is accepted, and sessions started before install have none. So heuristics stay the default and the fallback.
+
+- **Install** (per project dialog, button ⚑): for the main checkout and every worktree git lists, merge our handlers into `<worktree>/.claude/settings.local.json` (the file Claude Code treats as local, not committed). Handler: `{type:"command", command:"'<data>/hooks/wt-claude-hook.sh'", async:true, timeout:5}` for `UserPromptSubmit`, `PermissionRequest`, `Notification`, `Stop`, `StopFailure`, `SessionStart`. The dialog shows the exact diff per file, nothing is written until Confirm, existing keys and other hooks are kept, invalid JSON is refused and left alone, writes are atomic and digest-checked. **Remove** deletes only entries whose command is our script. Never under `~/.claude`.
+- **Script** (`<data>/hooks/wt-claude-hook.sh`, `/bin/sh`): reads the hook JSON from stdin, extracts only `hook_event_name`, `session_id` and `notification_type` with `sed`, validates them, and appends one line to `<data>/hooks/events.log`. No prompt, transcript or message text is read into the line, no network, always exits 0. Without `WT_CLAUDE_PTY` in its environment (not one of our terminals) it does nothing.
+- **Event line** (`wtc1`): `wtc1 \t epoch \t Event \t pty-id \t session-id|- \t notification-type|- \t $CLAUDE_PROJECT_DIR`. Our ptys get `WT_CLAUDE_PTY=<id>` in their environment, which Claude Code's hooks inherit; that is how an event is tied to a terminal.
+- **Validation** (`index.ts`, `onHookEvents`): every field is parsed strictly; the pty id must be a live claude terminal of this app, `CLAUDE_PROJECT_DIR` must resolve (realpath) to that terminal's worktree and pass `knownWorktree()` logic. Anything else (unknown pty, other path, unknown event, garbage, oversized line) is dropped and counted. An event is data and never reaches a shell, a path operation or a command.
+- **Watching**: `EventsWatcher` uses `fs.watch` on the hooks dir (no polling timer), tails from the end at startup, handles truncation/rotation, compacts the file above 4MB and refuses a symlinked file. A missing or garbage file is harmless.
+- **Precedence** (`classifyWithHook`): per terminal, the last status-bearing hook event wins. `idle` (Stop, StopFailure, SessionStart, idle_prompt) is idle regardless of bell/prompt text. `needs-input` (PermissionRequest, permission/elicitation notifications) holds until you type, then falls back. `working` (UserPromptSubmit) holds only while output is recent, then falls back to heuristics (so an interrupted turn does not stay "working"). Terminals without events behave exactly as before. A hooked tab shows ⚑. The service timer still stops when nothing can change (an idle or needs-input hook state needs no timer).
+
+## Panes and tiles
+
+The work area is a tiled layout owned by the renderer (`lib/panes.ts`, pure and tested): a binary tree of splits whose leaves are panes. Every pane has its own scrollable tab strip (any mix of Claude sessions and shells, from any worktree or project) and shows one tab. Up to 9 panes; dividers are draggable (double-click equalizes), "tile" rebuilds an even grid, tabs and worktrees can be dragged onto a pane (centre = add as tab, edge = split there). New sessions open in the **focused pane**, and the "current" worktree is derived from the terminal shown there, so there is no separate selection that can drift (that was the "new Claude lands in project 2" bug). Closing a pane moves its tabs to a neighbour and kills nothing; closing the last tab of a pane closes the pane.
+
+Every `TerminalView` stays mounted for its whole life; the layout only changes its position (`left/top/width/height` computed from the tree, `display:none` when it is not the active tab of its pane), so no process restarts and scrollback is kept. The `ResizeObserver` + refit effect (fit addon + `pty:resize`) follows tile size changes. Nothing is persisted.
+
+## Quit and kill
+
+`PtyManager.kill` sends SIGHUP and escalates to SIGKILL after 1s if the process is still there (a child can ignore SIGHUP; node-pty joins a per-pty wait thread on teardown, so an unkillable child blocks Electron's quit). On quit, `before-quit` is deferred once for `PtyManager.shutdown()` (HUP, bounded wait, KILL, bounded wait) and then quits regardless. `e2e/stress-pty.mjs` is the reproduction harness (not part of `npm run e2e`).
+
+## Session reader
+
+`claude/sessions.ts` is the only code that touches `~/.claude`, and only `projects/`, read-only, no symlink following. Claude stores `<base>/<encoded-cwd>/<uuid>.jsonl`; the encoding (verified locally) replaces every non-`[A-Za-z0-9]` character with `-`, with narrower fallbacks also tried. For a worktree it lists up to the newest 100 files, using the first real user prompt as title (head read capped at 512 KB), a chunk-streamed approximate message count, and mtime. Bad files become `(unreadable session)`; nothing throws; nothing is logged; results are cached by mtime+size. Resume/continue commands are built only by `buildClaudeCommand`, and ids must pass `isSessionId` (UUID).
+
+## Clickable file links
+
+Parsing (`shared/links.ts`) is pure and only proposes candidates. xterm's link provider in `TerminalView` asks `link:check` which candidates exist; only those are underlined. Existence and containment are decided in main by `resolveInsideWorktree`: resolve against the worktree, `realpath` both, require the real target to be inside the real worktree root (so `..` and symlinks cannot escape) and to be a regular file. A click calls `link:open`, which repeats the check before running `code -g file:line:col`.
+
+## Security posture
+
+Renderer: `contextIsolation`, `sandbox`, no Node, navigation and new windows blocked. Main: git only via `execFile` arrays; no shell strings built by the app. The only shell text the app types is (a) `exec claude` + individually quoted args and (b) the user's own single-line post-create command, typed into a pty shell they can see. No network calls, no telemetry, nothing written under `~/.claude`, terminal contents and prompts never logged or persisted.
