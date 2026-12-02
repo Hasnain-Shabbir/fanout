@@ -2,6 +2,8 @@
 
 A local macOS app that runs one real `claude` CLI session per git worktree, across multiple projects, with a sidebar and embedded terminals. Files are viewed/edited in VS Code (one click away). No chat UI, no API calls, no accounts. Built to `SCOPE_OF_WORK.md`; this is **M0 – M3 + M4a** (settings UI, post-create command, file links, first-run checks, packaging). See [ARCHITECTURE.md](ARCHITECTURE.md) for the module map, IPC contract, status detection and session reader.
 
+**Docs:** [User guide](docs/USER_GUIDE.md) for people using the app. [Testing kit](testing/README.md) (dummy repos, scope documents, fake claude and a numbered test plan) for trying every feature safely.
+
 ## Requirements
 
 macOS (Apple Silicon), Node 20+ (built on 24), `git`, `claude` (logged in), optionally `code` (VS Code CLI). Xcode Command Line Tools for native module rebuilds.
