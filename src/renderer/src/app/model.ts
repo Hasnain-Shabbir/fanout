@@ -1,0 +1,83 @@
+import { aggregate } from '@shared/statusRank'
+import type { Config, Project, PtyStatus, Worktree } from '@shared/types'
+import { Bell, BellOff, BookOpenText, Code, Columns2, ExternalLink, GitCompare, Globe, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench } from 'lucide-react'
+import { menuAt } from '../components/ui/primitives'
+import type { MenuItem } from '../components/ui/primitives'
+import type { RunningRow } from '../features/sidebar/RunningStrip'
+import { worktreeLabel } from '../lib/names'
+import { computeLayout, leaves, paneOfTerm } from '../lib/panes'
+import { keyOf } from './helpers'
+import type { M6 } from './hooks/useShortcuts'
+
+/** Values derived from the hook state once the config is loaded (plain function: no hooks, safe after the early return). */
+export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
+  const { config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, showError, refreshGit, refreshProject, openTerminal, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
+
+  const wtStatus = (p: Project, wt: Worktree) => snap.worktree[keyOf({ projectId: p.id, path: wt.path })]
+  const projectStatus = (p: Project) => aggregate((worktrees[p.id] ?? []).map((w) => wtStatus(p, w)).filter((s): s is PtyStatus => !!s))
+  const closeSwitcher = () => {
+    setSwitcher(false)
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.term[data-visible="true"][data-focused="true"] textarea')?.focus())
+  }
+  const needsCount = Object.values(snap.pty).filter((s) => s === 'needs-input').length
+  const toggleSidebar = () => act.current('toggle-sidebar')
+  const stop = (f: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation()
+    f()
+  }
+  const popup = (e: React.MouseEvent<HTMLElement>, items: MenuItem[]) => {
+    e.stopPropagation()
+    setMenu(menuAt(e, items))
+  }
+
+  const projectMenu = (p: Project): MenuItem[] => [
+    { label: 'Open all worktrees in VS Code', icon: Code, onClick: () => void openProjectEditor(p), testid: 'project-open-vscode' },
+    { label: 'New worktree…', icon: Plus, onClick: () => setCreateFor(p) },
+    { label: 'Rename project…', icon: Pencil, onClick: () => renameProject(p), testid: 'project-rename' },
+    { label: 'Refresh', icon: RefreshCw, onClick: () => void refreshProject(p) },
+    { sep: true },
+    { label: p.muted ? 'Unmute notifications' : 'Mute notifications', icon: p.muted ? BellOff : Bell, on: !!p.muted, onClick: () => void toggleMute(p), testid: 'project-mute' },
+    { label: p.group ? `Group: ${p.group}` : 'Set group…', icon: Tags, onClick: () => setGroupFor(p) },
+    { label: 'Project settings…', icon: Wrench, onClick: () => setSetupFor(p), testid: 'project-settings', hint: p.postCreateCommand ? 'post-create set' : undefined },
+    { label: 'Status hooks…', icon: Webhook, onClick: () => setHooksFor(p), testid: 'project-hooks' },
+    { sep: true },
+    { label: 'Remove project', icon: Trash2, danger: true, onClick: () => void removeProject(p) }
+  ]
+  const worktreeMenu = (p: Project, wt: Worktree): MenuItem[] => [
+    { label: 'New Claude session', icon: Sparkles, onClick: () => void openTerminal(p, wt, 'claude', true, { mode: 'new' }) },
+    { label: 'New shell', icon: SquareTerminal, onClick: () => void openTerminal(p, wt, 'shell', true) },
+    { label: 'Open beside current', icon: Columns2, testid: 'wt-split', onClick: () => void splitWithWorktree(p, wt) },
+    { label: 'Rename…', icon: Pencil, testid: 'wt-rename', onClick: () => renameWorktree(p, wt) },
+    ...(servers[p.id]?.[wt.path] ?? []).flatMap((s): MenuItem[] => [
+      { label: `Open :${s.port} in browser`, icon: Globe, hint: s.command, testid: `server-open-${s.port}`, onClick: () => void window.api.serverOpen(p.id, wt.path, s.port).catch(showError) },
+      { label: `Stop ${s.command} (:${s.port})`, icon: Square, danger: true, testid: `server-stop-${s.port}`, onClick: () => { if (window.confirm(`Stop ${s.command} (pid ${s.pid}) listening on :${s.port}?`)) void window.api.serverStop(p.id, wt.path, s.pid).then(() => refreshGit(p.id)).catch(showError) } }
+    ]),
+    { sep: true },
+    { label: 'View changes', icon: GitCompare, hint: '⇧⌘D', testid: 'wt-diff', onClick: () => openDiff(p, wt) },
+    { label: 'Read latest reply', icon: BookOpenText, testid: 'wt-reply', onClick: () => openReply(p, wt) },
+    { label: 'Open in VS Code', icon: Code, hint: '⇧⌘O', onClick: () => void openEditor(p, wt) },
+    { label: 'Reveal in Finder', icon: ExternalLink, onClick: () => void window.api.reveal(p.id, wt.path).catch(showError) },
+    ...(wt.isMain ? [] : [{ sep: true } as MenuItem, { label: 'Remove worktree…', icon: Trash2, danger: true, testid: 'wt-remove', onClick: () => setRemoveFor({ p, wt }) } as MenuItem])
+  ]
+
+  const selGit = selProject && selWt ? gitStatus[selProject.id]?.[selWt.path] : undefined
+  const selStatus = selProject && selWt ? wtStatus(selProject, selWt) : undefined
+  const { rects, dividers } = computeLayout(layout.tree)
+  const paneIds = leaves(layout.tree)
+  const multi = paneIds.length > 1
+  const serverCount = Object.values(servers).reduce((n, byWt) => n + Object.values(byWt).reduce((m, l) => m + l.length, 0), 0)
+  const runningRows: RunningRow[] = config.projects.flatMap((p) =>
+    Object.entries(servers[p.id] ?? {}).flatMap(([path, list]) => {
+      const wt = worktrees[p.id]?.find((w) => w.path === path)
+      return list.map((server) => ({ projectId: p.id, path, label: `${p.name} / ${wt ? worktreeLabel(p, wt) : path.split('/').pop() || path}`, server }))
+    })
+  )
+  const stopRunning = (r: RunningRow) => {
+    if (window.confirm(`Stop ${r.server.command} (pid ${r.server.pid}) listening on :${r.server.port}?`)) void window.api.serverStop(r.projectId, r.path, r.server.pid).then(() => refreshGit(r.projectId)).catch(showError)
+  }
+  const termPane = (id: string) => paneOfTerm(layout, id)
+
+  return { wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane }
+}
+
+export type AppModel = Omit<M6, 'config'> & { config: Config } & ReturnType<typeof buildModel>

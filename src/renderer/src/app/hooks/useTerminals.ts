@@ -1,0 +1,166 @@
+import type { Group, Project, SessionLaunch, Worktree } from '@shared/types'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { activateTerm, addTab, collapseEmpty, paneOfTerm, removeTerm, replaceTerm } from '../../lib/panes'
+import { keyOf, shortTitle } from '../helpers'
+import type { Term } from '../types'
+import type { M2 } from './useWorktreeData'
+
+export function useTerminals(m: M2) {
+  const { config, worktrees, setTerms, setToast, sessionsOpen, setSessionsOpen, termsRef, layoutRef, configRef, worktreesRef, showError, updateLayout, refreshSessions } = m
+
+  /**
+   * Shows (or starts) a terminal for the worktree and makes it current. It opens as a tab in `paneId` (default: the
+   * focused pane). Resolves to that terminal's id (undefined if it failed to start).
+   */
+  const openTerminal = useCallback(
+    async (p: Project, wt: Worktree, kind: 'claude' | 'shell', forceNew = false, launch?: SessionLaunch, label?: string, paneId?: string, group?: { id: string; title: string }): Promise<string | undefined> => {
+      const existing = termsRef.current.filter((t) => t.projectId === p.id && t.worktreePath === wt.path)
+      const show = (id: string) => updateLayout((l) => (paneOfTerm(l, id) ? activateTerm(l, id) : addTab(l, id, paneId)))
+      // Resuming a session that already has a tab: show that tab instead of starting a second copy.
+      const sameSession = launch?.mode === 'resume' ? existing.find((t) => t.launch?.mode === 'resume' && t.launch.id === launch.id) : undefined
+      if (sameSession) {
+        show(sameSession.id)
+        return sameSession.id
+      }
+      const reuse = !forceNew && existing.find((t) => t.kind === kind)
+      if (reuse) {
+        show(reuse.id)
+        return reuse.id
+      }
+      try {
+        const newSessionId = kind === 'claude' && (!launch || launch.mode === 'new') ? crypto.randomUUID() : undefined
+        const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind, cols: 100, rows: 30, session: launch, groupId: group?.id, newSessionId })
+        const n = existing.filter((t) => t.kind === kind && (!t.launch || t.launch.mode === 'new')).length
+        const title =
+          launch?.mode === 'resume' ? `resume: ${shortTitle(label ?? launch.id.slice(0, 8))}` : launch?.mode === 'continue' ? 'continue' : kind === 'claude' ? (n ? `claude ${n + 1}` : 'claude') : n ? `shell ${n + 1}` : 'shell'
+        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? title, launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId }
+        termsRef.current = [...termsRef.current, term]
+        setTerms(termsRef.current)
+        updateLayout((l) => addTab(l, id, paneId))
+        if (kind === 'claude') setTimeout(() => void refreshSessions(p.id, wt.path), 3000) // a new session file appears shortly after start
+        return id
+      } catch (e) {
+        showError(e)
+        return undefined
+      }
+    },
+    [showError, refreshSessions, updateLayout]
+  )
+
+  /** New shell tab that runs the project's post-create command (read from config in main) in a worktree just created here. Output stays visible. */
+  const openPostCreate = useCallback(
+    async (p: Project, wt: Worktree) => {
+      try {
+        const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind: 'shell', cols: 100, rows: 30, postCreate: true })
+        termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'shell', title: 'setup' }]
+        setTerms(termsRef.current)
+        updateLayout((l) => addTab(l, id))
+      } catch (e) {
+        showError(e)
+      }
+    },
+    [showError, updateLayout]
+  )
+
+  /** Replace an ended Claude terminal with a fresh pty in the same tab slot. */
+  const respawn = async (t: Term, launch: SessionLaunch | undefined) => {
+    try {
+      const newSessionId = !launch || launch.mode === 'new' ? crypto.randomUUID() : undefined
+      const id = await window.api.pty.create({ projectId: t.projectId, worktreePath: t.worktreePath, kind: 'claude', cols: 100, rows: 30, session: launch, groupId: t.groupId, newSessionId })
+      window.api.pty.kill(t.id) // already dead; makes main forget its status entry
+      const title = launch?.mode === 'continue' ? 'continue' : t.title
+      const sessionId = launch?.mode === 'resume' ? launch.id : newSessionId
+      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title, sessionId } : x)))
+      updateLayout((l) => replaceTerm(l, t.id, id))
+      setTimeout(() => void refreshSessions(t.projectId, t.worktreePath), 3000)
+    } catch (e) {
+      showError(e)
+    }
+  }
+
+  const toggleSessions = (p: Project, wt: Worktree) => {
+    const k = keyOf({ projectId: p.id, path: wt.path })
+    const open = !sessionsOpen[k]
+    setSessionsOpen((m) => ({ ...m, [k]: open }))
+    if (open) void refreshSessions(p.id, wt.path)
+  }
+
+  // Clicking a notification focuses that worktree.
+  useEffect(
+    () =>
+      window.api.onNotifyFocus((projectId, path) => {
+        const p = configRef.current?.projects.find((x) => x.id === projectId)
+        const wt = worktreesRef.current[projectId]?.find((w) => w.path === path)
+        if (p && wt) void openTerminal(p, wt, 'claude')
+      }),
+    [openTerminal]
+  )
+
+  /** Open (or show) the diff tab of a worktree, in `paneId` or the focused pane. One diff tab per worktree. */
+  const openDiff = (p: Project, wt: Worktree, paneId?: string) => {
+    const existing = termsRef.current.find((t) => t.kind === 'diff' && t.projectId === p.id && t.worktreePath === wt.path)
+    if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
+    const id = `diff-${crypto.randomUUID()}`
+    termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'diff', title: 'changes' }]
+    setTerms(termsRef.current)
+    updateLayout((l) => addTab(l, id, paneId))
+  }
+
+  /** Open (or show) the read-only "latest reply" tab of a worktree. One per worktree; it re-reads when shown. */
+  const openReply = (p: Project, wt: Worktree, paneId?: string) => {
+    const existing = termsRef.current.find((t) => t.kind === 'reply' && t.projectId === p.id && t.worktreePath === wt.path)
+    if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
+    const id = `reply-${crypto.randomUUID()}`
+    termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'reply', title: 'reply' }]
+    setTerms(termsRef.current)
+    updateLayout((l) => addTab(l, id, paneId))
+  }
+
+  /** Open (or show) the read-only file tree tab of a worktree. One per worktree; it re-reads when shown. */
+  const openFiles = (p: Project, wt: Worktree, paneId?: string) => {
+    const existing = termsRef.current.find((t) => t.kind === 'files' && t.projectId === p.id && t.worktreePath === wt.path)
+    if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
+    const id = `files-${crypto.randomUUID()}`
+    termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'files', title: 'files' }]
+    setTerms(termsRef.current)
+    updateLayout((l) => addTab(l, id, paneId))
+  }
+
+  // "Show in tree" (from the diff tab): open the worktree's Files tab beside it and ask it to reveal the file.
+  const [filesReveal, setFilesReveal] = useState<Record<string, { path: string; n: number }>>({})
+  const revealInTree = (fromTermId: string, projectId: string, worktreePath: string, path: string) => {
+    const p = config?.projects.find((x) => x.id === projectId)
+    const wt = worktrees[projectId]?.find((w) => w.path === worktreePath)
+    if (!p || !wt) return
+    openFiles(p, wt, paneOfTerm(layoutRef.current, fromTermId) ?? undefined)
+    const t = termsRef.current.find((x) => x.kind === 'files' && x.projectId === projectId && x.worktreePath === worktreePath)
+    if (t) setFilesReveal((m) => ({ ...m, [t.id]: { path, n: (m[t.id]?.n ?? 0) + 1 } }))
+  }
+
+  /** Open (or show) the editable files of a group's own folder. One tab per group; anchored on the first member's worktree. */
+  const openGroupFiles = (g: Group, paneId?: string) => {
+    const existing = termsRef.current.find((t) => t.kind === 'gfiles' && t.groupId === g.id)
+    if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
+    const m = g.members[0]
+    if (!m) return setToast('This group has no worktrees yet.')
+    const id = `gfiles-${crypto.randomUUID()}`
+    termsRef.current = [...termsRef.current, { id, projectId: m.projectId, worktreePath: m.worktreePath, kind: 'gfiles', title: `${g.name} files`, groupId: g.id }]
+    setTerms(termsRef.current)
+    updateLayout((l) => addTab(l, id, paneId))
+  }
+
+  const dirtyGfiles = useRef(new Set<string>())
+  const closeTerm = (id: string) => {
+    if (dirtyGfiles.current.has(id) && !window.confirm('This tab has unsaved edits. Close it and lose them?')) return
+    dirtyGfiles.current.delete(id)
+    const k = termsRef.current.find((t) => t.id === id)?.kind
+    if (k !== 'diff' && k !== 'reply' && k !== 'files' && k !== 'gfiles') window.api.pty.kill(id)
+    termsRef.current = termsRef.current.filter((t) => t.id !== id)
+    setTerms(termsRef.current)
+    updateLayout((l) => collapseEmpty(removeTerm(l, id)))
+  }
+
+  return { openTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openGroupFiles, dirtyGfiles, closeTerm }
+}
+
+export type M3 = M2 & ReturnType<typeof useTerminals>
