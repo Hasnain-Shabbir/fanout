@@ -42,7 +42,8 @@ try {
   check('Overwrite then saves my text', readFileSync(join(dir, 'BRIEF.md'), 'utf8') === '# Mine\n')
 
   await page.click('[data-testid="gf-item"][data-rel="GROUP.md"]')
-  check('the generated GROUP.md is read-only', (await page.getAttribute('[data-testid="gf-editor"]', 'readonly')) !== null && (await page.isDisabled('[data-testid="gf-delete"]')))
+  await page.waitForSelector('[data-testid="gf-editor"][readonly]')
+  check('the generated GROUP.md is read-only', await page.isDisabled('[data-testid="gf-delete"]'))
 
   await page.click('[data-testid="gf-new"]')
   await page.fill('[data-testid="gf-newname"]', 'design/erd.mmd')
