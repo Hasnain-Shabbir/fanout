@@ -998,7 +998,7 @@ function createWindow(): void {
     show: !E2E_BACKGROUND,
     width: 1400,
     height: 900,
-    minWidth: 800,
+    minWidth: 640,
     minHeight: 500,
     backgroundColor: '#101514',
     titleBarStyle: 'hiddenInset',
