@@ -38,7 +38,7 @@ export function cleanEnv(base: NodeJS.ProcessEnv): Record<string, string> {
   }
   env.TERM = 'xterm-256color'
   env.COLORTERM = 'truecolor'
-  env.TERM_PROGRAM = 'wt-claude'
+  env.TERM_PROGRAM = 'fanout'
   return env
 }
 
@@ -58,8 +58,8 @@ export class PtyManager {
       cols: Math.max(opts.cols, 2),
       rows: Math.max(opts.rows, 2),
       cwd: opts.cwd,
-      // WT_CLAUDE_PTY lets an opt-in status hook (see hooks/) say which terminal an event came from.
-      env: { ...cleanEnv(process.env), WT_CLAUDE_PTY: id }
+      // FANOUT_PTY lets an opt-in status hook (see hooks/) say which terminal an event came from.
+      env: { ...cleanEnv(process.env), FANOUT_PTY: id }
     })
     this.ptys.set(id, { proc, worktreePath: opts.cwd, requestedKill: false })
     // Typed into the shell as `exec claude ...`, so the pty ends when claude ends (the UI shows "Session ended").

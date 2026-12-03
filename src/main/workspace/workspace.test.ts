@@ -53,6 +53,6 @@ describe('writeWorkspaceFile', () => {
   })
 
   it('the default folder is under the app data dir', () => {
-    expect(defaultWorkspaceDir('/data/wt-claude')).toBe('/data/wt-claude/workspaces')
+    expect(defaultWorkspaceDir('/data/fanout')).toBe('/data/fanout/workspaces')
   })
 })

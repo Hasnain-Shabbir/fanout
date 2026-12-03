@@ -31,7 +31,7 @@ let root: string
 let repo: string
 
 beforeAll(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'wt-claude-test-')))
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'fanout-test-')))
   repo = join(root, 'app')
   mkdirSync(repo)
   sh(['init', '-b', 'main'], repo)
@@ -138,7 +138,7 @@ describe('parseStatusV2', () => {
 
 describe('worktreeStatus / repoStatuses (real repos)', () => {
   it('reports dirty count and ahead/behind against an upstream', async () => {
-    const r2 = realpathSync(mkdtempSync(join(tmpdir(), 'wt-claude-status-')))
+    const r2 = realpathSync(mkdtempSync(join(tmpdir(), 'fanout-status-')))
     try {
       const origin = join(r2, 'origin.git')
       sh(['init', '--bare', '-b', 'main', origin], r2)

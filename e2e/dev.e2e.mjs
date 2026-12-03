@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { ROOT, newWorktreeButton, makeSandbox, sleep, waitTerm, check, failed } from './harness.mjs'
 const sb = makeSandbox('dev')
-const env = { ...process.env, SHELL: '/bin/zsh', ZDOTDIR: sb.zdot, WT_CLAUDE_DATA_DIR: sb.data, WT_CLAUDE_SESSIONS_DIR: sb.sessions }
+const env = { ...process.env, SHELL: '/bin/zsh', ZDOTDIR: sb.zdot, FANOUT_DATA_DIR: sb.data, FANOUT_SESSIONS_DIR: sb.sessions }
 // The native folder picker can't be driven here, so the project is seeded in the config before launch.
 writeFileSync(sb.data + '/config.json', JSON.stringify({ schemaVersion: 1, projects: [{ id: 'p1', name: 'repo', repoPath: sb.repo }], ui: { collapsed: {}, sidebarHidden: false }, settings: {} }))
 const dev = spawn('npx', ['electron-vite', 'dev', '--', '--remote-debugging-port=9333'], { cwd: ROOT, env, stdio: 'ignore', detached: true })

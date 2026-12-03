@@ -31,9 +31,9 @@ node testing/sandbox.mjs --reset         # wipe the sandbox's app config and ses
 node testing/sandbox.mjs --playground ~/somewhere --app "/path/to/Fanout.app"
 ```
 
-The sandbox sets `WT_CLAUDE_DATA_DIR` and `WT_CLAUDE_SESSIONS_DIR`, so:
+The sandbox sets `FANOUT_DATA_DIR` and `FANOUT_SESSIONS_DIR`, so:
 
-- your real app config (`~/Library/Application Support/wt-claude`) is **not** used or changed,
+- your real app config (`~/Library/Application Support/Fanout`) is **not** used or changed,
 - the app does not read `~/.claude/projects` (it reads fake sessions the script wrote for `busy-feature`),
 - the app starts empty: adding the projects is part of the test (P1, P2).
 

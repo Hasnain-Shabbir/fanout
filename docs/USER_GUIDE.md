@@ -1,6 +1,6 @@
 # Fanout user guide
 
-Fanout (repo name `wt-claude`) is a Mac app for running many Claude Code sessions at the same time. Each session lives in its own **git worktree**, so several features, or the frontend and backend of one feature, can be worked on in parallel without the sessions stepping on each other.
+Fanout (repo `fanout`) is a Mac app for running many Claude Code sessions at the same time. Each session lives in its own **git worktree**, so several features, or the frontend and backend of one feature, can be worked on in parallel without the sessions stepping on each other.
 
 It runs the real `claude` command-line tool inside real terminals. It is not a chat window and it does not talk to any service itself: no accounts, no network calls, no telemetry. Your files stay in your editor (VS Code by default); this app is where the Claude sessions live.
 
@@ -470,7 +470,7 @@ All app shortcuts can be changed in Settings → Keyboard. The app menu always s
 |---|---|
 | Runs `git`, `claude` and your shell on your machine | Make network calls, send telemetry, or call any Claude API itself |
 | Read `~/.claude/projects` (session titles, counts, latest reply) | Write, move or delete anything under `~/.claude` |
-| Store its own settings in `~/Library/Application Support/wt-claude/` (written atomically) | Change your repos except through worktree add/remove that you ask for |
+| Store its own settings in `~/Library/Application Support/Fanout/` (written atomically) | Change your repos except through worktree add/remove that you ask for |
 | Write status hooks to a worktree's `.claude/settings.local.json`, after showing you the diff | Log or store terminal contents or prompts |
 | Write group folders and workspace files in its own data folder | Rename branches or folders (renames are display-only) |
 

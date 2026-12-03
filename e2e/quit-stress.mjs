@@ -1,5 +1,5 @@
 // Dev helper (not part of npm run e2e): does quitting hang after closing one of two Claude sessions? Old features only.
-// Usage: WT_E2E_PACKAGED=1 [WT_APP_BIN=<binary>] node e2e/quit-stress.mjs   (prints HANG or ok)
+// Usage: FANOUT_E2E_PACKAGED=1 [WT_APP_BIN=<binary>] node e2e/quit-stress.mjs   (prints HANG or ok)
 import { addProjectAndWorktree, closeApp, failed, launch, makeSandbox, sleep, waitTerm } from './harness.mjs'
 
 const sb = makeSandbox('quitstress')

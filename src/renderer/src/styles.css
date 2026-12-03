@@ -1,4 +1,4 @@
-/* wt-claude UI. Palette and rhythm follow the "IDE Sidebar Redesign" mockup: deep blue-black surfaces, indigo accent,
+/* Fanout UI. Palette and rhythm follow the "IDE Sidebar Redesign" mockup: deep blue-black surfaces, indigo accent,
    Inter for UI, JetBrains Mono for numbers/shortcuts. Rows have FIXED heights: hover never changes a row's size
    (actions fade in over the row instead of taking space). */
 :root {

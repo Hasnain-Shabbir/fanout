@@ -14,7 +14,7 @@ export interface ToolStatus {
 export function adviceFor(id: ToolId, cmd: string): string {
   switch (id) {
     case 'git':
-      return 'git was not found. Install the Xcode Command Line Tools (run "xcode-select --install" in Terminal) or install git with Homebrew, then reopen wt-claude.'
+      return 'git was not found. Install the Xcode Command Line Tools (run "xcode-select --install" in Terminal) or install git with Homebrew, then reopen Fanout.'
     case 'claude':
       return 'The claude CLI was not found in your login shell. Install Claude Code, log in once in a normal terminal, and make sure "claude" works there (zsh -lic "command -v claude"), then recheck.'
     case 'editor':

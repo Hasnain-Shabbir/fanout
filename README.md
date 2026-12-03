@@ -61,7 +61,7 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 - **Where sessions come from:** `~/.claude/projects/<encoded-path>/<uuid>.jsonl`, read-only. **Verified on this machine** (directory names only): every character that is not `A-Za-z0-9` becomes `-` (`/`, `.` and also `_`; case kept), e.g. `/Users/me/.t3/wt` -> `-Users-me--t3-wt`. The reader also tries the narrower `/`-only and `/`+`.` variants. A file whose recorded `cwd` is a different real path (same encoding) is skipped.
 - **Titles and counts** read only the first 512 KB of a file for the title; the message count streams the file in 256 KB chunks inspecting just the start of each line (user/assistant entries, tool results excluded), so memory stays small. The count is approximate because the format is not a public contract. A file that cannot be parsed shows `(unreadable session)`; a session with entries but no typed prompt shows `(no prompt)`; empty files are hidden. Only the newest 100 files per worktree are read; results are cached by mtime+size.
 - Session text is shown in the UI only: never logged, persisted or sent anywhere. Not built: search across sessions' text (optional in the spec).
-- `WT_CLAUDE_SESSIONS_DIR=/some/dir` replaces `~/.claude/projects` (tests only).
+- `FANOUT_SESSIONS_DIR=/some/dir` replaces `~/.claude/projects` (tests only).
 
 ### Settings, project setup, links and first-run checks (M4a)
 
@@ -135,8 +135,8 @@ Each Claude terminal is **Working**, **Needs input**, **Idle** or **Exited**; a 
 - **Open in VS Code:** resolves `code` via your login shell (GUI apps have a minimal PATH), falling back to `open -a "Visual Studio Code"`.
 - **Cursor blink is off by default** (`cursorBlink`): a blinking cursor repaints the terminal twice a second and measured ~7% CPU per visible idle terminal; with it off the whole app idles at about 1% CPU.
 - **Shift+Enter** sends ESC+CR (newline in Claude's input); **Cmd+K** clears.
-- **Config:** `~/Library/Application Support/wt-claude/config.json` (`schemaVersion: 1`, atomic writes). A corrupt file is renamed to `config.json.corrupt-<time>` and a fresh one is used, with a toast. Settings are edited in the Settings dialog (or by hand in that file; invalid or out-of-range values fall back per field on load).
-- `WT_CLAUDE_DATA_DIR=/some/dir` overrides the config directory (used for testing so real config is never touched).
+- **Config:** `~/Library/Application Support/Fanout/config.json` (`schemaVersion: 1`, atomic writes). A corrupt file is renamed to `config.json.corrupt-<time>` and a fresh one is used, with a toast. Settings are edited in the Settings dialog (or by hand in that file; invalid or out-of-range values fall back per field on load).
+- `FANOUT_DATA_DIR=/some/dir` overrides the config directory (used for testing so real config is never touched).
 - The app only **reads** `~/.claude/projects` (session titles, M3) and never writes, moves or deletes anything under `~/.claude`.
 - **Grouping** is flat-by-default: a project with no group sits at top level; the group is a free-text tag stored on the project (`group`), edited with ▤.
 - **Notifications on an unsigned/dev build** are attributed to Electron/Fanout; if none appear, check System Settings > Notifications.

@@ -1,5 +1,5 @@
 // Shared e2e helpers. Everything runs against throwaway dirs: a temp git repo, a temp
-// WT_CLAUDE_DATA_DIR (config), a temp WT_CLAUDE_SESSIONS_DIR (never ~/.claude), a fake `claude`
+// FANOUT_DATA_DIR (config), a temp FANOUT_SESSIONS_DIR (never ~/.claude), a fake `claude`
 // and a temp ZDOTDIR so the user's real zsh startup files are not used.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
@@ -113,7 +113,7 @@ export function seedConfig(sb, patch = {}) {
   writeFileSync(join(sb.data, 'config.json'), JSON.stringify(cfg, null, 2))
 }
 
-export async function launch(sb, { packaged = !!process.env.WT_E2E_PACKAGED, extraEnv = {} } = {}) {
+export async function launch(sb, { packaged = !!process.env.FANOUT_E2E_PACKAGED, extraEnv = {} } = {}) {
   // Flows that did not seed a config run on the plain terminal baseline (no width cap, 100% line height, no markdown colour),
   // so they test their own feature and not the readable defaults; flows that seed their own config see the real defaults.
   if (!existsSync(join(sb.data, 'config.json'))) seedConfig(sb, { settings: { fontSize: 13, lineHeightPct: 100, readingWidthCols: 0, minimumContrastRatio: 1, markdownStyling: false } })
@@ -121,10 +121,10 @@ export async function launch(sb, { packaged = !!process.env.WT_E2E_PACKAGED, ext
     ...process.env,
     SHELL: '/bin/zsh',
     ZDOTDIR: sb.zdot,
-    WT_CLAUDE_DATA_DIR: sb.data,
-    WT_CLAUDE_SESSIONS_DIR: sb.sessions,
-    // Background by default: the app window is never shown or focused. WT_E2E_VISIBLE=1 shows it (to watch a run).
-    WT_CLAUDE_E2E_BG: process.env.WT_E2E_VISIBLE ? '' : '1',
+    FANOUT_DATA_DIR: sb.data,
+    FANOUT_SESSIONS_DIR: sb.sessions,
+    // Background by default: the app window is never shown or focused. FANOUT_E2E_VISIBLE=1 shows it (to watch a run).
+    FANOUT_E2E_BG: process.env.FANOUT_E2E_VISIBLE ? '' : '1',
     ...extraEnv
   }
   const app = await electron.launch(packaged ? { executablePath: APP_BIN, env } : { args: [join(ROOT, 'out/main/index.js')], env })

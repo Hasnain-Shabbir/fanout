@@ -29,7 +29,7 @@ export function writeWorkspaceFile(dir: string, target: string, content: string,
   mkdirSync(dir, { recursive: true })
   const state = targetState(target)
   if (state === 'file' && !overwrite) throw new Error(`${target} already exists. Choose another name, or confirm the overwrite.`)
-  const tmp = `${target}.wt-claude-${process.pid}.tmp`
+  const tmp = `${target}.fanout-${process.pid}.tmp`
   const fd = openSync(tmp, 'wx', 0o644)
   try {
     writeFileSync(fd, content)

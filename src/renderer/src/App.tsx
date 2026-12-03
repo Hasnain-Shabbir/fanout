@@ -106,7 +106,7 @@ interface Sel {
 /** What is being dragged onto a pane: an open tab/session, or a worktree (opens its Claude there). */
 type Drag = { kind: 'term'; id: string } | { kind: 'wt'; projectId: string; path: string }
 type Zone = 'center' | 'left' | 'right' | 'top' | 'bottom'
-const DRAG_MIME = 'application/x-wt-claude'
+const DRAG_MIME = 'application/x-fanout'
 
 const keyOf = (s: Sel) => `${s.projectId}::${s.path}`
 
@@ -2577,7 +2577,7 @@ function HooksDialog({ project, onClose }: { project: Project; onClose: () => vo
       <div className="modal wide" data-testid="hooks-dialog" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <h3>{project.name}: status hooks (opt-in)</h3>
         <div className="hint tight">
-          Claude Code can tell wt-claude when a turn starts or ends and when it is waiting for permission, instead of the app guessing from terminal output. Output heuristics stay the default and the fallback for any terminal without hooks.
+          Claude Code can tell Fanout when a turn starts or ends and when it is waiting for permission, instead of the app guessing from terminal output. Output heuristics stay the default and the fallback for any terminal without hooks.
           Each hook runs a small script in this app's data folder that appends one line (event name, terminal id, session id, folder, time) to an events file there. No prompt or transcript text, no network. Claude only runs project hooks after you accept its folder trust prompt, and hooks apply to Claude sessions started after they are installed.
         </div>
         <div className="row left">

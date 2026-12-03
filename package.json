@@ -1,5 +1,5 @@
 {
-  "name": "wt-claude",
+  "name": "fanout",
   "version": "0.1.0",
   "description": "One Claude Code CLI session per git worktree, with a sidebar and embedded terminals",
   "main": "out/main/index.js",
@@ -59,7 +59,7 @@
     "remark-gfm": "^4.0.1"
   },
   "build": {
-    "appId": "local.wt-claude",
+    "appId": "io.github.hasnain-shabbir.fanout",
     "productName": "Fanout",
     "icon": "build/icon.icns",
     "files": [

@@ -16,9 +16,9 @@ export const NO_PROMPT_TITLE = '(no prompt)'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const isSessionId = (s: unknown): s is string => typeof s === 'string' && UUID_RE.test(s)
 
-/** Default base dir; WT_CLAUDE_SESSIONS_DIR overrides it (tests only, so the real dir is never read). */
+/** Default base dir; FANOUT_SESSIONS_DIR overrides it (tests only, so the real dir is never read). */
 export function defaultSessionsDir(env: NodeJS.ProcessEnv = process.env): string {
-  return env.WT_CLAUDE_SESSIONS_DIR || join(homedir(), '.claude', 'projects')
+  return env.FANOUT_SESSIONS_DIR || join(homedir(), '.claude', 'projects')
 }
 
 /**

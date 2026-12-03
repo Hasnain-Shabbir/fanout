@@ -41,7 +41,7 @@ for (const d of [data, sessions, bin, zdot]) mkdirSync(d, { recursive: true })
 writeFileSync(
   join(bin, 'claude'),
   `#!/bin/sh
-# Fake claude for the wt-claude playground. Type "help" for the commands.
+# Fake claude for the Fanout playground. Type "help" for the commands.
 if [ "$1" = "-p" ]; then cat "${join(sandbox, 'ctx-report.md')}"; exit 0; fi
 echo "FAKE CLAUDE (playground)  args: $*"
 echo "cwd: $(pwd)"
@@ -98,8 +98,8 @@ writeFileSync(join(sessionDir(busy), '55555555-5555-4555-8555-555555555555.jsonl
 
 const env = {
   ...process.env,
-  WT_CLAUDE_DATA_DIR: data,
-  WT_CLAUDE_SESSIONS_DIR: sessions,
+  FANOUT_DATA_DIR: data,
+  FANOUT_SESSIONS_DIR: sessions,
   ...(real ? {} : { ZDOTDIR: zdot })
 }
 const exe = join(appPath, 'Contents', 'MacOS', 'Fanout')
