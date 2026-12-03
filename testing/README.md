@@ -22,13 +22,13 @@ It refuses to run in a non-empty folder and touches nothing outside it. Needs on
 
 ## 2. Run the app against it
 
-You need a built app: `npm run package` (creates `dist/mac-arm64/WT Code.app`) or an installed `/Applications/WT Code.app`.
+You need a built app: `npm run package` (creates `dist/mac-arm64/Fanout.app`) or an installed `/Applications/Fanout.app`.
 
 ```bash
 node testing/sandbox.mjs                 # FAKE claude (free, scripted)
 node testing/sandbox.mjs --real          # REAL claude, still a sandboxed app config
 node testing/sandbox.mjs --reset         # wipe the sandbox's app config and sessions, then start
-node testing/sandbox.mjs --playground ~/somewhere --app "/path/to/WT Code.app"
+node testing/sandbox.mjs --playground ~/somewhere --app "/path/to/Fanout.app"
 ```
 
 The sandbox sets `WT_CLAUDE_DATA_DIR` and `WT_CLAUDE_SESSIONS_DIR`, so:
@@ -37,7 +37,7 @@ The sandbox sets `WT_CLAUDE_DATA_DIR` and `WT_CLAUDE_SESSIONS_DIR`, so:
 - the app does not read `~/.claude/projects` (it reads fake sessions the script wrote for `busy-feature`),
 - the app starts empty: adding the projects is part of the test (P1, P2).
 
-Your normal `WT Code` can stay installed and untouched. If it is running, quit it first so the two do not share a window or dock badge.
+Your normal `Fanout` can stay installed and untouched. If it is running, quit it first so the two do not share a window or dock badge.
 
 ### The fake claude
 
@@ -74,7 +74,7 @@ git -C ~/wt-playground/acme-api worktree list      # what git thinks the worktre
 git -C ~/wt-playground/acme-api-worktrees/busy-feature status -sb
 ~/wt-playground/start-servers.sh <api-dir> <web-dir>   # ports 4001 and 5174
 ls "$(ls -d ~/wt-playground/_sandbox/data)"        # app config (config.json) and group folders
-ps aux | grep -E 'claude|spawn-helper|WT Code' | grep -v grep   # orphan check after quitting
+ps aux | grep -E 'claude|spawn-helper|Fanout' | grep -v grep   # orphan check after quitting
 ```
 
 ## 5. Reporting problems
