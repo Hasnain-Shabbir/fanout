@@ -12,6 +12,8 @@ interface Props {
   rect: CSSProperties
   onFocusPane: () => void
   onError: (e: unknown) => void
+  /** True while any file has unsaved edits (the tab asks before closing). */
+  onDirtyChange: (dirty: boolean) => void
 }
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -32,7 +34,7 @@ interface Open {
  * since it was read (Claude writes LOG/IMPLEMENTED too): you then choose Reload or Overwrite. Checked on show/focus and on
  * save, never on a timer. GROUP.md and scope/ are listed read-only. Markdown preview is the same inert renderer as the Reply tab.
  */
-export function GroupFilesView({ groupId, visible, rect, onFocusPane, onError }: Props) {
+export function GroupFilesView({ groupId, visible, rect, onFocusPane, onError, onDirtyChange }: Props) {
   const [files, setFiles] = useState<GroupFileEntry[]>([])
   const [open, setOpen] = useState<Open | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -45,6 +47,8 @@ export function GroupFilesView({ groupId, visible, rect, onFocusPane, onError }:
   const draftsRef = useRef(drafts)
   draftsRef.current = drafts
 
+  const anyDirty = Object.keys(drafts).length > 0
+  useEffect(() => onDirtyChange(anyDirty), [anyDirty, onDirtyChange])
   const text = open ? (drafts[open.rel] ?? open.disk) : ''
   const dirty = !!open && open.editable && text !== open.disk
   const dirtyOf = (rel: string) => rel in drafts && openRef.current?.rel !== rel ? true : openRef.current?.rel === rel && dirty
@@ -194,7 +198,11 @@ export function GroupFilesView({ groupId, visible, rect, onFocusPane, onError }:
               spellCheck={false}
               readOnly={!open.editable}
               value={text}
-              onChange={(e) => open.editable && setDrafts((d) => ({ ...d, [open.rel]: e.target.value }))}
+              onChange={(e) => {
+                if (!open.editable) return
+                const v = e.target.value
+                setDrafts(({ [open.rel]: _d, ...rest }) => (v === open.disk ? rest : { ...rest, [open.rel]: v }))
+              }}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
                   e.preventDefault()

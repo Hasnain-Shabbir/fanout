@@ -61,6 +61,22 @@ try {
   await sleep(400)
   check('Delete removes the file', !existsSync(join(dir, 'design/erd.mmd')))
   check('the config never stored file contents', !JSON.stringify(cfg()).includes('My brief'))
+
+  page.removeAllListeners('dialog')
+  await page.click('[data-testid="gf-item"][data-rel="BRIEF.md"]')
+  await page.fill('[data-testid="gf-editor"]', '# unsaved draft\n')
+  let asked = false
+  page.once('dialog', (d) => { asked = true; void d.dismiss() })
+  await page.keyboard.press('Meta+W')
+  await sleep(400)
+  check('closing the tab with unsaved edits asks first, and Cancel keeps it', asked && (await page.locator('[data-testid="group-files"]').count()) === 1)
+  page.once('dialog', (d) => void d.accept())
+  await page.keyboard.press('Meta+W')
+  await page.waitForSelector('[data-testid="group-files"]', { state: 'detached' })
+  check('confirming closes it', true)
+  await page.keyboard.press('Meta+Shift+G')
+  await page.waitForSelector('[data-testid="group-files"]')
+  check('Cmd+Shift+G opens the files of this worktree’s group', true)
 } catch (e) {
   check('group files flow ran without exception', false, String(e))
 } finally {

@@ -681,7 +681,10 @@ export function App() {
     updateLayout((l) => addTab(l, id, paneId))
   }
 
+  const dirtyGfiles = useRef(new Set<string>())
   const closeTerm = (id: string) => {
+    if (dirtyGfiles.current.has(id) && !window.confirm('This group file tab has unsaved edits. Close it and lose them?')) return
+    dirtyGfiles.current.delete(id)
     const k = termsRef.current.find((t) => t.id === id)?.kind
     if (k !== 'diff' && k !== 'reply' && k !== 'files' && k !== 'gfiles') window.api.pty.kill(id)
     termsRef.current = termsRef.current.filter((t) => t.id !== id)
@@ -819,7 +822,16 @@ export function App() {
       }
       const base = { projectId: tab.projectId, worktreePath: tab.worktreePath, title: tab.title }
       try {
-        if (tab.kind === 'diff' || tab.kind === 'reply' || tab.kind === 'files') {
+        if (tab.kind === 'gfiles') {
+          if (!tab.groupId || !c.groups.some((g) => g.id === tab.groupId)) {
+            termIdAt.push(undefined)
+            failures.push(`${tab.title}: its group no longer exists`)
+            continue
+          }
+          const id = `gfiles-${crypto.randomUUID()}`
+          created.push({ id, kind: 'gfiles', ...base, groupId: tab.groupId })
+          termIdAt.push(id)
+        } else if (tab.kind === 'diff' || tab.kind === 'reply' || tab.kind === 'files') {
           const id = `${tab.kind}-${crypto.randomUUID()}`
           created.push({ id, kind: tab.kind, ...base })
           termIdAt.push(id)
@@ -1111,6 +1123,13 @@ export function App() {
       case 'new-shell':
         newInPane(layoutRef.current.focus, 'shell')
         return
+      case 'group-files': {
+        const t = activeTerm
+        const groups = configRef.current?.groups ?? []
+        const mine = !t ? groups : t.groupId ? groups.filter((g) => g.id === t.groupId) : groups.filter((g) => g.members.some((m) => m.projectId === t.projectId && m.worktreePath === t.worktreePath))
+        if (mine.length === 1) return openGroupFiles(mine[0], layoutRef.current.focus)
+        return setToast(mine.length === 0 ? (t ? 'This worktree is not in a group.' : 'No groups yet.') : 'Several groups match: use the group menu.')
+      }
       case 'new-claude':
         newInPane(layoutRef.current.focus, 'claude')
         return
@@ -1588,7 +1607,7 @@ export function App() {
             const pid = termPane(t.id)
             const visible = !!pid && layout.panes[pid].active === t.id
             if (t.kind === 'gfiles' && t.groupId)
-              return <GroupFilesView key={t.id} groupId={t.groupId} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} />
+              return <GroupFilesView key={t.id} groupId={t.groupId} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'files')
               return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} />
             if (t.kind === 'reply')
