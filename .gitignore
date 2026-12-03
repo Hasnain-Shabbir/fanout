@@ -3,3 +3,7 @@ out
 dist
 *.log
 .DS_Store
+
+# Local brand work and design inputs: never published
+/brand/
+/brand-input/
