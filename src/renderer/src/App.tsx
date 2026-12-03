@@ -694,8 +694,15 @@ export function App() {
 
   const addProject = async () => {
     try {
-      const p = await window.api.addProject()
-      if (!p) return
+      const r = await window.api.addProject()
+      if (!r) return
+      let p: Project
+      if ('project' in r) p = r.project
+      else {
+        const ok = window.confirm(`"${r.needsInit}" is not a git repository.\n\nFanout can run these two commands there so you can use worktrees:\n  git init -b main\n  git commit --allow-empty -m "Initial commit"\n\nNo files are added. Initialise it?`)
+        if (!ok) return
+        p = await window.api.initRepo()
+      }
       const { config: c } = await window.api.getConfig()
       setConfig({ ...c })
       void refreshProject(p)
