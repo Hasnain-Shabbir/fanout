@@ -8,14 +8,17 @@ const tabKinds = (pane) => page.locator('[data-testid="pane-head"]').nth(pane).l
 try {
   await addProjectAndWorktree(page, app, sb, 'tabdrag-wt')
   await waitTerm(page, /FAKE-CLAUDE-READY/)
+  await page.keyboard.press('Meta+Shift+T')
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="pane-head"] .tab.claude').length === 2)
+  check('Cmd+Shift+T opens a second Claude session in the focused pane', true)
   await page.locator('[data-testid="new-shell"]').first().click()
-  await page.waitForFunction(() => document.querySelectorAll('[data-testid="pane-head"] .tab').length === 2)
-  check('starts as claude, shell', (await tabKinds(0)).join() === 'claude,shell', (await tabKinds(0)).join())
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="pane-head"] .tab').length === 3)
+  check('starts as claude, claude, shell', (await tabKinds(0)).join() === 'claude,claude,shell', (await tabKinds(0)).join())
 
   const head0 = page.locator('[data-testid="pane-head"]').first()
-  await head0.locator('.tab').nth(1).dragTo(head0.locator('.tab').nth(0), { targetPosition: { x: 4, y: 10 } })
+  await head0.locator('.tab').nth(2).dragTo(head0.locator('.tab').nth(0), { targetPosition: { x: 4, y: 10 } })
   await sleep(300)
-  check('the last tab moves to the first place', (await tabKinds(0)).join() === 'shell,claude', (await tabKinds(0)).join())
+  check('the last tab moves to the first place', (await tabKinds(0)).join() === 'shell,claude,claude', (await tabKinds(0)).join())
   check('no extra pane was created', (await panes()) === 1, String(await panes()))
 
   await page.locator('[data-testid="split-right"]').first().click()
