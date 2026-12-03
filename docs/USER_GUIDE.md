@@ -444,6 +444,9 @@ Per-project settings live on the project row (⚙): the post-create command and 
 | ⌘T | New shell tab |
 | ⇧⌘T | New Claude session in the current worktree |
 | ⇧⌘G | Edit the files of the current worktree's group |
+| ⌥⇧←/→ | In Claude's prompt: select by word (then Backspace, ⌘X, ⌘C or type to replace) |
+| ⌘⇧←/→ | In Claude's prompt: select to the line start / end |
+| ⌘A | In Claude's prompt: select the whole prompt line |
 | ⌘W | Close the current tab |
 | ⌘N | New worktree |
 | ⌘⇧O | Open worktree in VS Code |

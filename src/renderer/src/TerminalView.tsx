@@ -9,6 +9,7 @@ import { resolveTerminalTheme, type AppThemeId } from '@shared/appThemes'
 import type { TerminalTheme, TerminalThemeId } from '@shared/terminalThemes'
 import { attachMarkdownStyling, type MarkdownStyling } from './lib/mdDecorations'
 import { DARK_PALETTE, LIGHT_PALETTE } from './lib/mdStyle'
+import { cursorIndex, deleteSequence, extendSelection, isEmptySel, isInsideRules, looksLikePromptRow, promptChars, selectedText, selectionCells, type PChar, type Sel, type SelectKey } from './lib/promptEdit'
 
 interface Props {
   ptyId: string
@@ -39,6 +40,8 @@ interface Props {
   minimumContrastRatio: number
   /** Colour raw markdown / diff blocks (Claude terminals only; the caller passes false for shells). */
   markdownStyling: boolean
+  /** Claude terminals only: ⌥⇧←/→, ⌘⇧←/→ and ⌘A select text in the prompt line (see lib/promptEdit). */
+  promptEdit: boolean
   terminalKeys: Record<string, string>
 }
 
@@ -55,7 +58,7 @@ const xtermTheme = (id: TerminalThemeId, app: AppThemeId) => {
  * One xterm per pty. The component stays mounted (hidden with display:none) while the user
  * looks at another worktree, so scrollback and the running process are never lost.
  */
-export function TerminalView({ ptyId, projectId, worktreePath, onError, visible, rect, layoutKey, focused, onFocusPane, scrollback, fontSize, cursorBlink, copyClean, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio, markdownStyling, terminalKeys, appTheme }: Props) {
+export function TerminalView({ ptyId, projectId, worktreePath, onError, visible, rect, layoutKey, focused, onFocusPane, scrollback, fontSize, cursorBlink, copyClean, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio, markdownStyling, promptEdit, terminalKeys, appTheme }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<Terminal | null>(null)
   const fit = useRef<FitAddon | null>(null)
@@ -65,6 +68,10 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, visible,
   onFocusPaneRef.current = onFocusPane
   const focusedRef = useRef(focused)
   focusedRef.current = focused
+  const promptEditRef = useRef(promptEdit)
+  promptEditRef.current = promptEdit
+  /** Our own selection overlay in the prompt line: the row it was made on, that row's text then, and the range. */
+  const promptSel = useRef<{ y: number; text: string; sel: Sel } | null>(null)
   const copyCleanRef = useRef(copyClean)
   copyCleanRef.current = copyClean
   const mdRef = useRef<MarkdownStyling | null>(null)
@@ -155,6 +162,94 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, visible,
     const resize = t.onResize(({ cols, rows }) => window.api.pty.resize(ptyId, cols, rows))
 
     // Cmd+K clears, like Terminal.app.
+    /** The prompt row under the cursor, or null when the cursor is not in Claude's input box (or the box shows its placeholder). */
+    const readPrompt = (): { y: number; text: string; chars: PChar[]; cursor: number } | null => {
+      const b = t.buffer.active
+      if (b.type !== 'normal') return null
+      const y = b.baseY + b.cursorY
+      const line = b.getLine(y)
+      if (!line) return null
+      const text = line.translateToString(true)
+      if (!looksLikePromptRow(text)) return null
+      const near: string[] = []
+      for (let i = -12; i <= 12; i++) near.push(b.getLine(y + i)?.translateToString(true) ?? '')
+      if (!isInsideRules(near, 12)) return null
+      if (line.getCell(2)?.isDim()) return null // the dim placeholder, not typed text
+      const cells: PChar[] = []
+      for (let x = 0; x < t.cols; x++) {
+        const c = line.getCell(x)
+        if (!c || c.getWidth() === 0) continue
+        cells.push({ text: c.getChars() || ' ', col: x, width: c.getWidth() })
+      }
+      const chars = promptChars(cells)
+      return { y, text, chars, cursor: cursorIndex(chars, b.cursorX) }
+    }
+    const dropSel = () => {
+      if (promptSel.current) t.clearSelection()
+      promptSel.current = null
+    }
+    /** Returns true when the key was fully handled here (the terminal then must not process it). */
+    const handlePromptKey = (e: KeyboardEvent): boolean => {
+      const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey
+      const key: SelectKey | null =
+        e.code === 'ArrowLeft' || e.code === 'ArrowRight'
+          ? e.shiftKey && e.altKey && !e.metaKey && !e.ctrlKey
+            ? e.code === 'ArrowLeft' ? 'word-left' : 'word-right'
+            : e.shiftKey && e.metaKey && !e.altKey && !e.ctrlKey
+              ? e.code === 'ArrowLeft' ? 'line-start' : 'line-end'
+              : null
+          : e.code === 'KeyA' && e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey
+            ? 'all'
+            : null
+      const mine = promptSel.current
+      const p = key || mine ? readPrompt() : null
+      const valid = !!(mine && p && t.hasSelection() && mine.y === p.y && mine.text === p.text)
+      if (mine && !valid) dropSel()
+      if (key) {
+        if (!p || p.chars.length === 0) return false
+        e.preventDefault()
+        const next = extendSelection(valid ? mine!.sel : null, key, p.chars, p.cursor)
+        const r = isEmptySel(next) ? null : selectionCells(p.chars, next)
+        if (!r) {
+          dropSel()
+          return true
+        }
+        promptSel.current = { y: p.y, text: p.text, sel: next }
+        t.select(r.col, p.y, r.length)
+        return true
+      }
+      if (!valid || !p) return false
+      const s = mine!.sel
+      const send = () => {
+        const seq = deleteSequence(p.cursor, s)
+        if (seq) window.api.pty.write(ptyId, seq)
+        dropSel()
+      }
+      if (e.key === 'Shift' || e.key === 'Meta' || e.key === 'Alt' || e.key === 'Control') return false // modifier alone: keep the selection
+      if (e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyC') return false // native copy of the highlighted text
+      if (e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyX') {
+        e.preventDefault()
+        void navigator.clipboard.writeText(selectedText(p.chars, s)).catch((err) => onErrorRef.current(err))
+        send()
+        return true
+      }
+      if (e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyV') {
+        send() // replaces the selection: delete first, then the paste goes through as usual
+        return false
+      }
+      if (plain && (e.key === 'Backspace' || e.key === 'Delete')) {
+        e.preventDefault()
+        send()
+        return true
+      }
+      if (!e.metaKey && !e.ctrlKey && e.key.length === 1) {
+        send() // typing over the selection: delete first, then the character goes through as usual
+        return false
+      }
+      dropSel() // arrows, Enter, Escape, ...: the selection ends and the key does what it always did
+      return false
+    }
+
     t.attachCustomKeyEventHandler((e) => {
       if (e.type === 'keydown' && e.metaKey && e.key === 'k') {
         t.clear()
@@ -166,6 +261,10 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, visible,
         e.preventDefault() // keep the menu's native Copy from replacing it with the raw selection
         void navigator.clipboard.writeText(cleanCopy(t.getSelection())).catch((err) => onErrorRef.current(err))
         return false
+      }
+      // Selecting text in Claude's prompt line (after the user's own terminal keys, so a custom mapping wins).
+      if (e.type === 'keydown' && promptEditRef.current && !terminalKeysRef.current[comboFromEvent(e) ?? '']) {
+        if (handlePromptKey(e)) return false
       }
       // User-defined terminal keys (settings.terminalKeys), e.g. Shift+Enter -> ESC CR so Claude Code gets a newline.
       if (e.type === 'keydown') {

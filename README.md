@@ -90,6 +90,9 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 | ⌘T | New shell tab in the current worktree |
 | ⇧⌘T | New Claude session in the current worktree |
 | ⇧⌘G | Edit the files of the current worktree's group |
+| ⌥⇧←/→ | In Claude's prompt: select by word (then Backspace, ⌘X, ⌘C or type to replace) |
+| ⌘⇧←/→ | In Claude's prompt: select to the line start / end |
+| ⌘A | In Claude's prompt: select the whole prompt line |
 | ⌘W | Close the current tab (asks first if Claude looks busy; never closes the window) |
 | ⌘N | New worktree (in the current project) |
 | ⌘⇧O | Open current worktree in VS Code |
