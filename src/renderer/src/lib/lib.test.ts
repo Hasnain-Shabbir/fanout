@@ -38,6 +38,7 @@ describe('keyToAction', () => {
     expect(keyToAction(k('BracketRight', { shiftKey: true }))).toBe('next-worktree')
     expect(keyToAction(k('KeyT'))).toBe('new-shell')
     expect(keyToAction(k('KeyT', { shiftKey: true }))).toBe('new-claude')
+    expect(keyToAction(k('KeyG', { shiftKey: true }))).toBe('group-files')
     expect(keyToAction(k('KeyW'))).toBe('close-tab')
     expect(keyToAction(k('KeyN'))).toBe('new-worktree')
     expect(keyToAction(k('KeyO', { shiftKey: true }))).toBe('open-editor')

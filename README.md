@@ -89,6 +89,7 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 | ⌘⇧[ / ⌘⇧] | Previous / next visible worktree (wraps) |
 | ⌘T | New shell tab in the current worktree |
 | ⇧⌘T | New Claude session in the current worktree |
+| ⇧⌘G | Edit the files of the current worktree's group |
 | ⌘W | Close the current tab (asks first if Claude looks busy; never closes the window) |
 | ⌘N | New worktree (in the current project) |
 | ⌘⇧O | Open current worktree in VS Code |

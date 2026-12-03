@@ -443,6 +443,7 @@ Per-project settings live on the project row (⚙): the post-create command and 
 | ⌘⇧[ / ⌘⇧] | Previous / next worktree |
 | ⌘T | New shell tab |
 | ⇧⌘T | New Claude session in the current worktree |
+| ⇧⌘G | Edit the files of the current worktree's group |
 | ⌘W | Close the current tab |
 | ⌘N | New worktree |
 | ⌘⇧O | Open worktree in VS Code |
