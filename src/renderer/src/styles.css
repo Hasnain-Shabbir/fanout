@@ -599,3 +599,6 @@ button.ctx:hover:not(:disabled) { background: var(--hover); border: 0; }
 .gf-btn { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; font-size: 12px; }
 .gf-conflict { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--accent-bg); border-bottom: 1px solid var(--amber); color: var(--text); font-size: 12px; }
 .gf-conflict span { flex: 1; }
+
+.name-row { display: flex; gap: 6px; align-items: center; }
+.name-row input { flex: 1; min-width: 0; }

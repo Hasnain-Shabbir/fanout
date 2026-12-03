@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Code, FileText, FolderOpen, Layers, Plus, RefreshCw, Trash2, X } from 'lucide-react'
+import { Code, FileText, FolderOpen, Layers, Plus, RefreshCw, Shuffle, Trash2, X } from 'lucide-react'
 import type { BranchInfo, Config, Group, GroupMember, ScopeImportResult, ScopeStatusInfo, Worktree } from '@shared/types'
 import { BranchSelect } from './BranchSelect'
 import { Ico } from './components'
+import { generateGroupName } from '@shared/groupNames'
 import { timeAgo } from './lib/time'
 import { folderFor, worktreeLabel } from './lib/names'
 
@@ -96,7 +97,8 @@ interface MemberRow {
 }
 const NEW_VALUE = '__new__'
 function GroupForm({ initial, config, options, onSubmit, onWorktreesCreated, onError, onCancel }: { initial?: Group; config: Config; options: WtOption[]; onSubmit: (name: string, members: GroupMember[]) => Promise<void>; onWorktreesCreated: (projectIds: string[]) => void; onError: (e: unknown) => void; onCancel?: () => void }) {
-  const [name, setName] = useState(initial?.name ?? '')
+  const takenNames = config.groups.map((g) => g.name)
+  const [name, setName] = useState(initial?.name ?? generateGroupName(takenNames))
   const [rows, setRows] = useState<MemberRow[]>(
     initial ? initial.members.map((m) => ({ role: m.role, key: `${m.projectId}|${m.worktreePath}` })) : [{ role: 'Frontend', key: '' }, { role: 'Backend', key: '' }]
   )
@@ -162,7 +164,14 @@ function GroupForm({ initial, config, options, onSubmit, onWorktreesCreated, onE
       <h4>{initial ? 'Edit group' : 'New group'}</h4>
       <div className="hint tight">A group is one feature worked on in several repos at once. It gets its own folder for the shared notes (outside your repos, never committed). Pick existing worktrees or create new ones (with new branches) right here.</div>
       <label>Name
-        <input autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="F01 Auth" data-testid="group-name-input" />
+        <span className="name-row">
+          <input autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="F01 Auth" data-testid="group-name-input" />
+          {!initial && (
+            <button type="button" className="gf-btn" title="Suggest another name" aria-label="Suggest another name" data-testid="group-name-shuffle" onClick={() => setName(generateGroupName(takenNames))}>
+              <Ico as={Shuffle} size={13} />
+            </button>
+          )}
+        </span>
       </label>
       <div className="member-rows">
         {rows.map((r, i) => (

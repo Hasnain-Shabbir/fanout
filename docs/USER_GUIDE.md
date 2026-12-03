@@ -298,7 +298,7 @@ A real feature often needs a frontend change *and* a backend change. A **group**
 ### Create a group
 
 1. Click the layers button (**Groups**) in the sidebar footer, then create a group.
-2. Name it and add members: pick a worktree and a role for each. A member row can also be a **brand-new worktree** (with its own branch), which is created in that repo when you save the group.
+2. Name it (a name like `quiet-harbor` is suggested; press the shuffle button for another or type your own) and add members: pick a worktree and a role for each. A member row can also be a **brand-new worktree** (with its own branch), which is created in that repo when you save the group.
 3. The group folder is created with starter files.
 
 ![Group new worktree](screenshots/13-group-new-worktree.png)
