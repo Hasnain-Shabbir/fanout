@@ -50,6 +50,7 @@ import { TerminalView } from './TerminalView'
 import { ChangesView } from './ChangesView'
 import { ReplyView } from './ReplyView'
 import { FilesView } from './FilesView'
+import { GroupFilesView } from './GroupFilesView'
 import { BranchSelect } from './BranchSelect'
 import { GroupsDialog } from './GroupsDialog'
 import { GroupPromptDialog, type PromptReq } from './GroupPromptDialog'
@@ -77,7 +78,7 @@ interface Term {
   projectId: string
   worktreePath: string
   /** 'diff' and 'reply' tabs have no pty: a read-only diff (ChangesView) / markdown view of the latest Claude reply (ReplyView). */
-  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files'
+  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files' | 'gfiles'
   title: string
   /** Set for a Claude session started as a member of a group (its folder and role pointer were passed at launch). */
   groupId?: string
@@ -113,8 +114,8 @@ const STATUS_LABEL: Record<PtyStatus, string> = { working: 'working', 'needs-inp
 const shortTitle = (t: string, n = 22) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t)
 const EMPTY_SNAP: StatusSnapshot = { pty: {}, worktree: {} }
 const Dot = StatusMark
-const kindIcon = (k: Term['kind']) => (k === 'shell' ? SquareTerminal : k === 'diff' ? GitCompare : k === 'reply' ? BookOpenText : k === 'files' ? FolderTree : Sparkles)
-const KIND_LABEL = { claude: 'Claude session', shell: 'Shell', diff: 'Changes (diff)', reply: 'Latest reply (markdown)', files: 'Files' } as const
+const kindIcon = (k: Term['kind']) => (k === 'shell' ? SquareTerminal : k === 'diff' ? GitCompare : k === 'reply' ? BookOpenText : k === 'files' ? FolderTree : k === 'gfiles' ? FileText : Sparkles)
+const KIND_LABEL = { claude: 'Claude session', shell: 'Shell', diff: 'Changes (diff)', reply: 'Latest reply (markdown)', files: 'Files', gfiles: 'Group files' } as const
 
 /** Height of a pane's tab strip. Terminals sit below it (CSS calc), so panes can be any size. */
 const HEAD = 36
@@ -668,9 +669,21 @@ export function App() {
     if (t) setFilesReveal((m) => ({ ...m, [t.id]: { path, n: (m[t.id]?.n ?? 0) + 1 } }))
   }
 
+  /** Open (or show) the editable files of a group's own folder. One tab per group; anchored on the first member's worktree. */
+  const openGroupFiles = (g: Group, paneId?: string) => {
+    const existing = termsRef.current.find((t) => t.kind === 'gfiles' && t.groupId === g.id)
+    if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
+    const m = g.members[0]
+    if (!m) return setToast('This group has no worktrees yet.')
+    const id = `gfiles-${crypto.randomUUID()}`
+    termsRef.current = [...termsRef.current, { id, projectId: m.projectId, worktreePath: m.worktreePath, kind: 'gfiles', title: `${g.name} files`, groupId: g.id }]
+    setTerms(termsRef.current)
+    updateLayout((l) => addTab(l, id, paneId))
+  }
+
   const closeTerm = (id: string) => {
     const k = termsRef.current.find((t) => t.id === id)?.kind
-    if (k !== 'diff' && k !== 'reply' && k !== 'files') window.api.pty.kill(id)
+    if (k !== 'diff' && k !== 'reply' && k !== 'files' && k !== 'gfiles') window.api.pty.kill(id)
     termsRef.current = termsRef.current.filter((t) => t.id !== id)
     setTerms(termsRef.current)
     updateLayout((l) => collapseEmpty(removeTerm(l, id)))
@@ -996,6 +1009,7 @@ export function App() {
       { label: `Hand off to ${m.role}…`, icon: Sparkles, testid: `gp-handoff-${m.role}`, onClick: () => void askGroupPrompt(g, me, 'handoff', m) }
     ]),
     { sep: true },
+    { label: 'Edit group files', icon: FileText, testid: 'group-edit-files', onClick: () => openGroupFiles(g, layoutRef.current.focus) },
     { label: 'Open the group folder', icon: FolderOpen, onClick: () => void window.api.groupOpen(g.id, 'finder').catch(showError) },
     { label: 'Manage groups…', icon: Layers, onClick: () => setGroupsOpen(true) }
   ]
@@ -1420,6 +1434,7 @@ export function App() {
                         <IconButton icon={Ellipsis} title="Group actions" size={14} testid="sb-group-more" onClick={(e) => popup(e, [
                           { label: 'Open group', icon: Layers, onClick: () => void openGroup(g) },
                           { label: 'Manage groups…', icon: Wrench, onClick: () => setGroupsOpen(true) },
+                          { label: 'Edit group files', icon: FileText, testid: 'sb-group-edit-files', onClick: () => openGroupFiles(g, layoutRef.current.focus) },
                           { label: 'Open the group folder', icon: FolderOpen, onClick: () => void window.api.groupOpen(g.id, 'finder').catch(showError) }
                         ])} />
                       </span>
@@ -1572,6 +1587,8 @@ export function App() {
           {terms.map((t) => {
             const pid = termPane(t.id)
             const visible = !!pid && layout.panes[pid].active === t.id
+            if (t.kind === 'gfiles' && t.groupId)
+              return <GroupFilesView key={t.id} groupId={t.groupId} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} />
             if (t.kind === 'files')
               return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} />
             if (t.kind === 'reply')
