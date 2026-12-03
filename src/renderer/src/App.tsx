@@ -1,6 +1,6 @@
 import { Tooltip } from './Tooltip'
 import fanoutMark from './assets/brand/symbol-accent.svg'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Bell,
   BellOff,
@@ -114,6 +114,8 @@ const STATUS_LABEL: Record<PtyStatus, string> = { working: 'working', 'needs-inp
 const shortTitle = (t: string, n = 22) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t)
 const EMPTY_SNAP: StatusSnapshot = { pty: {}, worktree: {} }
 const Dot = StatusMark
+/** Pane header width below which the secondary actions move into a ⋯ menu. */
+const COMPACT_PANE_PX = 480
 const kindIcon = (k: Term['kind']) => (k === 'shell' ? SquareTerminal : k === 'diff' ? GitCompare : k === 'reply' ? BookOpenText : k === 'files' ? FolderTree : k === 'gfiles' ? FileText : Sparkles)
 const KIND_LABEL = { claude: 'Claude session', shell: 'Shell', diff: 'Changes (diff)', reply: 'Latest reply (markdown)', files: 'Files', gfiles: 'Group files' } as const
 
@@ -190,7 +192,7 @@ function GitBadges({ g }: { g?: WorktreeGitStatus }) {
 }
 
 /** One pane's strip: a horizontally scrollable row of tabs (Claude sessions and shells) plus the pane's own actions. */
-function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, wtLabel, onActivate, onClose, onRename, onNew, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab }: {
+function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, wtLabel, onActivate, onClose, onRename, onNew, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
   paneId: string
   tabs: Term[]
   activeId: string | undefined
@@ -213,8 +215,19 @@ function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, 
   onDragTab: (id: string) => void
   onDragEnd: () => void
   onMoveTab: (termId: string, index: number) => void
+  popup: (e: React.MouseEvent<HTMLElement>, items: MenuItem[]) => void
 }) {
   const strip = useRef<HTMLDivElement>(null)
+  // A narrow pane (split windows, half-screen) keeps only New Claude, a ⋯ menu and Close, so the tabs keep their room.
+  const headRef = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState(false)
+  useLayoutEffect(() => {
+    const el = headRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setCompact(el.clientWidth < COMPACT_PANE_PX))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   // Where a dragged tab would land: before/after the tab under the pointer.
   const [slot, setSlot] = useState<{ index: number; id: string; after: boolean } | null>(null)
   const dragged = (e: React.DragEvent) => {
@@ -233,7 +246,7 @@ function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, 
     strip.current?.querySelector('.tab.active')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
   }, [activeId, tabs.length])
   return (
-    <div className={`pane-head ${focused && multi ? 'cur' : ''}`} data-testid="pane-head" data-pane={paneId} data-current={focused} onMouseDown={onFocus}>
+    <div ref={headRef} className={`pane-head ${focused && multi ? 'cur' : ''} ${compact ? 'compact' : ''}`} data-testid="pane-head" data-pane={paneId} data-current={focused} onMouseDown={onFocus}>
       <div
         className="tabs"
         ref={strip}
@@ -292,6 +305,23 @@ function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, 
       </div>
       <div className="pane-actions">
         <IconButton icon={Sparkles} title="New Claude session in this pane (⇧⌘T)" testid="new-claude" onClick={() => onNew('claude')} />
+        {compact ? (
+          <IconButton
+            icon={Ellipsis}
+            title="More: shell, changes, reply, files, split"
+            testid="pane-more"
+            onClick={(e) => popup(e, [
+              { label: 'New shell', icon: SquareTerminal, hint: '⌘T', testid: 'pm-shell', onClick: () => onNew('shell') },
+              { label: 'View changes', icon: GitCompare, hint: '⇧⌘D', testid: 'pm-diff', onClick: onDiff },
+              { label: 'Latest reply', icon: BookOpenText, testid: 'pm-reply', onClick: onReply },
+              { label: 'Files', icon: FolderTree, testid: 'pm-files', onClick: onFiles },
+              { sep: true },
+              { label: 'Split right', icon: Columns2, hint: '⌘\\', testid: 'pm-split-right', onClick: () => onSplit('row') },
+              { label: 'Split down', icon: Rows2, hint: '⇧⌘\\', testid: 'pm-split-down', onClick: () => onSplit('col') }
+            ])}
+          />
+        ) : (
+          <>
         <IconButton icon={SquareTerminal} title="New shell in this pane (⌘T)" testid="new-shell" onClick={() => onNew('shell')} />
         <IconButton icon={GitCompare} title="View this worktree's changes (⇧⌘D)" testid="open-diff" onClick={onDiff} />
         <IconButton icon={BookOpenText} title="Read the latest Claude reply as formatted text" testid="open-reply" onClick={onReply} />
@@ -299,6 +329,8 @@ function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, 
         <span className="sep" />
         <IconButton icon={Columns2} title="Split right (⌘\)" testid="split-right" onClick={() => onSplit('row')} />
         <IconButton icon={Rows2} title="Split down (⇧⌘\)" testid="split-down" onClick={() => onSplit('col')} />
+          </>
+        )}
         {multi && <IconButton icon={X} title="Close pane (its tabs move to the neighbour; nothing is killed)" testid="pane-close" onClick={onClosePane} />}
       </div>
     </div>
@@ -1489,8 +1521,8 @@ export function App() {
           </div>
           <RunningStrip rows={runningRows} onStop={stopRunning} />
           <div className="sidebar-foot">
-            <button type="button" className="foot-btn" data-testid="add-project" title="Add project" onClick={() => void addProject()}>
-              <Ico as={Plus} size={13} strokeWidth={2.2} /> Add project
+            <button type="button" className="foot-btn" data-testid="add-project" title="Add project" aria-label="Add project" onClick={() => void addProject()}>
+              <Ico as={Plus} size={13} strokeWidth={2.2} /> <span className="lbl">Add project</span>
             </button>
             <span className="grow" />
             <IconButton icon={Bookmark} title="Workspaces: save and reopen this screen" testid="open-workspaces" onClick={() => setWorkspacesOpen(true)} />
@@ -1596,6 +1628,7 @@ export function App() {
                   onDragTab={(id) => setDrag({ kind: 'term', id })}
                   onDragEnd={endDrag}
                   onMoveTab={(id, index) => { endDrag(); updateLayout((l) => collapseEmpty(moveTab(l, id, pid, index))) }}
+                  popup={popup}
                 />
                 {tabs.length === 0 && (
                   <div className="pane-empty" data-testid="pane-empty">
@@ -1728,7 +1761,7 @@ export function App() {
         <div className="statusbar">
           {selProject && selWt ? (
             <>
-              <span>{selProject.name}</span>
+              <span className="sb-proj">{selProject.name}</span>
               <span>branch: {selWt.branch ?? 'detached'}</span>
               {selGit && <span data-testid="git-summary">{selGit.dirty} changed{selGit.upstream ? ` · ↑${selGit.ahead} ↓${selGit.behind}` : ' · no upstream'}</span>}
               {usage && (
@@ -1748,7 +1781,7 @@ export function App() {
                 </span>
               )}
               <span className="path">{selWt.path}</span>
-              <span>{terms.length} open · {paneIds.length} pane{paneIds.length === 1 ? '' : 's'}</span>
+              <span className="sb-count">{terms.length} open · {paneIds.length} pane{paneIds.length === 1 ? '' : 's'}</span>
             </>
           ) : (
             <span>No worktree selected</span>
