@@ -344,5 +344,5 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, visible,
     if (visible && focused) term.current?.focus()
   }, [focused, visible])
 
-  return <div ref={host} className="term" data-visible={visible} data-focused={visible && focused} data-pty={ptyId} style={{ ...rect, display: visible ? 'block' : 'none', background: resolveTerminalTheme(terminalTheme, appTheme).background }} />
+  return <div ref={host} className="term" data-visible={visible} data-focused={visible && focused} data-pty={ptyId} style={{ ...rect, display: visible ? 'block' : 'none', background: resolveTerminalTheme(terminalTheme, appTheme).background, ['--term-bg' as string]: resolveTerminalTheme(terminalTheme, appTheme).background }} />
 }

@@ -214,6 +214,8 @@ button.tab-x:hover { background: rgba(255, 255, 255, 0.12); color: var(--text); 
 .term { position: absolute; background: var(--bg); overflow: hidden; }
 /* Padding must be on xterm's own element: FitAddon subtracts that padding (not the wrapper's) when counting rows. */
 .term .xterm { padding: 8px 0 4px 12px; height: 100%; }
+/* xterm's scroll area covers the padding box and defaults to black: that was a black frame around the terminal. */
+.term .xterm, .term .xterm-viewport { background-color: var(--term-bg) !important; }
 /* Reading width: when the cap is narrower than the tile the text block is centred (no effect at full width). */
 .term .xterm-screen { margin: 0 auto; }
 .term[data-focused='true'] { }

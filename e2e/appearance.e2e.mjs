@@ -26,6 +26,7 @@ try {
   await addProjectAndWorktree(page, app, sb, 'look')
   await waitTerm(page, /FAKE-CLAUDE-READY/)
   const h0 = await rowH()
+  check('no black frame: the scroll area and padding use the terminal background', await page.evaluate(() => { const t = getComputedStyle(document.querySelector('.term[data-visible="true"]')).backgroundColor; return ['.xterm', '.xterm-viewport'].every((q) => getComputedStyle(document.querySelector(`.term[data-visible="true"] ${q}`)).backgroundColor === t) }))
   const cols0 = await ptyCols()
   check('without a cap the pty uses the full tile width', cols0 > 100, String(cols0))
   await page.click('[data-testid="open-settings"]')
