@@ -121,7 +121,7 @@ describe('terminal appearance settings', () => {
     expect(sanitizeSettings({ appTheme: 'monokai' }).value.appTheme).toBe('monokai')
     expect(sanitizeSettings({ appTheme: 'neon' }).errors.appTheme).toBeTruthy()
     expect(sanitizeSettings({ appTheme: '__proto__' }).errors.appTheme).toBeTruthy()
-    expect(sanitizeSettings({}).value.appTheme).toBe('midnight')
+    expect(sanitizeSettings({}).value.appTheme).toBe('fanout')
     expect(sanitizeSettings({ terminalTheme: 'graphite' }).value.terminalTheme).toBe('graphite')
     expect(sanitizeSettings({ terminalTheme: 'neon' }).errors.terminalTheme).toBeTruthy()
     expect(sanitizeSettings({ terminalTheme: '__proto__' }).errors.terminalTheme).toBeTruthy()

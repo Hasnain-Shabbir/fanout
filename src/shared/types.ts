@@ -325,7 +325,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontFamily: 'Menlo, "SF Mono", Monaco, monospace',
   lineHeightPct: 100,
   letterSpacing: 0,
-  appTheme: 'midnight',
+  appTheme: 'fanout',
   terminalTheme: 'midnight',
   readingWidthCols: 0,
   minimumContrastRatio: 1,

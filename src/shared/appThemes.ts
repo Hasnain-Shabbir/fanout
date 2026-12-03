@@ -14,6 +14,8 @@ const ONE_DARK_ANSI = ['#282c34', '#e06c75', '#98c379', '#e5c07b', '#61afef', '#
 const MONOKAI_ANSI = ['#272822', '#f92672', '#a6e22e', '#f4bf75', '#66d9ef', '#ae81ff', '#a1efe4', '#f8f8f2', '#75715e', '#f92672', '#a6e22e', '#f4bf75', '#66d9ef', '#ae81ff', '#a1efe4', '#f9f8f5'] as const
 const SOLARIZED_ANSI = ['#073642', '#dc322f', '#859900', '#b58900', '#268bd2', '#d33682', '#2aa198', '#eee8d5', '#586e75', '#cb4b16', '#93a1a1', '#657b83', '#839496', '#6c71c4', '#93a1a1', '#fdf6e3'] as const
 
+const FANOUT_ANSI = ['#141A19', '#F0716B', '#4FD08A', '#F5B83D', '#5AA9E6', '#B79CF0', '#3BC4D6', '#AAB6B1', '#4A5753', '#FF8F89', '#6FE3A5', '#FFCB66', '#7DBFF0', '#CDB8F6', '#6FDAE8', '#E9EEEC'] as const
+
 const MIDNIGHT: AppTheme['vars'] = {
   bg: '#0b0e14', panel: '#0f1218', raised: '#151a24', hover: '#171c27', active: '#1c2233', line: '#1e2430', 'line-2': '#262d3b',
   text: '#e6e9f0', 'text-2': '#c9cfdb', dim: '#8a93a6', faint: '#6f788c',
@@ -66,8 +68,22 @@ const SOLARIZED: AppTheme['vars'] = {
   'tree-mod': '#b58900', 'tree-add': '#859900', 'tree-del': '#dc322f'
 }
 
+const FANOUT: AppTheme['vars'] = {
+  bg: '#101514', panel: '#141A19', raised: '#1B2220', hover: '#1E2826', active: '#1D2A2C', line: '#263029', 'line-2': '#36423D',
+  text: '#E9EEEC', 'text-2': '#CBD4D0', dim: '#AAB6B1', faint: '#86938E',
+  accent: '#3BC4D6', 'accent-bg': 'rgba(59, 196, 214, 0.16)', amber: '#F5B83D', blue: '#5AA9E6', green: '#4FD08A', red: '#F0716B', danger: '#E5484D',
+  field: '#0D1110', surface: '#171E1C', 'btn-hover': '#222C29', 'btn-active': '#2A3633', 'btn-border-hover': '#46544E',
+  'accent-strong': '#0E7C8C', 'accent-strong-border': '#3BC4D6', 'accent-strong-hover': '#129AAD', 'accent-strong-hover-border': '#6FDAE8', 'row-active': '#1D2A2C',
+  'tk-kw': '#569cd6', 'tk-type': '#4ec9b0', 'tk-fn': '#dcdcaa', 'tk-str': '#ce9178', 'tk-num': '#b5cea8', 'tk-cm': '#6a9955', 'tk-var': '#9cdcfe', 'tk-re': '#d16969', 'tk-meta': '#c586c0',
+  'diff-add': 'rgba(79, 208, 138, 0.13)', 'diff-add-gutter': 'rgba(79, 208, 138, 0.22)', 'diff-add-word': 'rgba(79, 208, 138, 0.33)', 'diff-add-sign': '#4FD08A', 'diff-add-no': '#6FE3A5',
+  'diff-del': 'rgba(240, 113, 107, 0.13)', 'diff-del-gutter': 'rgba(240, 113, 107, 0.2)', 'diff-del-word': 'rgba(240, 113, 107, 0.36)', 'diff-del-sign': '#F0716B', 'diff-del-no': '#E07A74',
+  'diff-hunk-bg': 'rgba(59, 196, 214, 0.14)', 'diff-hunk-fg': '#6FDAE8',
+  'tree-mod': '#F5B83D', 'tree-add': '#4FD08A', 'tree-del': '#F0716B'
+}
+
 export const APP_THEMES = {
-  midnight: { label: 'Midnight (default)', vars: MIDNIGHT, terminal: TERMINAL_THEMES.midnight },
+  fanout: { label: 'Fanout (default)', vars: FANOUT, terminal: { label: 'Fanout', background: '#101514', foreground: '#E9EEEC', cursor: '#3BC4D6', selection: '#1D3A40', ansi: FANOUT_ANSI } },
+  midnight: { label: 'Midnight', vars: MIDNIGHT, terminal: TERMINAL_THEMES.midnight },
   'one-dark': { label: 'One Dark Pro', vars: ONE_DARK, terminal: { label: 'One Dark Pro', background: '#282c34', foreground: '#abb2bf', cursor: '#528bff', selection: '#3e4451', ansi: ONE_DARK_ANSI } },
   monokai: { label: 'Monokai', vars: MONOKAI, terminal: { label: 'Monokai', background: '#272822', foreground: '#f8f8f2', cursor: '#f8f8f0', selection: '#49483e', ansi: MONOKAI_ANSI } },
   'solarized-dark': { label: 'Solarized Dark', vars: SOLARIZED, terminal: { label: 'Solarized Dark', background: '#002b36', foreground: '#839496', cursor: '#93a1a1', selection: '#073642', ansi: SOLARIZED_ANSI } }
