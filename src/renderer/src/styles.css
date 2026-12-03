@@ -505,11 +505,11 @@ body.resizing { cursor: col-resize; user-select: none; }
 .fv-tab-x:hover { background: var(--hover); color: var(--text); }
 .fv-editor { flex: 1; min-height: 0; position: relative; }
 .code-editor { position: absolute; inset: 0; }
-.bsel:hover { border-color: #38415a; }
-.bsel.open, .bsel:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); outline: none; }
 
 .modal .field { display: flex; flex-direction: column; gap: 4px; color: var(--dim); }
 .bsel { width: 100%; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; background: var(--field); color: var(--text); border: 1px solid var(--line-2); border-radius: 8px; font: inherit; text-align: left; cursor: pointer; }
+.bsel:hover { border-color: #38415a; }
+.bsel.open, .bsel:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); outline: none; }
 .bsel > svg:first-child { color: var(--accent); flex: none; }
 .bsel-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bsel-val.ph { color: var(--faint); }
