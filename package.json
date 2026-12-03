@@ -54,6 +54,12 @@
       "out/**",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "build/tray",
+        "to": "tray"
+      }
+    ],
     "asarUnpack": [
       "**/node_modules/node-pty/**"
     ],

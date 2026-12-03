@@ -19,6 +19,7 @@ import { buildGroupPrompt, groupLaunchArgs, isPromptAction, OTHER_ACTIONS } from
 import { copyIntoWorktree } from './worktree/copyFiles'
 import { DEFAULT_COPY_PATHS, validateCopyPatterns } from '../shared/copyPaths'
 import { Notifier } from './notify/notify'
+import { TrayIcon, type WaitingItem } from './notify/tray'
 import { serversByWorktree } from './servers/servers'
 import { PtyManager } from './pty/PtyManager'
 import { createBatcher } from './pty/batcher'
@@ -53,6 +54,7 @@ let store: ConfigStore
 let ptys: PtyManager
 let status: StatusService
 let notifier: Notifier
+let tray: TrayIcon
 let hookWatcher: EventsWatcher | null = null
 /** Folders the user picked with the native dialog this session (the only non-default places a workspace file may go). */
 const approvedWorkspaceDirs = new Set<string>()
@@ -877,6 +879,18 @@ function onHookEvents(events: HookEvent[]): void {
 function updateBadge(): void {
   const muted = new Set(store.get().projects.filter((p) => p.muted).map((p) => p.id))
   notifier.setBadge(needsInputCount(lastWorktreeStatus, muted))
+  if (E2E_BACKGROUND) return
+  const projects = store.get().projects
+  const waiting: WaitingItem[] = []
+  for (const [k, s] of Object.entries(lastWorktreeStatus)) {
+    if (s !== 'needs-input') continue
+    const [projectId, ...rest] = k.split('::')
+    const path = rest.join('::')
+    const p = projects.find((x) => x.id === projectId)
+    if (!p || muted.has(projectId)) continue
+    waiting.push({ projectId, path, label: `${p.name} / ${path.split('/').pop() || path}` })
+  }
+  tray.update(waiting)
 }
 
 function buildMenu(): void {
@@ -978,6 +992,10 @@ void app.whenReady().then(() => {
   if (E2E_BACKGROUND) app.dock?.hide() // no Dock icon, no bounce, no app activation
   store = new ConfigStore(app.getPath('userData'))
   notifier = new Notifier(
+    () => win,
+    (projectId, path) => send('notify:focus', projectId, path)
+  )
+  tray = new TrayIcon(
     () => win,
     (projectId, path) => send('notify:focus', projectId, path)
   )
