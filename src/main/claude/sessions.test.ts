@@ -34,8 +34,8 @@ function put(dirName: string, id: string, lines: string[] | string, mtimeSec?: n
 
 describe('path encoding', () => {
   it('replaces every non-alphanumeric char with "-" (verified against real dir names)', () => {
-    expect(encodeProjectPath('/Users/hasnain/projects/learning/claude-terminal')).toBe('-Users-hasnain-projects-learning-claude-terminal')
-    expect(encodeProjectPath('/Users/hasnain/.t3/worktrees/function-rx')).toBe('-Users-hasnain--t3-worktrees-function-rx')
+    expect(encodeProjectPath('/Users/alice/projects/demo/fanout')).toBe('-Users-alice-projects-demo-fanout')
+    expect(encodeProjectPath('/Users/alice/.tools/worktrees/my-app')).toBe('-Users-alice--tools-worktrees-my-app')
     expect(encodeProjectPath('/private/var/folders/_9/2pbt/T/x')).toBe('-private-var-folders--9-2pbt-T-x')
     expect(encodeProjectPath('/a/functionRX-api')).toBe('-a-functionRX-api') // case preserved
   })
