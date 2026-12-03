@@ -18,7 +18,7 @@ const pick = async (id, terminal) => {
 try {
   await addProjectAndWorktree(page, app, sb, 'theme-wt')
   await waitTerm(page, /FAKE-CLAUDE-READY/)
-  check('default is Midnight', (await bodyBg()) === 'rgb(11, 14, 20)' && (await termBg()) === 'rgb(11, 14, 20)', `${await bodyBg()} / ${await termBg()}`)
+  check('default is Fanout', (await bodyBg()) === 'rgb(16, 21, 20)' && (await termBg()) === 'rgb(16, 21, 20)', `${await bodyBg()} / ${await termBg()}`)
 
   await pick('monokai')
   check('Monokai restyles the app', (await bodyBg()) === 'rgb(39, 40, 34)' && (await v('--tk-kw')) === '#f92672', `${await bodyBg()} ${await v('--tk-kw')}`)

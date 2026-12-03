@@ -66,7 +66,7 @@ try {
   await sleep(1500)
   const after = { tabs: await tabCount(), panes: await paneCount() }
   check('opening restores the same panes and tabs', after.panes === before.panes && after.tabs === before.tabs, JSON.stringify([before, after]))
-  check('opening restores the saved theme', (await bodyBg()) === 'rgb(11, 14, 20)', await bodyBg())
+  check('opening restores the saved theme', (await bodyBg()) === 'rgb(16, 21, 20)', await bodyBg())
 
   // The restored Claude tab of ws-a resumed the saved conversation.
   await page.locator('.tab', { hasText: 'claude' }).first().click()
