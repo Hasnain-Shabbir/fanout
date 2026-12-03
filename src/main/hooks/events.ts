@@ -2,7 +2,7 @@
  * Hook event stream: format, parsing and validation. PURE (no fs, no Electron).
  *
  * The hook script (below) appends ONE tab-separated line per Claude Code hook event to
- * `<WT_CLAUDE_DATA_DIR>/hooks/events.log`:
+ * `<FANOUT_DATA_DIR>/hooks/events.log`:
  *
  *   wtc1 \t <epoch seconds> \t <Event> \t <pty id> \t <session id | -> \t <notification type | -> \t <worktree path>
  *
@@ -94,7 +94,7 @@ const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 /**
  * The hook script the app writes (and the install dialog shows verbatim). Properties, all enforced by tests:
  *  - appends one line to the events file and prints nothing; always exits 0 (never blocks or fails Claude);
- *  - does nothing unless WT_CLAUDE_PTY is set (i.e. outside wt-claude terminals it is a no-op);
+ *  - does nothing unless FANOUT_PTY is set (i.e. outside Fanout terminals it is a no-op);
  *  - reads at most 64 KB of the JSON on stdin, and only pulls `session_id` (anchored at the start of the
  *    document, so prompt text cannot spoof it) and `notification_type` out of it; no prompt, message,
  *    transcript path or tool input is ever written;
@@ -102,12 +102,12 @@ const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
  */
 export function hookScript(eventsFile: string): string {
   return `#!/bin/sh
-# ${HOOK_SCRIPT_NAME}: written by wt-claude. Opt-in Claude Code status hook.
-# Appends ONE line (event name, terminal id, session id, worktree, time) to wt-claude's own events file.
-# No prompt/transcript content, no network, always exits 0. A no-op outside wt-claude terminals.
+# ${HOOK_SCRIPT_NAME}: written by Fanout. Opt-in Claude Code status hook.
+# Appends ONE line (event name, terminal id, session id, worktree, time) to Fanout's own events file.
+# No prompt/transcript content, no network, always exits 0. A no-op outside Fanout terminals.
 EVENTS=${q(eventsFile)}
 EV="$1"
-[ -n "$WT_CLAUDE_PTY" ] || exit 0
+[ -n "$FANOUT_PTY" ] || exit 0
 [ -n "$CLAUDE_PROJECT_DIR" ] || exit 0
 IN=$(head -c 65536 2>/dev/null)
 SID=$(printf '%s' "$IN" | sed -n 's/^{ *"session_id" *: *"\\([A-Za-z0-9_-]\\{1,64\\}\\)".*/\\1/p' | head -n 1)
@@ -115,7 +115,7 @@ NT=-
 if [ "$EV" = "Notification" ]; then
   NT=$(printf '%s' "$IN" | sed -n 's/.*"notification_type" *: *"\\([a-z_]\\{1,40\\}\\)".*/\\1/p' | tail -n 1)
 fi
-printf 'wtc1\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$(date +%s)" "$EV" "$WT_CLAUDE_PTY" "\${SID:--}" "\${NT:--}" "$CLAUDE_PROJECT_DIR" 2>/dev/null >> "$EVENTS"
+printf 'wtc1\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$(date +%s)" "$EV" "$FANOUT_PTY" "\${SID:--}" "\${NT:--}" "$CLAUDE_PROJECT_DIR" 2>/dev/null >> "$EVENTS"
 exit 0
 `
 }

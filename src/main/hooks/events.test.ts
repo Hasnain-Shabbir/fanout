@@ -76,12 +76,12 @@ describe('hook script', () => {
   const dir = join(root, 'with space')
   mkdirSync(dir)
   const events = join(dir, 'events.log')
-  const script = join(dir, 'wt-claude-hook.sh')
+  const script = join(dir, 'fanout-hook.sh')
   writeFileSync(script, hookScript(events))
   chmodSync(script, 0o755)
   afterAll(() => rmSync(root, { recursive: true, force: true }))
 
-  const run = (ev: string, stdin: string, env: Record<string, string> = { WT_CLAUDE_PTY: PTY, CLAUDE_PROJECT_DIR: '/Users/me/repo-worktrees/auth' }) =>
+  const run = (ev: string, stdin: string, env: Record<string, string> = { FANOUT_PTY: PTY, CLAUDE_PROJECT_DIR: '/Users/me/repo-worktrees/auth' }) =>
     execFileSync('/bin/sh', [script, ev], { input: stdin, env: { PATH: '/usr/bin:/bin', ...env }, encoding: 'utf8' })
   const lastEvent = () => parseEventLine(readFileSync(events, 'utf8').trim().split('\n').pop()!)
 
@@ -119,17 +119,17 @@ describe('hook script', () => {
     expect(lastEvent()!.event).toBe('Stop')
   })
 
-  it('is a no-op outside wt-claude terminals (no WT_CLAUDE_PTY) and without a project dir', () => {
+  it('is a no-op outside Fanout terminals (no FANOUT_PTY) and without a project dir', () => {
     const before = readFileSync(events, 'utf8')
     run('Stop', '{}', { CLAUDE_PROJECT_DIR: '/x' })
-    run('Stop', '{}', { WT_CLAUDE_PTY: PTY })
+    run('Stop', '{}', { FANOUT_PTY: PTY })
     expect(readFileSync(events, 'utf8')).toBe(before)
   })
 
   it('exits 0 even when the events file cannot be written', () => {
     const s2 = join(dir, 'bad.sh')
     writeFileSync(s2, hookScript('/nonexistent-dir/events.log'))
-    expect(() => execFileSync('/bin/sh', [s2, 'Stop'], { input: '{}', env: { PATH: '/usr/bin:/bin', WT_CLAUDE_PTY: PTY, CLAUDE_PROJECT_DIR: '/x' } })).not.toThrow()
+    expect(() => execFileSync('/bin/sh', [s2, 'Stop'], { input: '{}', env: { PATH: '/usr/bin:/bin', FANOUT_PTY: PTY, CLAUDE_PROJECT_DIR: '/x' } })).not.toThrow()
     expect(existsSync('/nonexistent-dir')).toBe(false)
   })
 
@@ -141,7 +141,7 @@ describe('hook script', () => {
     const s3 = join(dir, 'q.sh')
     const evq = join(dir, "it's.log")
     writeFileSync(s3, hookScript(evq))
-    execFileSync('/bin/sh', [s3, 'Stop'], { input: '{}', env: { PATH: '/usr/bin:/bin', WT_CLAUDE_PTY: PTY, CLAUDE_PROJECT_DIR: '/x' } })
+    execFileSync('/bin/sh', [s3, 'Stop'], { input: '{}', env: { PATH: '/usr/bin:/bin', FANOUT_PTY: PTY, CLAUDE_PROJECT_DIR: '/x' } })
     expect(parseEventLine(readFileSync(evq, 'utf8').trim())!.event).toBe('Stop')
   })
 })

@@ -24,13 +24,13 @@ describe('script + settings files', () => {
     expect(statSync(p.script).mode & 0o111).toBeGreaterThan(0)
     writeFileSync(p.script, '#!/bin/sh\necho tampered\n')
     ensureHookScript(p)
-    expect(readFileSync(p.script, 'utf8')).toContain('wt-claude')
+    expect(readFileSync(p.script, 'utf8')).toContain('Fanout')
   })
 
   it('creates .claude/settings.local.json atomically (no temp files left), merging with an existing file and removing again', () => {
     const wt = mk('wt1')
     expect(readSettingsFile(wt)).toBeNull()
-    const script = '/data/hooks/wt-claude-hook.sh'
+    const script = '/data/hooks/fanout-hook.sh'
     const inst = planInstall(readSettingsFile(wt), script)
     if (!inst.ok) throw new Error(inst.error)
     writeSettingsFile(wt, inst.after)

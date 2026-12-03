@@ -77,7 +77,7 @@ export function writeSettingsFile(worktreePath: string, text: string): void {
   if (d === 'missing') mkdirSync(dir)
   const f = assertPlain(file, SETTINGS_REL_PATH)
   const mode = f === 'file' ? statSync(file).mode & 0o777 : 0o644
-  const tmp = join(dir, `.settings.local.json.wt-claude-${process.pid}.tmp`)
+  const tmp = join(dir, `.settings.local.json.fanout-${process.pid}.tmp`)
   const fd = openSync(tmp, 'w', mode)
   try {
     writeFileSync(fd, text)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HOOK_EVENTS, digest, hookCommand, hookState, isOurHandler, planInstall, planRemove, unifiedDiff } from './hooksConfig'
 
-const SCRIPT = '/Users/me/Library/Application Support/wt-claude/hooks/wt-claude-hook.sh'
+const SCRIPT = '/Users/me/Library/Application Support/Fanout/hooks/fanout-hook.sh'
 const ok = <T extends { ok: boolean }>(p: T) => {
   if (!p.ok) throw new Error('plan failed: ' + JSON.stringify(p))
   return p as Extract<T, { ok: true }>
@@ -21,7 +21,7 @@ describe('planInstall', () => {
   })
 
   it('quotes a script path with spaces and quotes (the command is shell form)', () => {
-    expect(hookCommand("/a b/it's/wt-claude-hook.sh", 'Stop')).toBe(`'/a b/it'\\''s/wt-claude-hook.sh' Stop`)
+    expect(hookCommand("/a b/it's/fanout-hook.sh", 'Stop')).toBe(`'/a b/it'\\''s/fanout-hook.sh' Stop`)
   })
 
   it('preserves unrelated keys and existing hooks (merge, not overwrite)', () => {
@@ -51,7 +51,7 @@ describe('planInstall', () => {
   })
 
   it('updates our entry in place when the script path moved, leaving other hooks alone', () => {
-    const old = ok(planInstall('{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]}}', '/old/path/wt-claude-hook.sh')).after
+    const old = ok(planInstall('{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]}}', '/old/path/fanout-hook.sh')).after
     const moved = JSON.parse(ok(planInstall(old, SCRIPT)).after)
     const cmds = JSON.stringify(moved)
     expect(cmds).not.toContain('/old/path')
@@ -78,7 +78,7 @@ describe('planInstall', () => {
     const p = ok(planInstall(existing, SCRIPT))
     expect(p.diff).not.toMatch(/^- /m) // nothing of the user's is removed
     expect(p.diff).toContain('echo mine')
-    expect(p.diff).toMatch(/^\+ .*wt-claude-hook\.sh/m)
+    expect(p.diff).toMatch(/^\+ .*fanout-hook\.sh/m)
   })
 })
 
@@ -104,7 +104,7 @@ describe('planRemove', () => {
   })
 
   it('never touches a look-alike that is not our script', () => {
-    const other = JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: '/usr/local/bin/notify-stop.sh Stop' }, { type: 'command', command: 'echo wt-claude-hook.sh Stop' }] }] } })
+    const other = JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: '/usr/local/bin/notify-stop.sh Stop' }, { type: 'command', command: 'echo fanout-hook.sh Stop' }] }] } })
     const p = ok(planRemove(other))
     expect(p.changed).toBe(false)
   })

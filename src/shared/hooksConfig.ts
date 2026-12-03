@@ -3,12 +3,14 @@
  * project's `.claude/settings.local.json`, and show exactly what would change. No fs, no Electron.
  *
  * Rules: preserve every existing key and hook; only ever add or remove handlers whose command is OUR script
- * (`wt-claude-hook.sh <Event>`); refuse (never overwrite) a file that is not valid JSON or has an unexpected
+ * (`fanout-hook.sh <Event>`); refuse (never overwrite) a file that is not valid JSON or has an unexpected
  * `hooks` shape; the output is always valid JSON.
  */
 
 /** Basename of the script the app writes under its own data dir. Ownership of a hook handler = its command runs this script. */
-export const HOOK_SCRIPT_NAME = 'wt-claude-hook.sh'
+export const HOOK_SCRIPT_NAME = 'fanout-hook.sh'
+/** Name used before the rename. Entries written by older builds still count as ours, so remove and re-apply replace them. */
+const LEGACY_HOOK_SCRIPT_NAME = 'wt-claude-hook.sh'
 
 /**
  * Events we subscribe to. Chosen from the hooks reference for the installed Claude Code (2.1.x):
@@ -31,7 +33,8 @@ export function hookCommand(scriptPath: string, event: HookEventName): string {
   return `${q(scriptPath)} ${event}`
 }
 
-const OURS = new RegExp(`/${HOOK_SCRIPT_NAME.replace(/\./g, '\\.')}'? +(?:${HOOK_EVENTS.join('|')})\\s*$`)
+const SCRIPT_NAMES = [HOOK_SCRIPT_NAME, LEGACY_HOOK_SCRIPT_NAME].map((n) => n.replace(/\./g, '\\.')).join('|')
+const OURS = new RegExp(`/(?:${SCRIPT_NAMES})'? +(?:${HOOK_EVENTS.join('|')})\\s*$`)
 
 /** Is this a handler we own? Only `command` handlers that run our script with one of our event names. */
 export function isOurHandler(h: unknown): boolean {
@@ -142,7 +145,7 @@ export function planRemove(existing: string | null): Plan {
     }
     if (removed > 0 && Object.keys(hooks).length === 0) delete obj.hooks // ours was all of it
   }
-  return finish(obj, p.before, removed ? `Remove ${removed} status hook${removed === 1 ? '' : 's'} added by wt-claude.` : 'No wt-claude status hooks found.', false)
+  return finish(obj, p.before, removed ? `Remove ${removed} status hook${removed === 1 ? '' : 's'} added by Fanout.` : 'No Fanout status hooks found.', false)
 }
 
 export type HookInstallState = 'none' | 'partial' | 'installed' | 'invalid'

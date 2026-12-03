@@ -177,7 +177,7 @@ export interface CopyHeader {
 /** HTML comment (invisible when rendered) saying exactly where a copy came from. */
 export function copyHeader(h: CopyHeader): string {
   return [
-    '<!-- wt-claude scope copy: word for word, do not edit (re-importing replaces it)',
+    '<!-- fanout scope copy: word for word, do not edit (re-importing replaces it)',
     `source: ${h.source}`,
     ...(h.section ? [`section: ${h.section}`] : []),
     ...(h.lines ? [`lines: ${h.lines[0]}-${h.lines[1]}`] : []),
@@ -188,7 +188,7 @@ export function copyHeader(h: CopyHeader): string {
 }
 
 /** Strip our header again (used to compare a copy with its source). */
-export const stripHeader = (copy: string): string => copy.replace(/^<!-- wt-claude scope copy[\s\S]*?-->\n/, '')
+export const stripHeader = (copy: string): string => copy.replace(/^<!-- (?:fanout|wt-claude) scope copy[\s\S]*?-->\n/, '')
 
 export function sliceFileName(n: number, file: string, title: string): string {
   const base = (file.split('/').pop() ?? file).replace(/\.md$/i, '')
