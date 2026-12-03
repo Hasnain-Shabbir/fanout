@@ -2,6 +2,7 @@ import { Tooltip } from './Tooltip'
 import fanoutMark from './assets/brand/symbol-accent.svg'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
+  ArrowLeft,
   Bell,
   BellOff,
   ChevronDown,
@@ -2335,12 +2336,48 @@ function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
   }
   const hasErrors = Object.keys(errors).length > 0
 
-  return (
-    <div className="modal-bg" onMouseDown={onClose}>
-      <form className="modal wide" data-testid="settings-dialog" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()} onSubmit={(e) => { e.preventDefault(); void save() }}>
-        <h3>Settings</h3>
+  const sections: { id: string; label: string }[] = [
+    { id: 'claude', label: 'Claude' },
+    { id: 'editor', label: 'Editor and worktrees' },
+    { id: 'terminal', label: 'Terminal and theme' },
+    { id: 'keyboard', label: 'Keyboard' },
+    { id: 'status', label: 'Status and notifications' },
+    { id: 'tools', label: 'Tools' }
+  ]
+  const [section, setSection] = useState('claude')
+  const scroller = useRef<HTMLDivElement>(null)
+  const goTo = (id: string) => {
+    setSection(id)
+    document.getElementById(`set-sec-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
+  // Highlight the section nearest the top while scrolling (no timers: the scroll event only).
+  const onScroll = () => {
+    const box = scroller.current
+    if (!box) return
+    let cur = sections[0].id
+    for (const sec of sections) {
+      const el = document.getElementById(`set-sec-${sec.id}`)
+      if (el && el.offsetTop - box.offsetTop <= box.scrollTop + 60) cur = sec.id
+    }
+    setSection(cur)
+  }
 
-        <fieldset>
+  return (
+    <div className="settings-page" data-testid="settings-dialog" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div className="settings-head">
+        <button type="button" className="settings-back" data-testid="settings-back" onClick={onClose}><Ico as={ArrowLeft} size={14} /> Back</button>
+        <h3>Settings</h3>
+        {saved && <span className="saved" data-testid="settings-saved">{saved}</span>}
+      </div>
+      <div className="settings-body">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {sections.map((x) => (
+            <button type="button" key={x.id} className={section === x.id ? 'on' : ''} data-testid={`settings-nav-${x.id}`} onClick={() => goTo(x.id)}>{x.label}</button>
+          ))}
+        </nav>
+        <div className="settings-scroll" ref={scroller} onScroll={onScroll}>
+      <form className="modal settings-content" onSubmit={(e) => { e.preventDefault(); void save() }}>
+        <fieldset id="set-sec-claude">
           <legend>Claude</legend>
           <label><span className="inline">{bool('autoStartClaude')} Start claude automatically when a worktree is opened</span>
             <small>Applies to new terminals. New session / Resume / Continue always start claude.</small></label>
@@ -2350,7 +2387,7 @@ function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
           </label>
         </fieldset>
 
-        <fieldset>
+        <fieldset id="set-sec-editor">
           <legend>Editor and worktrees</legend>
           <label>Editor command
             <input value={d.editorCmd} onChange={(e) => set('editorCmd', e.target.value)} placeholder="code" data-testid="set-editorCmd" />
@@ -2362,8 +2399,8 @@ function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
           </label>
         </fieldset>
 
-        <fieldset>
-          <legend>Terminal</legend>
+        <fieldset id="set-sec-terminal">
+          <legend>Terminal and theme</legend>
           <button type="button" onClick={applyReadable} data-testid="set-readable">Use readable preset</button>
           <small>Font 14, line height 125%, Reading theme, 110-column width, contrast 4.5, markdown colouring. Fill in the fields below; Save to apply. For formatted PR text use the Reply tab.</small>
           <div className="grid2">
@@ -2403,7 +2440,7 @@ function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
           <label><span className="inline">{bool('copyClean')} Copy clean by default</span><small>Applies live. ⌘C unwraps lines and removes the indent and borders (code blocks are kept). ⌘⇧C always copies clean.</small></label>
         </fieldset>
 
-        <fieldset>
+        <fieldset id="set-sec-keyboard">
           <legend>Keyboard</legend>
           <small>App shortcuts. Click a field and press the new keys (must include ⌘). Backspace resets it. Applies live; the app menu keeps showing the defaults.</small>
           <div className="keys-grid" data-testid="keybindings">
@@ -2448,7 +2485,7 @@ function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
           </label>
         </fieldset>
 
-        <fieldset>
+        <fieldset id="set-sec-status">
           <legend>Status and notifications</legend>
           <div className="grid2">
             {numField('statusQuietMs', 'Quiet before "not working" (ms)', 'Applies live.')}
@@ -2459,7 +2496,7 @@ function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
           <label><span className="inline">{bool('notifyEnabled')} macOS notifications</span><small>Applies live.</small></label>
         </fieldset>
 
-        <fieldset data-testid="tools-check">
+        <fieldset id="set-sec-tools" data-testid="tools-check">
           <legend>Tools</legend>
           {!tools && <div className="hint tight">Checking…</div>}
           {tools?.map((t) => (
@@ -2471,12 +2508,13 @@ function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
         </fieldset>
 
         {serverError && <pre className="err">{serverError}</pre>}
-        <div className="row">
-          {saved && <span className="saved" data-testid="settings-saved">{saved}</span>}
+        <div className="row settings-foot">
           <button type="button" onClick={onClose}>Close</button>
           <button type="submit" className="primary" disabled={busy || hasErrors} data-testid="settings-save">Save</button>
         </div>
       </form>
+        </div>
+      </div>
     </div>
   )
 }

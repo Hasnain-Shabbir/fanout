@@ -625,3 +625,19 @@ button.ctx:hover:not(:disabled) { background: var(--hover); border: 0; }
 @media (max-width: 780px) { .statusbar { gap: 10px; } .statusbar .sb-proj, .statusbar .path { display: none; } }
 @media (max-width: 680px) { .statusbar .sb-count { display: none; } }
 @media (max-width: 780px) { .sidebar-foot .foot-btn .lbl { display: none; } }
+
+/* Settings is a full page over the app (not a modal): header with Back, section nav on the left, one scrolling column. */
+.settings-page { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--bg); color: var(--text-2); }
+.settings-head { height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 84px; border-bottom: 1px solid var(--line); background: var(--panel); -webkit-app-region: drag; }
+.settings-head > * { -webkit-app-region: no-drag; }
+.settings-head h3 { margin: 0; font-size: 13px; color: var(--text); }
+.settings-back { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; }
+.settings-body { flex: 1; min-height: 0; display: flex; }
+.settings-nav { width: 210px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; }
+.settings-nav button { height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); text-align: left; font-size: 12.5px; }
+.settings-nav button:hover { background: var(--hover); color: var(--text-2); }
+.settings-nav button.on { background: var(--row-active); color: var(--text-hi); }
+.settings-scroll { flex: 1; min-width: 0; overflow-y: auto; }
+.modal.settings-content { width: auto; max-width: 780px; margin: 0 auto; padding: 22px 28px 0; border: 0; border-radius: 0; background: transparent; gap: 18px; }
+.settings-content .settings-foot { position: sticky; bottom: 0; margin: 0 -28px; padding: 12px 28px; background: var(--bg); border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .settings-nav { width: 150px; } .modal.settings-content { padding: 16px 14px 0; } .settings-content .settings-foot { margin: 0 -14px; padding: 12px 14px; } }
