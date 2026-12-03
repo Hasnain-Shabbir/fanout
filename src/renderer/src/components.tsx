@@ -32,7 +32,7 @@ export function IconButton({ icon, title, on = false, size = 15, danger = false,
 
 const STATUS_LABEL: Record<PtyStatus, string> = { working: 'working', 'needs-input': 'needs input', idle: 'idle', exited: 'exited' }
 
-/** Status language: spinner = working, amber dot = needs you, quiet green dot = idle, hollow = ended, nothing = no terminal. */
+/** Status language: spinner = working, amber diamond = needs you, quiet green dot = idle, hollow = ended, nothing = no terminal. */
 export function StatusMark({ status, live }: { status?: PtyStatus; live?: boolean }) {
   const cls = status ?? (live ? 'idle' : 'none')
   return <span className={`dot ${cls}`} title={status ? STATUS_LABEL[status] : live ? 'terminal open' : 'no terminal'} data-status={status ?? ''} />

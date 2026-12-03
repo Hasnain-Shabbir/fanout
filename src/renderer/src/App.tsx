@@ -1,4 +1,5 @@
 import { Tooltip } from './Tooltip'
+import fanoutMark from './assets/brand/symbol-accent.svg'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Bell,
@@ -1474,7 +1475,7 @@ export function App() {
                 />
                 {tabs.length === 0 && (
                   <div className="pane-empty" data-testid="pane-empty">
-                    <Ico as={Sparkles} size={22} />
+                    <img src={fanoutMark} alt="" width={34} className="pane-empty-mark" />
                     <span>{config.projects.length === 0 ? 'Add a project, then click a worktree to start Claude.' : 'Click a worktree, or drop a tab or worktree here.'}</span>
                     <span className="row">
                       <button type="button" onClick={() => newInPane(pid, 'claude')}><Ico as={Sparkles} size={13} /> New Claude session</button>
