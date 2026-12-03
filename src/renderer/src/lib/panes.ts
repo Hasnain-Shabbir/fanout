@@ -119,15 +119,21 @@ export function replaceTerm(l: Layout, oldId: string, newId: string): Layout {
   return withPane(l, from, (p) => ({ tabs: p.tabs.map((t) => (t === oldId ? newId : t)), active: p.active === oldId ? newId : p.active }))
 }
 
-/** Reorder a tab inside its pane (drag over another tab). */
-export function reorderTab(l: Layout, termId: string, beforeId: string): Layout {
+/** Move a tab to slot `index` of a pane (within its own pane or into another), show it and focus that pane. `index` counts the
+ * tabs as currently displayed, so dropping before tab i is `i` and after the last tab is `tabs.length`. */
+export function moveTab(l: Layout, termId: string, paneId: string, index: number): Layout {
   const from = paneOfTerm(l, termId)
-  if (!from || termId === beforeId || paneOfTerm(l, beforeId) !== from) return l
-  return withPane(l, from, (p) => {
+  if (!from || !l.panes[paneId]) return l
+  const shown = l.panes[paneId].tabs
+  let at = Math.max(0, Math.min(index, shown.length))
+  if (from === paneId && shown.indexOf(termId) < at) at--
+  const base = from === paneId ? l : dropTab(l, from, termId)
+  const next = withPane(base, paneId, (p) => {
     const rest = p.tabs.filter((t) => t !== termId)
-    rest.splice(rest.indexOf(beforeId), 0, termId)
-    return { ...p, tabs: rest }
+    rest.splice(at, 0, termId)
+    return { tabs: rest, active: termId }
   })
+  return { ...next, focus: paneId }
 }
 
 function replaceLeaf(n: Node, id: string, f: (leaf: Node) => Node): Node {

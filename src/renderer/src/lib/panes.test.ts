@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_PANES, activateTerm, addTab, closePane, collapseEmpty, computeLayout, equalize, focusedTerm, initialLayout, leaves, paneCount, paneOfTerm, neighborPane, newSwipe, ratioFromPointer, removeTerm, reorderTab, replaceTerm, setRatio, splitPane, stepTab, swipeStep, tileGrid } from './panes'
+import { MAX_PANES, activateTerm, addTab, closePane, collapseEmpty, computeLayout, equalize, focusedTerm, initialLayout, leaves, paneCount, paneOfTerm, neighborPane, newSwipe, ratioFromPointer, moveTab, removeTerm, replaceTerm, setRatio, splitPane, stepTab, swipeStep, tileGrid } from './panes'
 
 const split = (l = initialLayout(), id = 'p1', dir: 'row' | 'col' = 'row') => splitPane(l, id, dir)!.layout
 
@@ -42,9 +42,29 @@ describe('pane tabs', () => {
     const l = replaceTerm(addTab(addTab(initialLayout(), 'a'), 'b'), 'b', 'b2')
     expect(l.panes.p1).toEqual({ tabs: ['a', 'b2'], active: 'b2' })
   })
-  it('reorders tabs within a pane only', () => {
-    const l = reorderTab(addTab(addTab(addTab(initialLayout(), 'a'), 'b'), 'c'), 'c', 'a')
+  it('moves the last tab to the first place', () => {
+    const l = moveTab(addTab(addTab(addTab(initialLayout(), 'a'), 'b'), 'c'), 'c', 'p1', 0)
     expect(l.panes.p1.tabs).toEqual(['c', 'a', 'b'])
+    expect(l.panes.p1.active).toBe('c')
+  })
+  it('moves a tab right within its pane (the slot counts the tab itself)', () => {
+    const l0 = addTab(addTab(addTab(initialLayout(), 'a'), 'b'), 'c')
+    expect(moveTab(l0, 'a', 'p1', 2).panes.p1.tabs).toEqual(['b', 'a', 'c'])
+    expect(moveTab(l0, 'a', 'p1', 3).panes.p1.tabs).toEqual(['b', 'c', 'a'])
+    expect(moveTab(l0, 'b', 'p1', 1).panes.p1.tabs).toEqual(['a', 'b', 'c'])
+  })
+  it('moves a tab to a chosen slot of another pane and focuses it', () => {
+    const s = splitPane(addTab(addTab(addTab(initialLayout(), 'a'), 'b'), 'c'), 'p1', 'row')!
+    const l1 = addTab(s.layout, 'x', s.paneId)
+    const l = moveTab(l1, 'c', s.paneId, 0)
+    expect(l.panes[s.paneId].tabs).toEqual(['c', 'x'])
+    expect(l.panes.p1.tabs).toEqual(['a', 'b'])
+    expect(l.focus).toBe(s.paneId)
+  })
+  it('ignores an unknown tab or pane', () => {
+    const l = addTab(initialLayout(), 'a')
+    expect(moveTab(l, 'zz', 'p1', 0)).toBe(l)
+    expect(moveTab(l, 'a', 'nope', 0)).toBe(l)
   })
 })
 

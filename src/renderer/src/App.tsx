@@ -62,7 +62,7 @@ import { Ico, IconButton, Kbd, PopMenu, StatusMark, menuAt, tintFor, type MenuIt
 import { fuzzyRank } from './lib/fuzzy'
 import { keyToAction } from './lib/shortcuts'
 import { timeAgo } from './lib/time'
-import { MAX_PANES, activateTerm, addTab, closePane, collapseEmpty, computeLayout, equalize, focusPane, focusedTerm, initialLayout, neighborPane, newSwipe, stepTab, swipeStep, paneCount, paneOfTerm, ratioFromPointer, removeTerm, replaceTerm, setRatio, splitPane, tileGrid, leaves, type Dir, type Divider, type Layout, type Rect } from './lib/panes'
+import { MAX_PANES, activateTerm, addTab, closePane, collapseEmpty, computeLayout, equalize, focusPane, focusedTerm, initialLayout, moveTab, neighborPane, newSwipe, stepTab, swipeStep, paneCount, paneOfTerm, ratioFromPointer, removeTerm, replaceTerm, setRatio, splitPane, tileGrid, leaves, type Dir, type Divider, type Layout, type Rect } from './lib/panes'
 import { APP_THEMES, type AppThemeId } from '@shared/appThemes'
 import { TERMINAL_THEMES, type TerminalThemeId } from '@shared/terminalThemes'
 import { applyAppTheme } from './lib/theme'
@@ -150,7 +150,7 @@ function GitBadges({ g }: { g?: WorktreeGitStatus }) {
 }
 
 /** One pane's strip: a horizontally scrollable row of tabs (Claude sessions and shells) plus the pane's own actions. */
-function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, wtLabel, onActivate, onClose, onRename, onNew, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd }: {
+function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, wtLabel, onActivate, onClose, onRename, onNew, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab }: {
   paneId: string
   tabs: Term[]
   activeId: string | undefined
@@ -172,8 +172,23 @@ function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, 
   onFocus: () => void
   onDragTab: (id: string) => void
   onDragEnd: () => void
+  onMoveTab: (termId: string, index: number) => void
 }) {
   const strip = useRef<HTMLDivElement>(null)
+  // Where a dragged tab would land: before/after the tab under the pointer.
+  const [slot, setSlot] = useState<{ index: number; id: string; after: boolean } | null>(null)
+  const dragged = (e: React.DragEvent) => {
+    const id = e.dataTransfer.getData(DRAG_MIME)
+    return id && !id.startsWith('wt:') ? id : null
+  }
+  const dropAt = (e: React.DragEvent, index: number) => {
+    const id = dragged(e)
+    setSlot(null)
+    if (!id) return
+    e.preventDefault()
+    e.stopPropagation()
+    onMoveTab(id, index)
+  }
   useEffect(() => {
     strip.current?.querySelector('.tab.active')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
   }, [activeId, tabs.length])
@@ -182,17 +197,20 @@ function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, 
       <div
         className="tabs"
         ref={strip}
+        onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move' } }}
+        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSlot(null) }}
+        onDrop={(e) => dropAt(e, tabs.length)}
         onWheel={(e) => {
           if (e.deltaX === 0 && strip.current) strip.current.scrollLeft += e.deltaY
         }}
       >
-        {tabs.map((t) => {
+        {tabs.map((t, ti) => {
           const ts = snap.pty[t.id]
           const isActive = t.id === activeId
           return (
             <div
               key={t.id}
-              className={`tab ${t.kind} ${isActive ? 'active' : ''}`}
+              className={`tab ${t.kind} ${isActive ? 'active' : ''} ${slot?.id === t.id ? (slot.after ? 'drop-after' : 'drop-before') : ''}`}
               data-kind={t.kind}
               data-ended={exits[t.id] !== undefined}
               title={`${wtLabel(t)} · ${KIND_LABEL[t.kind]}`}
@@ -202,7 +220,19 @@ function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, 
                 e.dataTransfer.effectAllowed = 'move'
                 onDragTab(t.id)
               }}
-              onDragEnd={onDragEnd}
+              onDragEnd={() => { setSlot(null); onDragEnd() }}
+              onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes(DRAG_MIME)) return
+                e.preventDefault()
+                e.stopPropagation()
+                const r = e.currentTarget.getBoundingClientRect()
+                const after = e.clientX > r.left + r.width / 2
+                setSlot((s) => (s?.id === t.id && s.after === after ? s : { index: after ? ti + 1 : ti, id: t.id, after }))
+              }}
+              onDrop={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                dropAt(e, e.clientX > r.left + r.width / 2 ? ti + 1 : ti)
+              }}
               onMouseDown={(e) => e.button === 1 && e.preventDefault()}
               onAuxClick={(e) => e.button === 1 && onClose(t.id)}
               onClick={() => onActivate(t.id)}
@@ -1472,6 +1502,7 @@ export function App() {
                   onFocus={() => updateLayout((l) => focusPane(l, pid))}
                   onDragTab={(id) => setDrag({ kind: 'term', id })}
                   onDragEnd={endDrag}
+                  onMoveTab={(id, index) => { endDrag(); updateLayout((l) => collapseEmpty(moveTab(l, id, pid, index))) }}
                 />
                 {tabs.length === 0 && (
                   <div className="pane-empty" data-testid="pane-empty">
@@ -1578,7 +1609,7 @@ export function App() {
               <div
                 key={`drop-${pid}`}
                 className="drop-layer"
-                style={frame(rects[pid])}
+                style={body(rects[pid])}
                 onDragOver={(e) => {
                   if (!e.dataTransfer.types.includes(DRAG_MIME)) return
                   e.preventDefault()
