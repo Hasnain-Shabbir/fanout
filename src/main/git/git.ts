@@ -71,6 +71,19 @@ export async function repoToplevel(path: string): Promise<string> {
   return (await git(['rev-parse', '--show-toplevel'], path)).trim()
 }
 
+/**
+ * `git init -b main` plus an empty initial commit (a repository without HEAD cannot create worktrees). Only called for a folder
+ * the main process picked itself and the user confirmed. No files are added; the user's own git identity is used, never invented.
+ */
+export async function initRepoWithCommit(dir: string): Promise<void> {
+  await git(['init', '-b', 'main'], dir)
+  try {
+    await git(['commit', '--allow-empty', '--no-verify', '-m', 'Initial commit'], dir)
+  } catch (e) {
+    throw new Error(`The repository was created, but the initial commit failed: ${e instanceof Error ? e.message : String(e)}\nSet git user.name and user.email, make one commit, then add the folder again.`)
+  }
+}
+
 export async function branchInfo(repoPath: string): Promise<BranchInfo> {
   const refs = await git(['for-each-ref', '--format=%(refname:short)', 'refs/heads'], repoPath)
   const branches = refs.split('\n').filter(Boolean)

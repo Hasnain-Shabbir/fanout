@@ -12,6 +12,7 @@ import {
   parseNumstat,
   parseCopyCandidates,
   addWorktree,
+  initRepoWithCommit,
   isPathIgnored,
   branchInfo,
   listWorktrees,
@@ -321,5 +322,37 @@ describe('diffSummary / fileDiff (real repos)', () => {
     sh(['commit', '-m', 'init'], c)
     expect((await diffSummary(c, c, 'changes')).files).toEqual([])
     expect((await diffSummary(c, c, 'branch')).files).toEqual([]) // on the default branch: nothing since the merge-base
+  })
+})
+
+describe('initRepoWithCommit', () => {
+  const ident = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
+  it('creates a main branch with one empty commit and no files', async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ginit-')))
+    const saved = { ...process.env }
+    Object.assign(process.env, ident)
+    try {
+      writeFileSync(join(dir, 'keep.txt'), 'x')
+      await initRepoWithCommit(dir)
+      expect(execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: dir }).toString().trim()).toBe('main')
+      expect(execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: dir }).toString().trim()).toBe('1')
+      expect(execFileSync('git', ['ls-tree', '-r', 'HEAD'], { cwd: dir }).toString().trim()).toBe('')
+      expect(execFileSync('git', ['status', '--porcelain'], { cwd: dir }).toString()).toContain('?? keep.txt')
+    } finally {
+      process.env = saved
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+  it('explains what to do when the commit cannot be made', async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ginit-')))
+    const saved = { ...process.env }
+    Object.assign(process.env, { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', HOME: dir, EMAIL: '', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.useConfigOnly', GIT_CONFIG_VALUE_0: 'true' })
+    for (const k of Object.keys(ident)) delete process.env[k]
+    try {
+      await expect(initRepoWithCommit(dir)).rejects.toThrow(/initial commit failed[\s\S]*user\.name/)
+    } finally {
+      process.env = saved
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
