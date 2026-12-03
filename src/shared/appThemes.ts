@@ -2,7 +2,7 @@ import { TERMINAL_THEMES, type TerminalTheme } from './terminalThemes'
 
 /**
  * Whole-app colour themes (UI surfaces, code and diff colours, terminal). `vars` are CSS custom properties applied on <html>
- * by the renderer; `midnight` equals the defaults in styles.css. Pure data: no Electron, no DOM.
+ * by the renderer; `midnight` equals the defaults in styles/tokens.css. Pure data: no Electron, no DOM.
  */
 export interface AppTheme {
   label: string

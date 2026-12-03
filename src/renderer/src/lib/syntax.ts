@@ -46,7 +46,7 @@ export function languageFor(path: string): string | null {
 
 export interface Seg {
   text: string
-  /** Token colour class (VS Code Dark+ names, see `.tk-*` in styles.css). */
+  /** Token colour class (VS Code Dark+ names, see `.tk-*` in styles/diff.css). */
   cls?: string
   /** Inside a word-diff range: drawn with the darker changed-text background. */
   changed?: boolean

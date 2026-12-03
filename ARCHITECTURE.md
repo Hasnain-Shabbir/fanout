@@ -29,9 +29,9 @@ renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> ma
 | `src/main/workspace/workspace.ts` | `.code-workspace` target checks and the no-clobber atomic write |
 | `src/shared/hooksConfig.ts` | Pure: plan install/remove of our hook entries in `settings.local.json` (merge, diff, digest) |
 | `src/shared/workspace.ts` | Pure: workspace name validation and file content |
-| `src/renderer/src/ChangesView.tsx` + `lib/diff.ts` | The read-only diff tab (file list + unified/split patch); `lib/diff.ts` is the pure unified-diff parser / side-by-side pairing (tests alongside) |
+| `src/renderer/src/features/diff/ChangesView.tsx` + `lib/diff.ts` | The read-only diff tab (file list + unified/split patch); `lib/diff.ts` is the pure unified-diff parser / side-by-side pairing (tests alongside) |
 | `src/renderer/src/lib/panes.ts` | Pure tiled layout: binary split tree, per-pane tab lists, rects/dividers, grid tiling, resize (tests in `panes.test.ts`) |
-| `src/renderer/src/components.tsx` | UI kit: lucide `Ico` (outline/filled), `IconButton`, `StatusMark`, `PopMenu`, per-project tint |
+| `src/renderer/src/components/ui/primitives.tsx` | UI kit: lucide `Ico` (outline/filled), `IconButton`, `StatusMark`, `PopMenu`, per-project tint |
 | `src/main/worktree/envCopy.ts` | Plain-fs copy of `.env*` files from the main checkout into a new worktree (`COPYFILE_EXCL`, no symlinks) |
 | `src/shared/types.ts` | Types shared by main/preload/renderer, `DEFAULT_SETTINGS` |
 | `src/shared/settingsValidation.ts` | Pure validation/clamping of settings and the per-project post-create command (used by renderer for inline errors and by main as the authority) |
@@ -46,12 +46,13 @@ renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> ma
 | `src/shared/scopeImport.ts` | Pure: follow pointers (markdown links with `#anchor`, `path.md › Heading` citations), cut sections verbatim, provenance header, `SCOPE-INDEX.md`; tests alongside |
 | `src/shared/groupTemplates.ts` | Pure: group slug rules and the starter files (`GROUP.md`, brief, implemented design, contract, log, ADR readme) |
 | `src/main/groups/scope.ts`, `folder.ts` | fs side of the scope import (read-only on the reference) and of the group folder |
-| `src/renderer/src/GroupsDialog.tsx` | Create/manage groups, choose the scope folder, add files, import, "changed since copied" |
+| `src/renderer/src/features/groups/GroupsDialog.tsx` | Create/manage groups, choose the scope folder, add files, import, "changed since copied" |
 | `src/shared/links.ts` | Pure parser for `path`, `path:line`, `path:line:col` in a terminal line; `gotoArg` for `code -g` |
 | `src/shared/tools.ts` | `ToolStatus`, per-tool install advice, `parseCommandV` |
 | `src/preload/index.ts` | The only bridge: `window.api`, one explicit function per channel |
-| `src/renderer/src/App.tsx` | Sidebar tree, panes with tab strips, dialogs (create/remove/group/project setup/settings/switcher), banners, shortcut handling |
-| `src/renderer/src/TerminalView.tsx` | One xterm.js per pty, kept mounted (hidden) while another worktree is shown; file-link provider; live font/scrollback/blink |
+| `src/renderer/src/app/` | `App.tsx` (composition root), `hooks/` (state, data polling, terminals, project actions, panes/groups, shortcuts: each receives the model built so far), `model.ts` (`buildModel`, `AppModel`), `Dialogs.tsx`, shared `types.ts` / `helpers.ts` |
+| `src/renderer/src/features/` | One folder per feature: `sidebar`, `panes` (`MainArea`, `PaneHead`), `terminal`, `files`, `diff`, `reply`, `groups`, `servers`, `workspaces`, `worktrees`, `projects`, `settings`, `hooks`, `quickswitch` |
+| `src/renderer/src/features/terminal/TerminalView.tsx` | One xterm.js per pty, kept mounted (hidden) while another worktree is shown; file-link provider; live font/scrollback/blink |
 | `src/renderer/src/lib/` | Pure helpers with tests: fuzzy ranking, shortcut mapping, sidebar tree |
 | `e2e/` | Playwright-for-Electron flows (see README), run against throwaway repos and dirs |
 

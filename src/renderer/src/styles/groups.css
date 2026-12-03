@@ -1,0 +1,53 @@
+/* ---- groups dialog (see GroupsDialog.tsx) ---- */
+.modal.groups { width: 880px; max-width: 94vw; height: 620px; max-height: 90vh; padding: 0; gap: 0; }
+.groups-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.groups-head h3 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.groups-body { flex: 1; min-height: 0; display: flex; }
+.groups-list { width: 220px; flex: none; overflow: auto; border-right: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.grp-item { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.grp-item:hover { background: var(--hover); }
+.grp-item.sel { background: var(--active); box-shadow: inset 0 0 0 1px rgba(139, 147, 255, 0.28); }
+.gname { font-weight: 600; color: var(--text); }
+.gmeta { font-size: 11px; color: var(--faint); }
+button.group-add { display: inline-flex; align-items: center; gap: 6px; justify-content: center; margin-top: 6px; }
+.groups-main { flex: 1; min-width: 0; overflow: auto; padding: 16px 20px; }
+.group-form, .group-detail { display: flex; flex-direction: column; gap: 12px; }
+.group-form h4, .group-detail h4 { margin: 0; font-size: 15px; }
+.group-detail h5 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); }
+.group-detail section { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.gd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gd-actions { display: flex; align-items: center; gap: 4px; }
+.member-rows { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.member-row { display: grid; grid-template-columns: 130px 1fr auto; gap: 8px; width: 100%; align-items: center; }
+.gd-member { display: flex; gap: 10px; align-items: baseline; }
+.gd-member b { min-width: 80px; color: var(--text); }
+.gd-ref { display: flex; align-items: center; gap: 10px; }
+.gd-ref .path { flex: 1; min-width: 0; direction: ltr; font-family: var(--mono); font-size: 11px; }
+.gd-entries { display: flex; flex-direction: column; gap: 3px; }
+.gd-entry { display: flex; align-items: center; gap: 8px; font: 11.5px var(--mono); color: var(--text-2); }
+.gd-entry span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.left { justify-content: flex-start; }
+.gd-status { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 9px; background: var(--raised); border: 1px solid var(--line-2); }
+.gd-warn { color: var(--amber); font-size: 12px; }
+.gd-warn ul { margin: 6px 0 0; padding-left: 18px; color: var(--dim); }
+.gd-ok { color: var(--green); font-size: 12px; }
+button.linkish { background: none; border: 0; padding: 0; height: auto; color: inherit; text-decoration: underline; cursor: pointer; font-size: inherit; }
+.group-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 9px; background: rgba(255, 123, 123, 0.08); border: 1px solid rgba(255, 123, 123, 0.3); }
+.group-confirm span { flex: 1 1 100%; }
+button.danger { color: var(--red); }
+
+button.group-btn { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- sidebar: feature groups with combined status (fixed row height: hover actions overlay the row) ---- */
+.grp-section { margin-bottom: 4px; }
+.grp-head { margin-top: 4px; }
+.grp-card { --rowbg: transparent; position: relative; height: 42px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 8px 0 8px; border-radius: 6px; cursor: pointer; user-select: none; background: var(--rowbg); }
+.grp-card:hover { --rowbg: var(--hover); }
+.grp-card.active { --rowbg: rgba(139, 147, 255, 0.12); }
+.grp-line1 { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+.grp-ico { color: var(--accent); flex: none; }
+.grp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp-line2 { padding-left: 20px; font-size: 11px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp-card[data-status='needs-input'] .grp-line2 { color: var(--amber); }
+.grp-card .row-actions { right: 4px; }
+.group-detail code, .group-prompt code, .gd-status code { display: inline; padding: 1px 5px; border-radius: 4px; background: var(--raised); font: 11.5px var(--mono); white-space: normal; }

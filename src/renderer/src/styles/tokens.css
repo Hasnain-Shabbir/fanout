@@ -1,0 +1,42 @@
+/* Fanout UI. Palette and rhythm: deep blue-black surfaces, indigo accent,
+   Inter for UI, JetBrains Mono for numbers/shortcuts. Rows have FIXED heights: hover never changes a row's size
+   (actions fade in over the row instead of taking space). */
+:root {
+  color-scheme: dark;
+  --text-hi: #ffffff;
+  --bg: #0b0e14;
+  --panel: #0f1218;
+  --raised: #151a24;
+  --hover: #171c27;
+  --active: #1c2233;
+  --line: #1e2430;
+  --line-2: #262d3b;
+  --text: #e6e9f0;
+  --text-2: #c9cfdb;
+  --dim: #8a93a6;
+  --faint: #6f788c;
+  --accent: #8b93ff;
+  --accent-bg: rgba(139, 147, 255, 0.16);
+  --amber: #f5b544;
+  --blue: #4fb3ff;
+  --green: #3dd68c;
+  --red: #ff7b7b;
+  --danger: #e5484d;
+  --field: #0a0d12;
+  --surface: #121722;
+  --btn-hover: #1d2331;
+  --btn-active: #232a3b;
+  --btn-border-hover: #313a4d;
+  --accent-strong: #5a62e0;
+  --accent-strong-border: #6e76f2;
+  --accent-strong-hover: #6970ec;
+  --accent-strong-hover-border: #8088ff;
+  --row-active: #1e2538;
+  --tk-kw: #569cd6; --tk-type: #4ec9b0; --tk-fn: #dcdcaa; --tk-str: #ce9178; --tk-num: #b5cea8; --tk-cm: #6a9955; --tk-var: #9cdcfe; --tk-re: #d16969; --tk-meta: #c586c0;
+  --diff-add: rgba(155, 185, 85, 0.14); --diff-add-gutter: rgba(155, 185, 85, 0.22); --diff-add-word: rgba(156, 204, 44, 0.33); --diff-add-sign: #9ccc2c; --diff-add-no: #a8c765;
+  --diff-del: rgba(255, 0, 0, 0.13); --diff-del-gutter: rgba(255, 60, 60, 0.2); --diff-del-word: rgba(255, 0, 0, 0.36); --diff-del-sign: #f48771; --diff-del-no: #e07272;
+  --diff-hunk-bg: rgba(38, 79, 120, 0.4); --diff-hunk-fg: #75beff;
+  --tree-mod: #e2c08d; --tree-add: #73c991; --tree-del: #c74e39;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --sans: Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+}

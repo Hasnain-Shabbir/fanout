@@ -1,0 +1,52 @@
+/* ---- diff pane (see ChangesView.tsx) ---- */
+.diffview { position: absolute; flex-direction: column; background: var(--bg); color: var(--text-2); overflow: hidden; }
+.diff-bar { flex: none; height: 38px; display: flex; align-items: center; gap: 12px; padding: 0 10px; border-bottom: 1px solid var(--line); background: var(--panel); font-family: var(--sans); font-size: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+.seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--dim); font-size: 12px; }
+.seg button.on { background: var(--active); color: var(--text-hi); }
+.seg button:hover:not(.on) { background: var(--hover); color: var(--text-2); }
+.diff-sum { flex: 1; min-width: 0; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.diff-sum code { font-family: var(--mono); color: var(--text-2); }
+.diff-bar-actions { display: flex; gap: 2px; }
+.add { color: var(--green); font-weight: 600; }
+.del { color: var(--red); font-weight: 600; }
+.diff-body { flex: 1; min-height: 0; display: flex; }
+.diff-files { width: 290px; flex: none; overflow: auto; border-right: 1px solid var(--line); background: var(--panel); outline: none; font-family: var(--sans); font-size: 12px; }
+.diff-filter { position: sticky; top: 0; z-index: 1; width: calc(100% - 16px); margin: 8px; height: 26px; font-size: 12px; }
+.diff-file { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; cursor: pointer; border-left: 2px solid transparent; }
+.diff-file:hover { background: var(--hover); }
+.diff-file.sel { background: var(--active); border-left-color: var(--accent); color: var(--text-hi); }
+.dname { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; }
+.dbase { white-space: nowrap; }
+.ddir { color: var(--faint); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.dcount { flex: none; font: 11px var(--mono); color: var(--faint); }
+.diff-content { flex: 1; min-width: 0; overflow: auto; }
+.diff-title { position: sticky; top: 0; z-index: 1; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--text); display: flex; gap: 8px; align-items: center; }
+.dl-table, .ds-table { min-width: max-content; padding-bottom: 24px; }
+.dl { display: flex; white-space: pre; line-height: 1.5; }
+.dno { flex: none; width: 46px; padding: 0 8px; text-align: right; color: var(--faint); user-select: none; background: rgba(255, 255, 255, 0.02); }
+.dsign { flex: none; width: 16px; text-align: center; user-select: none; color: var(--faint); }
+.dtext { flex: 1; padding-right: 12px; }
+.dl.add { background: var(--diff-add); }
+.dl.add .dno { background: var(--diff-add-gutter); color: var(--diff-add-no); }
+.dl.add .dsign { color: var(--diff-add-sign); }
+.dl.del { background: var(--diff-del); }
+.dl.del .dno { background: var(--diff-del-gutter); color: var(--diff-del-no); }
+.dl.del .dsign { color: var(--diff-del-sign); }
+.dl.hunk { background: var(--diff-hunk-bg); color: var(--diff-hunk-fg); }
+/* Word-level highlight inside a modified line (VS Code: diffEditor.insertedTextBackground / removedTextBackground). */
+.dl.add .wd { background: var(--diff-add-word); border-radius: 2px; }
+.dl.del .wd { background: var(--diff-del-word); border-radius: 2px; }
+/* Syntax colours: VS Code Dark+ token palette. */
+.tk-kw { color: var(--tk-kw); } .tk-type { color: var(--tk-type); } .tk-fn { color: var(--tk-fn); } .tk-str { color: var(--tk-str); }
+.tk-num { color: var(--tk-num); } .tk-cm { color: var(--tk-cm); font-style: italic; } .tk-var { color: var(--tk-var); } .tk-re { color: var(--tk-re); } .tk-meta { color: var(--tk-meta); }
+.dl.hunk .dtext { padding-left: 8px; }
+.dl.meta, .dl.note { color: var(--dim); font-style: italic; }
+.dl.meta .dtext, .dl.note .dtext { padding-left: 8px; }
+.dl.empty { background: rgba(255, 255, 255, 0.025); }
+.ds-row { display: grid; grid-template-columns: 1fr 1fr; min-width: max-content; }
+.ds-row .dl { min-width: 0; border-left: 1px solid var(--line); }
+.ds-row .dl:first-child { border-left: 0; }
+.ds-table .dl.hunk, .ds-table .dl.meta, .ds-table .dl.note { min-width: 100%; }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

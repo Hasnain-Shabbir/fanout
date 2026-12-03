@@ -1,0 +1,50 @@
+/* Sidebar readability: clearer hierarchy, quieter secondary rows, one highlight per selection. */
+.wt-block { margin-top: 5px; }
+.wt-row { font-weight: 600; letter-spacing: -0.005em; }
+.live-row { color: var(--dim); }
+.live-row.hist { height: 24px; font-size: 11.5px; }
+.live-row.hist.zero:not(.open) { opacity: 0.55; }
+.live-row.hist.zero:not(.open):hover { opacity: 1; }
+.hist-n { margin-left: 6px; font-size: 10px; font-weight: 600; color: var(--faint); background: rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 0 6px; }
+/* The selected session carries the highlight; its worktree row only keeps an accent instead of a second filled bar. */
+.wt-block:has(.live-row.active) > .wt-row.active { --rowbg: transparent; }
+.wt-block:has(.live-row.active) > .wt-row.active:hover { --rowbg: var(--hover); }
+.dot.idle { opacity: 0.55; }
+
+.reveal-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+
+.member-block { display: flex; flex-direction: column; gap: 6px; }
+.fresh-box { margin: 0 0 4px 138px; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 9px; display: flex; flex-direction: column; gap: 8px; background: rgba(139, 147, 255, 0.04); }
+.fresh-box label, .fresh-box .field { display: flex; flex-direction: column; gap: 4px; color: var(--dim); }
+
+/* Material Icon Theme (file and folder icons). */
+.mi { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+.mi img { display: block; }
+
+.ws-modal { width: min(560px, 92vw); }
+.ws-save { display: flex; gap: 8px; }
+.ws-list { display: flex; flex-direction: column; gap: 6px; max-height: 44vh; overflow: auto; }
+.ws-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.ws-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ws-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ws-meta { color: var(--dim); font-size: 11px; }
+.ws-save button { white-space: nowrap; flex: none; }
+.sidebar-foot .foot-btn { white-space: nowrap; flex: none; }
+.sidebar-foot button.ibtn { width: 24px; }
+
+button.ctx { background: transparent; border: 0; padding: 0 4px; height: auto; font: inherit; cursor: pointer; border-radius: 4px; }
+button.ctx:hover:not(:disabled) { background: var(--hover); border: 0; }
+.ctx-modal { width: min(820px, 94vw); max-height: 88vh; overflow: auto; }
+.ctx-head { display: flex; align-items: center; gap: 8px; }
+.ctx-head h3 { margin: 0; }
+.ctx-age { font-size: 11px; }
+.ctx-total { font-size: 13px; }
+.ctx-defer-title { font-size: 11px; margin-top: 8px; }
+.ctx-tok, .ctx-pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.ctx-sec { border-top: 1px solid var(--line); padding-top: 6px; }
+.ctx-sec summary { cursor: pointer; color: var(--text-2); }
+.ctx-rows { max-height: 220px; overflow: auto; margin-top: 4px; }
+.ctx-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 56px; gap: 8px; height: 22px; align-items: center; font-size: 12px; }
+.ctx-rname, .ctx-rdetail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-rdetail { color: var(--faint); }
+.ctx-modal code { display: inline; background: transparent; border: 0; padding: 0; }

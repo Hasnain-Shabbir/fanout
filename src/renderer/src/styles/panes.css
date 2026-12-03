@@ -1,0 +1,72 @@
+/* ---- main column ---- */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.topbar { height: 44px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; }
+.app.no-sidebar .topbar { padding-left: 84px; }
+.drag-fill { position: absolute; inset: 0; -webkit-app-region: drag; z-index: 0; }
+.topbar > * { position: relative; z-index: 1; }
+.topbar > .drag-fill { position: absolute; z-index: 0; }
+.crumb { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--text-2); font-size: 13px; -webkit-app-region: no-drag; }
+.crumb b { font-weight: 700; color: var(--text); white-space: nowrap; }
+.crumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumb svg { flex: none; color: var(--faint); }
+.crumb.dim { color: var(--faint); }
+.sep { width: 1px; height: 16px; background: var(--line-2); margin: 0 4px; flex: none; }
+button.code-btn { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px 0 10px; background: var(--raised); border: 1px solid var(--line-2); color: var(--text-2); font-size: 12px; font-weight: 500; border-radius: 8px; -webkit-app-region: no-drag; }
+button.code-btn:hover:not(:disabled) { background: var(--btn-hover); color: var(--text-hi); }
+
+.termarea { flex: 1; position: relative; min-height: 0; background: var(--bg); overflow: hidden; }
+.pane { position: absolute; pointer-events: none; }
+.pane-head { position: relative; height: 36px; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 6px; background: var(--panel); border-bottom: 1px solid var(--line); pointer-events: auto; }
+.pane-head.cur { box-shadow: inset 0 -2px 0 var(--accent); }
+.tabs { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 3px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.tabs::-webkit-scrollbar { height: 5px; }
+.tabs::-webkit-scrollbar-thumb { border: 0; background: var(--line-2); border-radius: 4px; background-clip: border-box; }
+.tab { flex: none; max-width: 240px; height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 4px 0 9px; border-radius: 8px; color: var(--dim); font-size: 12.5px; font-weight: 500; cursor: pointer; user-select: none; transition: background 0.12s, color 0.12s; }
+.tab.drop-before { box-shadow: -2px 0 0 var(--accent); }
+.tab.drop-after { box-shadow: 2px 0 0 var(--accent); }
+.tab:hover { background: var(--hover); color: var(--text-2); }
+.tab.active { background: var(--active); color: var(--text-hi); box-shadow: inset 0 0 0 1px var(--accent-bg); }
+.tab.active .tab-ico { color: var(--accent); }
+.tab-ico { color: var(--faint); flex: none; }
+.tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-wt { font: 400 11px var(--mono); color: var(--faint); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-wt::after { content: ' ·'; }
+.tab[data-ended='true'] { opacity: 0.65; }
+.tab .hk { color: #7ee787; font-size: 8px; }
+button.tab-x { all: unset; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; color: var(--faint); opacity: 0; cursor: pointer; flex: none; }
+.tab:hover .tab-x, .tab.active .tab-x { opacity: 1; }
+button.tab-x:hover { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+.pane-actions { flex: none; display: flex; align-items: center; gap: 1px; padding-left: 6px; border-left: 1px solid var(--line); }
+.pane-actions .sep { margin: 0 3px; }
+.pane-empty { position: absolute; left: 0; right: 0; top: 36px; bottom: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; color: var(--faint); background: var(--bg); pointer-events: auto; text-align: center; padding: 20px; }
+.pane-empty .row { display: flex; gap: 8px; justify-content: center; }
+.pane-empty button { display: inline-flex; align-items: center; gap: 6px; }
+.term { position: absolute; background: var(--bg); overflow: hidden; }
+/* Padding must be on xterm's own element: FitAddon subtracts that padding (not the wrapper's) when counting rows. */
+.term .xterm { padding: 8px 0 4px 12px; height: 100%; }
+/* xterm's scroll area covers the padding box and defaults to black: that was a black frame around the terminal. */
+.term .xterm, .term .xterm-viewport { background-color: var(--term-bg) !important; }
+/* Reading width: when the cap is narrower than the tile the text block is centred (no effect at full width). */
+.term .xterm-screen { margin: 0 auto; }
+.term[data-focused='true'] { }
+.termarea.split .term[data-focused='true'] { box-shadow: inset 0 0 0 1px rgba(139, 147, 255, 0.35); }
+.empty { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--dim); }
+.divider { position: absolute; z-index: 7; }
+.divider.row { width: 9px; margin-left: -4px; cursor: col-resize; }
+.divider.col { height: 9px; margin-top: -4px; cursor: row-resize; }
+.divider::after { content: ''; position: absolute; background: var(--line-2); transition: background 0.12s; }
+.divider.row::after { left: 4px; top: 0; bottom: 0; width: 1px; }
+.divider.col::after { top: 4px; left: 0; right: 0; height: 1px; }
+.divider:hover::after, .termarea.resizing .divider::after { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.drag-shield { position: absolute; inset: 0; z-index: 8; }
+.drop-layer { position: absolute; z-index: 9; }
+.drop-hint { position: absolute; border: 2px solid var(--accent); background: rgba(139, 147, 255, 0.16); border-radius: 8px; pointer-events: none; inset: 6px; }
+.drop-hint.left { right: 50%; } .drop-hint.right { left: 50%; } .drop-hint.top { bottom: 50%; } .drop-hint.bottom { top: 50%; }
+.pane-overlay { position: absolute; z-index: 5; pointer-events: none; }
+.ended { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #151a24f2; border: 1px solid var(--line-2); box-shadow: 0 6px 24px #000a; pointer-events: auto; }
+.ended span { flex: 1; color: var(--text); }
+.statusbar { height: 28px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 12px; border-top: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 12px; }
+.statusbar > * { white-space: nowrap; flex: none; }
+.statusbar { overflow: hidden; }
+.statusbar .path { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.path { color: var(--dim); font-size: 12px; word-break: break-all; }
