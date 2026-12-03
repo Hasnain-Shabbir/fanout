@@ -715,7 +715,7 @@ export function App() {
 
   const dirtyGfiles = useRef(new Set<string>())
   const closeTerm = (id: string) => {
-    if (dirtyGfiles.current.has(id) && !window.confirm('This group file tab has unsaved edits. Close it and lose them?')) return
+    if (dirtyGfiles.current.has(id) && !window.confirm('This tab has unsaved edits. Close it and lose them?')) return
     dirtyGfiles.current.delete(id)
     const k = termsRef.current.find((t) => t.id === id)?.kind
     if (k !== 'diff' && k !== 'reply' && k !== 'files' && k !== 'gfiles') window.api.pty.kill(id)
@@ -1649,7 +1649,7 @@ export function App() {
             if (t.kind === 'gfiles' && t.groupId)
               return <GroupFilesView key={t.id} groupId={t.groupId} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'files')
-              return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} />
+              return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'reply')
               return (
                 <ReplyView

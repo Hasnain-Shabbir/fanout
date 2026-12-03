@@ -1,4 +1,4 @@
-// Files tab: the worktree's tracked + untracked (not ignored) files as a folder tree with git badges; filter; click opens the editor; closing kills nothing.
+// Files tab: the worktree's tracked + untracked (not ignored) files as a folder tree with git badges; filter; click opens the in-app editor (edit + save); closing kills nothing.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -43,9 +43,21 @@ try {
   check('the filter narrows to matching files', (await page.getAttribute('[data-testid="fv-file"]', 'data-path')) === 'deep/er/leaf.ts')
 
   await page.click('[data-testid="fv-file"]')
+  await page.waitForSelector('[data-testid="fv-tab"][data-path="deep/er/leaf.ts"] >> visible=true')
+  check('clicking a file opens it in the in-app editor', (await page.textContent('[data-testid="code-editor"] .cm-content')).includes('export {}'))
+  await page.click('[data-testid="code-editor"] .cm-content')
+  await page.keyboard.press('Meta+ArrowDown')
+  await page.keyboard.type('// edited')
+  await page.waitForSelector('[data-testid="fv-tab-dirty"]')
+  check('typing marks the tab unsaved', true)
+  await page.keyboard.press('Meta+s')
+  await page.waitForSelector('[data-testid="fv-tab-dirty"]', { state: 'detached' })
+  check('Cmd+S saves the file on disk', readFileSync(join(wt, 'deep/er/leaf.ts'), 'utf8').includes('// edited'))
+  writeFileSync(join(wt, 'deep/er/leaf.ts'), 'export {}\n') // back to committed, so the changed-only checks below are unaffected
+  await page.click('[data-testid="fv-open-vscode"]')
   await sleep(800)
   const log = readFileSync(join(sb.root, 'code-args.log'), 'utf8')
-  check('clicking a file opens it in the editor', log.includes('deep/er/leaf.ts'), log)
+  check('the external-editor button still opens VS Code', log.includes('deep/er/leaf.ts'), log)
 
   // Changed folders open by themselves; the changed-only view lists just the changed and new files in their folders.
   await page.fill('[data-testid="fv-filter"]', '')

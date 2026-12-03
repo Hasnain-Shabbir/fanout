@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
-import { ChevronDown, ChevronRight, Folder, FolderOpen, GitCompare, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronRight, ExternalLink, Folder, FolderOpen, GitCompare, RefreshCw, Save, X } from 'lucide-react'
 import type { DiffStatus, FileList } from '@shared/types'
 import { Ico, StatusBadge } from './components'
+import { CodeEditor } from './CodeEditor'
 import { fuzzyScore } from './lib/fuzzy'
 import { FileTypeIcon, FolderTypeIcon } from './MaterialIcon'
 import { ancestorsOf, buildTree, changedFolders, visibleRows, type TreeNode } from './lib/fileTree'
@@ -15,6 +16,15 @@ interface Props {
   onError: (e: unknown) => void
   /** Ask to show this file in place (expand its folders, scroll to it, highlight it). A new object = a new request. */
   reveal?: { path: string; n: number } | null
+  /** True while any open file has unsaved edits (closing the tab asks first). */
+  onDirtyChange: (dirty: boolean) => void
+}
+
+const CHANGED = 'CHANGED_ON_DISK'
+/** One open file: what was on disk when read (and its mtime, which a save is checked against). */
+interface Doc {
+  disk: string
+  mtimeMs: number
 }
 
 const ROW_H = 24
@@ -25,11 +35,26 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const NAME_CLASS: Record<DiffStatus, string> = { A: 'fs-a', M: 'fs-m', D: 'fs-d', R: 'fs-m', T: 'fs-m', U: 'fs-a' }
 
 /**
- * Read-only file tree of one worktree: tracked + untracked-not-ignored files (git ls-files), git status badges, folders
- * collapsed by default. Clicking a file opens it in the editor through `link:open` (checked inside the worktree in main).
- * Re-reads when shown or on the button, no timers. Only the visible rows are rendered (fixed row height).
+ * Explorer + editor for one worktree, like VS Code's side bar and editor. Left: the file tree (git ls-files, status badges,
+ * folders collapsed by default, only visible rows rendered). Right: open files as tabs in a CodeMirror editor. Only existing
+ * text files can be edited and saved (`files:read|write`, checked inside the worktree in main; a save is refused if the file
+ * changed on disk meanwhile). "Open in editor" still hands the file to VS Code through `link:open`.
+ * Re-reads when shown, on focus, on the button and on save: no timers.
  */
-export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, reveal }: Props) {
+export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, reveal, onDirtyChange }: Props) {
+  const [docs, setDocs] = useState<Record<string, Doc>>({})
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [tabs, setTabs] = useState<string[]>([])
+  const [active, setActive] = useState<string | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const docsRef = useRef(docs)
+  docsRef.current = docs
+  const draftsRef = useRef(drafts)
+  draftsRef.current = drafts
+  const activeRef = useRef(active)
+  activeRef.current = active
+
   const [data, setData] = useState<FileList | null>(null)
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState<Set<string>>(new Set())
@@ -139,13 +164,105 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
       else n.add(path)
       return n
     })
-  const openFile = (path: string) => void window.api.openLink(projectId, worktreePath, { path }).catch(onError)
+  const openInVsCode = (path: string) => void window.api.openLink(projectId, worktreePath, { path }).catch(onError)
+
+  const anyDirty = Object.keys(drafts).length > 0
+  useEffect(() => onDirtyChange(anyDirty), [anyDirty, onDirtyChange])
+  const dropDraft = (path: string) => setDrafts(({ [path]: _d, ...rest }) => rest)
+
+  const openFile = async (path: string) => {
+    setConflict(false)
+    if (docsRef.current[path]) {
+      setActive(path)
+      return
+    }
+    try {
+      const r = await window.api.readFile(projectId, worktreePath, path)
+      setDocs((d) => ({ ...d, [path]: { disk: r.content, mtimeMs: r.mtimeMs } }))
+      setTabs((t) => (t.includes(path) ? t : [...t, path]))
+      setActive(path)
+    } catch (e) {
+      onError(e) // binary, too large or outside the worktree: "Open in editor" is still available from the row menu of VS Code
+    }
+  }
+
+  const closeTab = (path: string) => {
+    if (path in draftsRef.current && !window.confirm(`${path} has unsaved edits. Close it and lose them?`)) return
+    dropDraft(path)
+    setDocs(({ [path]: _d, ...rest }) => rest)
+    setTabs((t) => {
+      const i = t.indexOf(path)
+      const next = t.filter((x) => x !== path)
+      if (activeRef.current === path) setActive(next[Math.min(i, next.length - 1)] ?? null)
+      return next
+    })
+    setConflict(false)
+  }
+
+  const doc = active ? docs[active] : undefined
+  const text = active && doc ? (drafts[active] ?? doc.disk) : ''
+  const unsaved = !!active && !!doc && active in drafts
+
+  const save = async (force = false) => {
+    const path = activeRef.current
+    const d = path ? docsRef.current[path] : undefined
+    if (!path || !d || !(path in draftsRef.current)) return
+    const content = draftsRef.current[path]
+    setBusy(true)
+    try {
+      const mtimeMs = await window.api.writeFile(projectId, worktreePath, path, content, d.mtimeMs, force)
+      setDocs((all) => ({ ...all, [path]: { disk: content, mtimeMs } }))
+      dropDraft(path)
+      setConflict(false)
+      void load() // a saved file can change its git status
+    } catch (e) {
+      if (errMsg(e).includes(CHANGED)) setConflict(true)
+      else onError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const reloadActive = async () => {
+    const path = activeRef.current
+    if (!path) return
+    try {
+      const r = await window.api.readFile(projectId, worktreePath, path)
+      setDocs((all) => ({ ...all, [path]: { disk: r.content, mtimeMs: r.mtimeMs } }))
+      dropDraft(path)
+      setConflict(false)
+    } catch (e) {
+      onError(e)
+    }
+  }
+
+  // A session may have written the open file: pick that up when the tab is shown or the window regains focus. Unsaved edits are never replaced silently.
+  const syncActive = useCallback(async () => {
+    const path = activeRef.current
+    const d = path ? docsRef.current[path] : undefined
+    if (!path || !d) return
+    try {
+      const r = await window.api.readFile(projectId, worktreePath, path)
+      if (r.mtimeMs === d.mtimeMs) return
+      if (path in draftsRef.current) setConflict(true)
+      else setDocs((all) => ({ ...all, [path]: { disk: r.content, mtimeMs: r.mtimeMs } }))
+    } catch {
+      /* deleted or unreadable: leave the open copy, a save will report it */
+    }
+  }, [projectId, worktreePath])
+
+  useEffect(() => {
+    if (!visible) return
+    void syncActive()
+    window.addEventListener('focus', syncActive)
+    return () => window.removeEventListener('focus', syncActive)
+  }, [visible, syncActive])
   const expandAll = () => setOpen(ancestorsOf(data?.paths ?? []))
 
   const fileRow = (name: string, path: string, depth: number, dirPart?: string) => {
     const st = status[path]
     return (
-      <div key={path} className={`fv-row ${st ? `fv-changed ${NAME_CLASS[st]}` : ''} ${selected === path ? 'fv-sel' : ''}`} style={{ paddingLeft: 8 + depth * 14 + 16 }} data-testid="fv-file" data-path={path} data-selected={selected === path} title={path} onClick={() => { setSelected(path); openFile(path) }}>
+      <div key={path} className={`fv-row ${st ? `fv-changed ${NAME_CLASS[st]}` : ''} ${selected === path ? 'fv-sel' : ''}`} style={{ paddingLeft: 8 + depth * 14 + 16 }} data-testid="fv-file" data-path={path} data-selected={selected === path} title={path} onClick={() => { setSelected(path); void openFile(path) }}>
         <FileTypeIcon name={name} size={16} />
         <span className={`fv-name ${st === 'D' ? 'fv-del' : ''}`}>{name}</span>
         {dirPart && <span className="fv-dir">{dirPart}</span>}
@@ -185,22 +302,67 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   }
 
   return (
-    <div className="filesview" data-testid="files-view" data-visible={visible} style={style} onMouseDown={onFocusPane}>
-      <div className="diff-bar">
-        <input className="fv-filter" placeholder="Filter files…" value={filter} data-testid="fv-filter" onChange={(e) => { setFilter(e.target.value); setScrollTop(0); if (box.current) box.current.scrollTop = 0 }} />
-        <span className="diff-sum" data-testid="fv-summary">
+    <div className="filesview fv-split" data-testid="files-view" data-visible={visible} style={style} onMouseDown={onFocusPane}>
+      <div className="fv-explorer" data-testid="fv-explorer">
+        <div className="diff-bar">
+          <input className="fv-filter" placeholder="Filter files…" value={filter} data-testid="fv-filter" onChange={(e) => { setFilter(e.target.value); setScrollTop(0); if (box.current) box.current.scrollTop = 0 }} />
+          <span className="diff-bar-actions">
+            <button type="button" className={`ibtn ${changedOnly ? 'on' : ''}`} title={changedOnly ? 'Showing changed and new files only: click for the full tree' : 'Show only changed and new files, in their folders'} data-testid="fv-changed-only" aria-pressed={changedOnly} disabled={!data || Object.keys(status).length === 0} onClick={() => setChangedOnly((v) => !v)}><Ico as={GitCompare} size={14} filled={changedOnly} /></button>
+            <button type="button" className="ibtn" title="Expand all folders" onClick={expandAll} disabled={!data}><Ico as={FolderOpen} size={14} /></button>
+            <button type="button" className="ibtn" title="Collapse all folders" onClick={() => setOpen(new Set())} disabled={!data}><Ico as={Folder} size={14} /></button>
+            <button type="button" className="ibtn" title="Refresh" data-testid="fv-refresh" onClick={() => void load()}><Ico as={RefreshCw} size={14} className={loading ? 'spin' : ''} /></button>
+          </span>
+        </div>
+        <div className="fv-sum" data-testid="fv-summary">
           {data ? (matches ? `${matches.total} match${matches.total === 1 ? '' : 'es'}${matches.total > MAX_MATCHES ? ` (showing ${MAX_MATCHES})` : ''}` : `${data.paths.length} files${data.truncated ? ' (list capped)' : ''}${Object.keys(status).length ? ` · ${Object.keys(status).length} changed` : ''}`) : loading ? 'Loading…' : ''}
-        </span>
-        <span className="diff-bar-actions">
-          <button type="button" className={`ibtn ${changedOnly ? 'on' : ''}`} title={changedOnly ? 'Showing changed and new files only: click for the full tree' : 'Show only changed and new files, in their folders'} data-testid="fv-changed-only" aria-pressed={changedOnly} disabled={!data || Object.keys(status).length === 0} onClick={() => setChangedOnly((v) => !v)}><Ico as={GitCompare} size={14} filled={changedOnly} /></button>
-          <button type="button" className="ibtn" title="Expand all folders" onClick={expandAll} disabled={!data}><Ico as={FolderOpen} size={14} /></button>
-          <button type="button" className="ibtn" title="Collapse all folders" onClick={() => setOpen(new Set())} disabled={!data}><Ico as={Folder} size={14} /></button>
-          <button type="button" className="ibtn" title="Refresh" data-testid="fv-refresh" onClick={() => void load()}><Ico as={RefreshCw} size={14} className={loading ? 'spin' : ''} /></button>
-        </span>
+        </div>
+        <div className="fv-scroll" ref={box} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+          <div style={{ height: count * ROW_H, position: 'relative' }}>{slice}</div>
+          {data && count === 0 && <div className="hint" style={{ padding: 12 }}>{matches ? 'No files match.' : 'No files.'}</div>}
+        </div>
       </div>
-      <div className="fv-scroll" ref={box} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
-        <div style={{ height: count * ROW_H, position: 'relative' }}>{slice}</div>
-        {data && count === 0 && <div className="hint" style={{ padding: 12 }}>{matches ? 'No files match.' : 'No files.'}</div>}
+      <div className="fv-main" data-testid="fv-main">
+        {tabs.length > 0 && (
+          <div className="fv-tabs" role="tablist">
+            {tabs.map((path) => (
+              <div key={path} role="tab" aria-selected={active === path} className={`fv-tab ${active === path ? 'on' : ''}`} data-testid="fv-tab" data-path={path} title={path} onClick={() => { setActive(path); setConflict(false); setSelected(path) }}>
+                <FileTypeIcon name={path.slice(path.lastIndexOf('/') + 1)} size={14} />
+                <span className="fv-tab-name">{path.slice(path.lastIndexOf('/') + 1)}</span>
+                {path in drafts ? <span className="fv-dot" title="Unsaved changes" data-testid="fv-tab-dirty" /> : null}
+                <button type="button" className="fv-tab-x" aria-label={`Close ${path}`} data-testid="fv-tab-close" onClick={(e) => { e.stopPropagation(); closeTab(path) }}><Ico as={X} size={12} /></button>
+              </div>
+            ))}
+          </div>
+        )}
+        {active && doc ? (
+          <>
+            <div className="diff-bar">
+              <span className="diff-sum"><code>{active}</code>{unsaved ? ' · unsaved' : ''}</span>
+              <span className="diff-bar-actions">
+                <button type="button" className="gf-btn" title="Save (⌘S)" data-testid="fv-save" disabled={!unsaved || busy} onClick={() => void save()}><Ico as={Save} size={13} /> Save</button>
+                <button type="button" className="gf-btn" title="Open this file in your code editor" data-testid="fv-open-vscode" onClick={() => openInVsCode(active)}><Ico as={ExternalLink} size={13} /></button>
+              </span>
+            </div>
+            {conflict && (
+              <div className="gf-conflict" role="alert" data-testid="fv-conflict">
+                <span>This file changed on disk (a session or another editor wrote it).</span>
+                <button type="button" className="gf-btn" data-testid="fv-reload" onClick={() => void reloadActive()}>Reload (drop my edits)</button>
+                <button type="button" className="gf-btn" data-testid="fv-overwrite" onClick={() => void save(true)}>Overwrite</button>
+              </div>
+            )}
+            <div className="fv-editor">
+              <CodeEditor
+                key={active}
+                path={active}
+                value={text}
+                onChange={(v) => setDrafts(({ [active]: _d, ...rest }) => (v === doc.disk ? rest : { ...rest, [active]: v }))}
+                onSave={() => void save()}
+              />
+            </div>
+          </>
+        ) : (
+          <div className="hint" style={{ padding: 16 }}>Pick a file in the tree to read or edit it here. ⌘S saves. It is a quick look at your worktrees, not a replacement for your editor.</div>
+        )}
       </div>
     </div>
   )
