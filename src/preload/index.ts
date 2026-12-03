@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
 import type { ContextReport } from '../shared/contextReport'
-import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
+import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -25,7 +25,8 @@ const dataHandlers = new Map<string, (data: string) => void>()
 const api = {
   getConfig: () => call<{ config: Config; warning?: string }>('config:get'),
   setCollapsed: (id: string, collapsed: boolean) => call<void>('ui:setCollapsed', id, collapsed),
-  addProject: () => call<Project | null>('projects:add'),
+  addProject: () => call<AddProjectResult>('projects:add'),
+  initRepo: () => call<Project>('projects:initRepo'),
   setSidebarHidden: (hidden: boolean) => call<void>('ui:setSidebarHidden', hidden),
   setActive: (projectId: string | null, path: string | null) => call<void>('ui:setActive', projectId, path),
   setMuted: (id: string, muted: boolean) => call<void>('projects:setMuted', id, muted),

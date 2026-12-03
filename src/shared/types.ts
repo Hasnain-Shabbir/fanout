@@ -127,6 +127,9 @@ export interface ScopeStatusInfo {
 }
 
 /** One tab of a saved workspace. Claude tabs carry the id of the session to resume (when it had one). */
+/** Result of choosing a project folder: added, or a folder that is not a repository yet (main remembers it for `projects:initRepo`). */
+export type AddProjectResult = { project: Project } | { needsInit: string } | null
+
 export interface SavedTab {
   kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files' | 'gfiles'
   projectId: string

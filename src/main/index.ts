@@ -2,15 +2,16 @@ import { execFile, spawn } from 'node:child_process'
 import { limited } from './proc/limiter'
 import { join, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
 import { existsSync, readdirSync, realpathSync } from 'node:fs'
 import { BrowserWindow, Menu, app, dialog, ipcMain, shell } from 'electron'
-import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, HooksPreviewItem, Project, PtyStatus, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, Worktree, WorktreeGitStatus } from '../shared/types'
+import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, HooksPreviewItem, Project, PtyStatus, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, Worktree, WorktreeGitStatus } from '../shared/types'
 import { gotoArg } from '../shared/links'
 import { sanitizeSettings, validateLabel, validatePostCreateCommand } from '../shared/settingsValidation'
 import { adviceFor, parseCommandV, type ToolStatus } from '../shared/tools'
 import { defaultSessionsDir, isSessionId, latestReply, latestUsage, listSessions } from './claude/sessions'
 import { ConfigStore } from './config/store'
-import { addWorktree, branchInfo, copyCandidates, diffSummary, fileDiff, listFiles, isPathIgnored, listWorktrees, removeWorktree, repoStatuses, repoToplevel } from './git/git'
+import { GitError, addWorktree, initRepoWithCommit, branchInfo, copyCandidates, diffSummary, fileDiff, listFiles, isPathIgnored, listWorktrees, removeWorktree, repoStatuses, repoToplevel } from './git/git'
 import { isInside, resolveInsideWorktree } from './links/links'
 import { createGroupFile, deleteGroupFile, listGroupFiles, readGroupFile, writeGroupFile } from './groups/files'
 import { copyAdrs, groupDirOf, groupsRoot, removeGroupFolder, scaffoldGroupFolder, writeGroupDoc } from './groups/folder'
@@ -155,19 +156,43 @@ function registerIpc(): void {
     })
   })
 
-  handle('projects:add', async (): Promise<Project | null> => {
-    const r = await dialog.showOpenDialog(win!, { title: 'Choose a git repository', properties: ['openDirectory'] })
-    if (r.canceled || !r.filePaths[0]) return null
-    let top: string
-    try {
-      top = realpathSync(await repoToplevel(r.filePaths[0]))
-    } catch {
-      throw new Error('That folder is not inside a git repository')
-    }
+  const registerProject = (top: string): Project => {
     if (store.get().projects.some((p) => p.repoPath === top)) throw new Error('Project already added')
     const p: Project = { id: randomUUID(), name: top.split('/').pop() || top, repoPath: top }
     store.update((c) => c.projects.push(p))
     return p
+  }
+  /** The one folder `projects:initRepo` may initialise: picked in the native dialog, not a repository, set by `projects:add` only. */
+  let pendingInitDir: string | null = null
+
+  handle('projects:add', async (): Promise<AddProjectResult> => {
+    pendingInitDir = null
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose a project folder', properties: ['openDirectory', 'createDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    try {
+      return { project: registerProject(realpathSync(await repoToplevel(r.filePaths[0]))) }
+    } catch (e) {
+      if (!(e instanceof GitError)) throw e
+    }
+    const dir = realpathSync(r.filePaths[0])
+    if (dir === '/' || dir === realpathSync(homedir())) throw new Error('That is your home folder, not a project. Choose the project folder itself.')
+    pendingInitDir = dir
+    return { needsInit: dir }
+  })
+
+  // Only after the user confirmed in the renderer; the folder comes from `projects:add`, never from the renderer.
+  handle('projects:initRepo', async (): Promise<Project> => {
+    const dir = pendingInitDir
+    pendingInitDir = null
+    if (!dir) throw new Error('Choose the folder again')
+    try {
+      await repoToplevel(dir)
+      throw new Error('That folder is already a git repository')
+    } catch (e) {
+      if (!(e instanceof GitError)) throw e
+    }
+    await initRepoWithCommit(dir)
+    return registerProject(realpathSync(await repoToplevel(dir)))
   })
 
   handle('ui:setSidebarHidden', (hidden: boolean) => {

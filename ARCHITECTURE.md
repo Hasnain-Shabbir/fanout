@@ -63,7 +63,8 @@ Renderer → main, request/response:
 | `config:get` | → `{config, warning?}` | `warning` set when a corrupt config was backed up |
 | `ui:setCollapsed` / `ui:setSidebarHidden` | id, bool | persisted UI state |
 | `ui:setActive` | projectId\|null, path\|null | validated; used to skip notifications for the visible worktree |
-| `projects:add` | → Project\|null | native folder picker, must be a git repo |
+| `projects:add` | → `{project}` \| `{needsInit: dir}` \| null | native folder picker; a repo is added, a plain folder is remembered in main (never home or `/`) |
+| `projects:initRepo` | → Project | no args: initialises only the folder `projects:add` just returned as `needsInit`, once, after the renderer confirmed (`git init -b main` + empty initial commit, no files added) |
 | `projects:remove` / `projects:setMuted` / `projects:setGroup` | | remove never touches files |
 | `projects:rename` / `projects:setWorktreeName` / `projects:setSessionName` | `(id, name)` / `(id, path, name\|null)` / `(id, sessionId, name\|null)` | display names only (single line, <= 60 chars); worktree path checked with `knownWorktree()`, session id must be a UUID; nothing on disk, in git or under `~/.claude` is renamed |
 | `projects:setSetup` | id, `{postCreateCommand, copyEnv, copyPaths?}` | post-create command validated (single line, no control chars) |
