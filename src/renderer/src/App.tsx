@@ -290,7 +290,7 @@ function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, 
         })}
       </div>
       <div className="pane-actions">
-        <IconButton icon={Sparkles} title="New Claude session in this pane" testid="new-claude" onClick={() => onNew('claude')} />
+        <IconButton icon={Sparkles} title="New Claude session in this pane (⇧⌘T)" testid="new-claude" onClick={() => onNew('claude')} />
         <IconButton icon={SquareTerminal} title="New shell in this pane (⌘T)" testid="new-shell" onClick={() => onNew('shell')} />
         <IconButton icon={GitCompare} title="View this worktree's changes (⇧⌘D)" testid="open-diff" onClick={onDiff} />
         <IconButton icon={BookOpenText} title="Read the latest Claude reply as formatted text" testid="open-reply" onClick={onReply} />
@@ -1096,6 +1096,9 @@ export function App() {
       }
       case 'new-shell':
         newInPane(layoutRef.current.focus, 'shell')
+        return
+      case 'new-claude':
+        newInPane(layoutRef.current.focus, 'claude')
         return
       case 'close-tab': {
         const t = activeTerm

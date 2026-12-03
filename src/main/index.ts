@@ -925,6 +925,7 @@ function buildMenu(): void {
         submenu: [
           item('New Worktree…', 'new-worktree', 'CmdOrCtrl+N'),
           item('New Shell Tab', 'new-shell', 'CmdOrCtrl+T'),
+          item('New Claude Session', 'new-claude', 'CmdOrCtrl+Shift+T'),
           item('Close Tab', 'close-tab', 'CmdOrCtrl+W'),
           { type: 'separator' },
           item('Open in VS Code', 'open-editor', 'CmdOrCtrl+Shift+O')

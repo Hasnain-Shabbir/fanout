@@ -17,6 +17,7 @@ export interface AppAction {
 export const APP_ACTIONS: readonly AppAction[] = [
   { id: 'quick-switch', label: 'Quick switcher', combo: 'Cmd+P' },
   { id: 'new-shell', label: 'New shell tab', combo: 'Cmd+T' },
+  { id: 'new-claude', label: 'New Claude session', combo: 'Cmd+Shift+T' },
   { id: 'close-tab', label: 'Close tab', combo: 'Cmd+W' },
   { id: 'new-worktree', label: 'New worktree', combo: 'Cmd+N' },
   { id: 'next-attention', label: 'Next session needing input', combo: 'Cmd+J' },
