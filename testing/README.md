@@ -4,8 +4,6 @@ Everything you need to try every feature of the app by hand, safely.
 
 | File | What it is |
 |---|---|
-| [SCOPE_OF_WORK.md](SCOPE_OF_WORK.md) | What the dummy app and test situations are, and why |
-| [TEST_PLAN.md](TEST_PLAN.md) | ~150 numbered cases with steps and expected results, plus a results log |
 | `setup-playground.mjs` | Builds the dummy repos, worktrees and scope documents |
 | `sandbox.mjs` | Starts the app with throwaway config and sessions, and a scripted fake `claude` |
 
@@ -35,7 +33,7 @@ The sandbox sets `FANOUT_DATA_DIR` and `FANOUT_SESSIONS_DIR`, so:
 
 - your real app config (`~/Library/Application Support/Fanout`) is **not** used or changed,
 - the app does not read `~/.claude/projects` (it reads fake sessions the script wrote for `busy-feature`),
-- the app starts empty: adding the projects is part of the test (P1, P2).
+- the app starts empty: adding the projects is part of the test.
 
 Your normal `Fanout` can stay installed and untouched. If it is running, quit it first so the two do not share a window or dock badge.
 
@@ -56,18 +54,9 @@ In a Claude tab of the sandbox, type `help`:
 
 It prints the arguments it was started with, which is how you verify `--resume`, `--continue`, `--add-dir` and the role text in the group cases. It also answers the Context breakdown with a sample report.
 
-Not covered by the fake: status hooks (it never runs hooks), the Reply tab (needs a real session file), real resume, and anything about what Claude actually says. Those cases are tagged **[R]** and need `--real`.
+Not covered by the fake: status hooks (it never runs hooks), the Reply tab (needs a real session file), real resume, and anything about what Claude actually says. Those need `--real`.
 
-## 3. Work through the plan
-
-Open [TEST_PLAN.md](TEST_PLAN.md) and go section by section. Suggested order for a first pass:
-
-1. Sections 1-3 (projects, worktrees, terminals) with the fake: 20 minutes.
-2. Section 5 (status and notifications) with the fake.
-3. Section 8 (Groups) with the fake, then once with `--real` for G20, G21, G28.
-4. Everything else.
-
-## 4. Handy commands while testing
+## 3. Handy commands while testing
 
 ```bash
 git -C ~/wt-playground/acme-api worktree list      # what git thinks the worktrees are
@@ -77,6 +66,6 @@ ls "$(ls -d ~/wt-playground/_sandbox/data)"        # app config (config.json) an
 ps aux | grep -E 'claude|spawn-helper|Fanout' | grep -v grep   # orphan check after quitting
 ```
 
-## 5. Reporting problems
+## 4. Reporting problems
 
-Fill in the log at the end of `TEST_PLAN.md`: case id, what happened, what you expected, severity (blocker / annoying / nice-to-have). The expected results for ordinary flows come from the README and `CLAUDE.md`. Cases that probe edge behaviour (for example G3, G5, G10, G12, G31, P4) say "expect a clear message / no crash"; if the app does something else sensible, note it rather than calling it a failure, and decide whether the wording or behaviour should be specified.
+Open a GitHub issue with what you did, what happened and what you expected. If the app does something sensible that the docs don't describe, say so, so the wording or behaviour can be specified.

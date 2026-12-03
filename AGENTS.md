@@ -2,7 +2,7 @@
 
 This file is for coding agents that do not read `CLAUDE.md` automatically (Cursor, Codex, etc.).
 
-**`CLAUDE.md` is the single source of truth for this project's rules. Read it fully before changing anything, and follow it exactly.** Then read `SCOPE_OF_WORK.md`, `README.md` and `ARCHITECTURE.md`. Do not copy rules into this file; they would drift.
+**`CLAUDE.md` is the single source of truth for this project's rules. Read it fully before changing anything, and follow it exactly.** Then read `README.md` and `ARCHITECTURE.md`. Do not copy rules into this file; they would drift.
 
 Agent-environment notes (the rules themselves are in CLAUDE.md):
 - Commands: `npm test`, `npm run typecheck`, `npm run e2e` (builds first), `npm run e2e:packaged`, `npm run e2e:dev`.

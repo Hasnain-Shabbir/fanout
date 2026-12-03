@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Fanout (repo `fanout`): Electron + Vite + React + TypeScript app. One real `claude` CLI per git worktree in node-pty/xterm.js terminals. Spec: `SCOPE_OF_WORK.md` (milestones in section 8; M0-M3, M4a and M4b are done). README has user-facing commands; `ARCHITECTURE.md` has the module map, IPC contract, status detection and session reader (keep its IPC table in sync when you add a channel).
+Fanout (repo `fanout`): Electron + Vite + React + TypeScript app. One real `claude` CLI per git worktree in node-pty/xterm.js terminals. README has user-facing commands; `ARCHITECTURE.md` has the module map, IPC contract, status detection and session reader (keep its IPC table in sync when you add a channel).
 
 Extra working rules live in `.claude/rules/` (commit format `type(scope): message`, PR text, no dev server, npm only, reuse code, comments). Skill: `.claude/skills/typescript-advanced-types`.
 
