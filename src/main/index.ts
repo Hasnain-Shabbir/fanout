@@ -13,6 +13,7 @@ import { defaultSessionsDir, isSessionId, latestReply, latestUsage, listSessions
 import { ConfigStore } from './config/store'
 import { GitError, addWorktree, initRepoWithCommit, branchInfo, copyCandidates, diffSummary, fileDiff, listFiles, isPathIgnored, listWorktrees, removeWorktree, repoStatuses, repoToplevel } from './git/git'
 import { isInside, resolveInsideWorktree } from './links/links'
+import { readWorktreeFile, writeWorktreeFile } from './worktree/editFile'
 import { createGroupFile, deleteGroupFile, listGroupFiles, readGroupFile, writeGroupFile } from './groups/files'
 import { copyAdrs, groupDirOf, groupsRoot, removeGroupFolder, scaffoldGroupFolder, writeGroupDoc } from './groups/folder'
 import { importScope, scopeStatus, type ImportResult, type ScopeStatus } from './groups/scope'
@@ -466,6 +467,16 @@ function registerIpc(): void {
     const bin = await resolveTool(store.get().settings.editorCmd)
     if (bin) await run(bin, ['-g', target])
     else await run('open', ['-a', 'Visual Studio Code', real]) // fallback: opens the file (no line) when `code` isn't on PATH
+  })
+
+  // Files pane editor: read and save one existing file inside the worktree (containment + atomic + stale-save check in editFile.ts).
+  handle('files:read', async (projectId: string, path: string, rel: string) => {
+    const { wt } = await knownWorktree(projectId, path)
+    return readWorktreeFile(wt.path, rel)
+  })
+  handle('files:write', async (projectId: string, path: string, rel: string, content: string, mtimeMs: number, force?: boolean) => {
+    const { wt } = await knownWorktree(projectId, path)
+    return writeWorktreeFile(wt.path, rel, content, mtimeMs, force === true)
   })
 
   handle('settings:save', (patch: unknown): Settings => {
