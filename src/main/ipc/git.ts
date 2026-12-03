@@ -1,0 +1,51 @@
+import { DEFAULT_COPY_PATHS } from '../../shared/copyPaths'
+import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, RemoveWorktreeInput, WorktreeGitStatus } from '../../shared/types'
+import { ctx, pendingPostCreate } from '../app/state'
+import { addWorktree, branchInfo, copyCandidates, listWorktrees, removeWorktree, repoStatuses } from '../git/git'
+import { refreshProjectWorkspace } from '../workspace/projectWorkspace'
+import { copyIntoWorktree } from '../worktree/copyFiles'
+import { knownWorktree, project } from './guards'
+import { handle } from './handle'
+
+export function registerGit(): void {
+  handle('git:worktrees', (projectId: string) => listWorktrees(project(projectId).repoPath))
+  handle('git:statuses', (projectId: string): Promise<Record<string, WorktreeGitStatus>> => repoStatuses(project(projectId).repoPath))
+  handle('git:branches', (projectId: string): Promise<BranchInfo> => branchInfo(project(projectId).repoPath))
+
+  handle('git:addWorktree', async (projectId: string, input: AddWorktreeInput): Promise<AddWorktreeResult> => {
+    const p = project(projectId)
+    const { copyEnv, ...gitInput } = input
+    const path = await addWorktree({ repoPath: p.repoPath, ...gitInput, baseDir: ctx.store.get().settings.worktreeBaseDir })
+    pendingPostCreate.add(path)
+    await refreshProjectWorkspace(p)
+    const result: AddWorktreeResult = { path, envCopied: [] }
+    if (copyEnv === true) {
+      try {
+        // Source = the main checkout from git's own list; destination = the path git just created.
+        const main = (await listWorktrees(p.repoPath)).find((w) => w.isMain)
+        if (!main) throw new Error('main checkout not found')
+        const r = copyIntoWorktree(main.path, path, p.copyPaths ?? DEFAULT_COPY_PATHS) // list comes from config here, never from the renderer
+        result.envCopied = r.copied
+        if (r.truncated) result.copyTruncated = true
+      } catch (e) {
+        result.envWarning = `Worktree created, but copying files from the main checkout failed: ${e instanceof Error ? e.message : String(e)}`
+      }
+    }
+    return result
+  })
+
+  handle('git:removeWorktree', async (projectId: string, input: RemoveWorktreeInput) => {
+    const { p } = await knownWorktree(projectId, input.path)
+    const res = await removeWorktree({ repoPath: p.repoPath, ...input })
+    ctx.ptys.killForWorktree(input.path)
+    await refreshProjectWorkspace(p)
+    return res
+  })
+
+  handle('worktree:copyCandidates', async (projectId: string) => {
+    const p = project(projectId)
+    const main = (await listWorktrees(p.repoPath)).find((w) => w.isMain)
+    if (!main) throw new Error('main checkout not found')
+    return copyCandidates(main.path)
+  })
+}
