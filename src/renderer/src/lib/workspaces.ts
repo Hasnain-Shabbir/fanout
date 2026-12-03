@@ -5,7 +5,7 @@ import { collapseEmpty, initialLayout, leaves, type Layout, type Node } from './
 /** Pure: turn the live layout into a saveable workspace, and a saved one back into a layout. No React, no IPC. */
 export interface SnapshotTerm {
   id: string
-  kind: SavedTab['kind'] | 'gfiles'
+  kind: SavedTab['kind']
   projectId: string
   worktreePath: string
   title: string
@@ -29,14 +29,12 @@ export function snapshotWorkspace(
     const idx: number[] = []
     for (const id of layout.panes[pane]?.tabs ?? []) {
       const t = byId.get(id)
-      if (!t || t.kind === 'gfiles') continue // not saved: a workspace restores terminals and read-only tabs only
+      if (!t) continue
       indexOf.set(id, tabs.length)
       idx.push(tabs.length)
       const tab: SavedTab = { kind: t.kind, projectId: t.projectId, worktreePath: t.worktreePath, title: t.title }
-      if (t.kind === 'claude') {
-        if (t.sessionId) tab.sessionId = t.sessionId
-        if (t.groupId) tab.groupId = t.groupId
-      }
+      if (t.kind === 'claude' && t.sessionId) tab.sessionId = t.sessionId
+      if ((t.kind === 'claude' || t.kind === 'gfiles') && t.groupId) tab.groupId = t.groupId
       tabs.push(tab)
     }
     const active = layout.panes[pane]?.active

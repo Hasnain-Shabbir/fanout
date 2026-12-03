@@ -11,7 +11,7 @@ export const MAX_SAVED_TABS = 40
 export const MAX_SAVED_PANES = 9
 const MAX_TITLE = 80
 const MAX_PATH = 1024
-const KINDS = ['claude', 'shell', 'diff', 'reply', 'files'] as const
+const KINDS = ['claude', 'shell', 'diff', 'reply', 'files', 'gfiles'] as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NODE_ID_RE = /^[ps]\d{1,6}$/
 // eslint-disable-next-line no-control-regex
@@ -31,6 +31,7 @@ function readTab(v: unknown, known: ReadonlySet<string> | undefined): SavedTab |
   const worktreePath = str(v.worktreePath, MAX_PATH)
   if (!worktreePath || !worktreePath.startsWith('/')) return 'A tab has no worktree path'
   const title = typeof v.title === 'string' ? v.title.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, MAX_TITLE) : ''
+  if (v.kind === 'gfiles' && v.groupId === undefined) return 'A group files tab has no group'
   const tab: SavedTab = { kind: v.kind as SavedTab['kind'], projectId, worktreePath, title: title || String(v.kind) }
   if (v.sessionId !== undefined) {
     if (v.kind !== 'claude' || typeof v.sessionId !== 'string' || !UUID_RE.test(v.sessionId)) return 'Invalid session id'
@@ -38,7 +39,7 @@ function readTab(v: unknown, known: ReadonlySet<string> | undefined): SavedTab |
   }
   if (v.groupId !== undefined) {
     const g = str(v.groupId, 100)
-    if (!g || v.kind !== 'claude') return 'Invalid group id'
+    if (!g || (v.kind !== 'claude' && v.kind !== 'gfiles')) return 'Invalid group id'
     tab.groupId = g
   }
   return tab

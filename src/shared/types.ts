@@ -128,7 +128,7 @@ export interface ScopeStatusInfo {
 
 /** One tab of a saved workspace. Claude tabs carry the id of the session to resume (when it had one). */
 export interface SavedTab {
-  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files'
+  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files' | 'gfiles'
   projectId: string
   worktreePath: string
   title: string

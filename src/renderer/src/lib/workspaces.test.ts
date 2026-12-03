@@ -27,6 +27,10 @@ describe('snapshot and restore', () => {
     expect(s.tabs.some((x) => x.title === 'x')).toBe(false)
     expect(s.tabs[1].sessionId).toBeUndefined()
   })
+  it('a group files tab keeps its group id', () => {
+    const g = snapshotWorkspace(addTab(initialLayout(), 'g'), [t('g', 'gfiles', { groupId: 'grp1' })], ui)
+    expect(g.tabs).toEqual([{ kind: 'gfiles', projectId: 'p', worktreePath: '/r/a', title: 'g', groupId: 'grp1' }])
+  })
   it('the snapshot passes the strict validator once it has a name, id and time', () => {
     const s = snapshotWorkspace(l, terms, ui)
     expect(validateWorkspace({ ...s, id: 'w', name: 'n', savedAt: 1 }).ok).toBe(true)
