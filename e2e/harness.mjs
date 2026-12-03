@@ -19,6 +19,28 @@ export const failed = () => failures
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // Node helper used by the fake claude: runs the project's hook commands the way Claude Code does.
+// Mimics the layout of Claude Code's prompt (verified against the real CLI): two ────── rules, "❯ " + text between them, and the
+// terminal cursor parked on the insertion point. Supports typing, Left/Right and Backspace; Enter prints PROMPT-RESULT:<text>.
+const FAKE_PROMPT = `
+const rule = '─'.repeat(60)
+let text = []
+let pos = 0
+const draw = () => process.stdout.write('\\x1b[2K\\r❯ ' + text.join('') + '\\x1b[' + (3 + pos) + 'G')
+process.stdin.setRawMode(true)
+process.stdout.write(rule + '\\n❯ \\n' + rule + '\\x1b[1A')
+draw()
+process.stdin.on('data', (d) => {
+  const s = d.toString()
+  for (let i = 0; i < s.length; i++) {
+    if (s.startsWith('\\x1b[D', i)) { pos = Math.max(0, pos - 1); i += 2 }
+    else if (s.startsWith('\\x1b[C', i)) { pos = Math.min(text.length, pos + 1); i += 2 }
+    else if (s[i] === '\\x7f') { if (pos > 0) { text.splice(pos - 1, 1); pos-- } }
+    else if (s[i] === '\\r') { process.stdout.write('\\x1b[1B\\nPROMPT-RESULT:' + text.join('') + '|\\n'); process.exit(0) }
+    else if (s[i] >= ' ') { text.splice(pos, 0, s[i]); pos++ }
+  }
+  draw()
+})
+`
 const FAKE_HOOK_RUNNER = `
 const { spawnSync } = require('node:child_process')
 const { readFileSync } = require('node:fs')
@@ -63,9 +85,10 @@ export function makeSandbox(label = 'e2e', { minimalPath = false } = {}) {
   //                                       every matching hook command with JSON on stdin (prints "hook-ran:<Event>:<n>")
   //   bell   prints BEL (a terminal bell)      size   prints the pty size (`stty size`), to check resize   cat:<file> prints a file
   writeFileSync(join(bin, 'fake-claude-hooks.cjs'), FAKE_HOOK_RUNNER)
+  writeFileSync(join(bin, 'fake-prompt.cjs'), FAKE_PROMPT)
   writeFileSync(
     join(bin, 'claude'),
-    `#!/bin/sh\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
+    `#!/bin/sh\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; prompt) "${process.execPath}" "${join(bin, 'fake-prompt.cjs')}";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
   )
   chmodSync(join(bin, 'claude'), 0o755)
   // What `claude -p "/context"` prints (a real report, paths made neutral); the fake answers it and logs its arguments.
