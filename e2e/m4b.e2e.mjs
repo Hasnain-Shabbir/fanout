@@ -207,9 +207,16 @@ const ipc = (page, fn, ...args) => page.evaluate(async ([f, a]) => { try { retur
     await page.waitForSelector('.termarea:not(.resizing)')
 
     // 3 and 4 tiles: split buttons start a fresh Claude of the same worktree in the new tile.
-    await page.locator('[data-testid="split-right"]').first().click()
+    // A narrow pane keeps its split buttons in the ⋯ menu, so use whichever the first pane shows.
+    const split = async (name) => {
+      const direct = page.locator(`[data-testid="split-${name}"]`).first()
+      if (await direct.count()) return direct.click()
+      await page.locator('[data-testid="pane-more"]').first().click()
+      await page.click(`[data-testid="pm-split-${name}"]`)
+    }
+    await split('right')
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="pane-head"]').length === 3)
-    await page.locator('[data-testid="split-down"]').first().click()
+    await split('down')
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="pane-head"]').length === 4)
     await page.waitForFunction(() => document.querySelectorAll('.term[data-visible="true"]').length === 4)
     check('four tiles, four visible terminals', (await visTerms()) === 4 && (await page.locator('[data-testid="divider"]').count()) === 3)
