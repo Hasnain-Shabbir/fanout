@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import {
   Bell,
   BellOff,
+  ChevronDown,
   ChevronRight,
   Code,
   Columns2,
@@ -121,20 +122,58 @@ const pct = (v: number) => `${+(v * 100).toFixed(3)}%`
 const frame = (r: Rect): CSSProperties => ({ left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) })
 const body = (r: Rect): CSSProperties => ({ left: pct(r.x), top: `calc(${pct(r.y)} + ${HEAD}px)`, width: pct(r.w), height: `calc(${pct(r.h)} - ${HEAD}px)` })
 
-/** Listening dev servers of a worktree, as compact informational pills (the row's hover actions overlay that area, so they
- * are not clickable: open/stop live in the status bar and the worktree menu). Fixed height: never grows the row. */
+/** Listening dev servers of a worktree, as ONE compact pill (the port itself when there is a single server, otherwise a count)
+ * so a busy worktree never crowds the row. Informational (the row's hover actions overlay that area): open/stop live in the
+ * Running strip, the status bar and the worktree menu. Fixed height: never grows the row. */
 function ServerBadges({ list }: { list?: ServerInfo[] }) {
   if (!list || list.length === 0) return null
-  const shown = list.slice(0, 2)
+  const one = list.length === 1 ? list[0] : null
   return (
     <span className="srv" data-testid="srv-badges">
-      {shown.map((s) => (
-        <span key={`${s.pid}:${s.port}`} className="srv-pill" data-port={s.port} title={`${s.command} (pid ${s.pid}) listening on :${s.port}`}>
-          :{s.port}
-        </span>
-      ))}
-      {list.length > shown.length && <span className="srv-more" title={list.slice(shown.length).map((s) => `${s.command} :${s.port}`).join('\n')}>+{list.length - shown.length}</span>}
+      <span
+        className="srv-pill"
+        data-port={one?.port}
+        data-count={list.length}
+        title={list.map((s) => `${s.command} (pid ${s.pid}) listening on :${s.port}`).join('\n')}
+      >
+        {one ? `:${one.port}` : `● ${list.length}`}
+      </span>
     </span>
+  )
+}
+
+interface RunningRow {
+  projectId: string
+  path: string
+  label: string
+  server: ServerInfo
+}
+
+/** Sidebar strip with every running dev server and its worktree, each with a Stop button. Reads the servers the git poll
+ * already collected (no timer, no extra scan). Stop goes through the same checked `servers:stop` as the menu. */
+function RunningStrip({ rows, onStop }: { rows: RunningRow[]; onStop: (r: RunningRow) => void }) {
+  const [open, setOpen] = useState(true)
+  if (rows.length === 0) return null
+  return (
+    <div className="run-strip" data-testid="running-strip">
+      <button type="button" className="run-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Ico as={open ? ChevronDown : ChevronRight} size={12} />
+        <span>Running ({rows.length})</span>
+      </button>
+      {open && (
+        <div className="run-list">
+          {rows.map((r) => (
+            <div key={`${r.projectId}:${r.path}:${r.server.pid}:${r.server.port}`} className="run-row" data-port={r.server.port}>
+              <span className="run-port">:{r.server.port}</span>
+              <span className="run-where" title={`${r.server.command} · ${r.label}`}>{r.label}</span>
+              <button type="button" className="run-stop" title={`Stop ${r.server.command} (:${r.server.port})`} aria-label={`Stop ${r.server.command} on port ${r.server.port}`} data-testid={`run-stop-${r.server.port}`} onClick={() => onStop(r)}>
+                <Ico as={Square} size={11} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -1315,6 +1354,15 @@ export function App() {
   const paneIds = leaves(layout.tree)
   const multi = paneIds.length > 1
   const serverCount = Object.values(servers).reduce((n, byWt) => n + Object.values(byWt).reduce((m, l) => m + l.length, 0), 0)
+  const runningRows: RunningRow[] = config.projects.flatMap((p) =>
+    Object.entries(servers[p.id] ?? {}).flatMap(([path, list]) => {
+      const wt = worktrees[p.id]?.find((w) => w.path === path)
+      return list.map((server) => ({ projectId: p.id, path, label: `${p.name} / ${wt ? worktreeLabel(p, wt) : path.split('/').pop() || path}`, server }))
+    })
+  )
+  const stopRunning = (r: RunningRow) => {
+    if (window.confirm(`Stop ${r.server.command} (pid ${r.server.pid}) listening on :${r.server.port}?`)) void window.api.serverStop(r.projectId, r.path, r.server.pid).then(() => refreshGit(r.projectId)).catch(showError)
+  }
   const termPane = (id: string) => paneOfTerm(layout, id)
 
   return (
@@ -1395,6 +1443,7 @@ export function App() {
               )
             })}
           </div>
+          <RunningStrip rows={runningRows} onStop={stopRunning} />
           <div className="sidebar-foot">
             <button type="button" className="foot-btn" data-testid="add-project" title="Add project" onClick={() => void addProject()}>
               <Ico as={Plus} size={13} strokeWidth={2.2} /> Add project
