@@ -1,6 +1,6 @@
-# WT Code user guide
+# Fanout user guide
 
-WT Code (project name `wt-claude`) is a Mac app for running many Claude Code sessions at the same time. Each session lives in its own **git worktree**, so several features, or the frontend and backend of one feature, can be worked on in parallel without the sessions stepping on each other.
+Fanout (repo name `wt-claude`) is a Mac app for running many Claude Code sessions at the same time. Each session lives in its own **git worktree**, so several features, or the frontend and backend of one feature, can be worked on in parallel without the sessions stepping on each other.
 
 It runs the real `claude` command-line tool inside real terminals. It is not a chat window and it does not talk to any service itself: no accounts, no network calls, no telemetry. Your files stay in your editor (VS Code by default); this app is where the Claude sessions live.
 
@@ -38,14 +38,14 @@ It runs the real `claude` command-line tool inside real terminals. It is not a c
 
 ```bash
 npm install
-npm run install-local        # builds the app and copies it to /Applications/WT Code.app
-open "/Applications/WT Code.app"
+npm run install-local        # builds the app and copies it to /Applications/Fanout.app
+open "/Applications/Fanout.app"
 ```
 
 If macOS says the app is damaged or cannot be opened (it is unsigned), run:
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/WT Code.app"
+xattr -dr com.apple.quarantine "/Applications/Fanout.app"
 ```
 
 ### First launch
@@ -204,7 +204,7 @@ Good to know: hooks apply to sessions started **after** installing, and only aft
 
 With notifications on (Settings), macOS notifies you when a Claude session **needs your input**, and when one **finished** after working at least ~5 seconds on something you typed. Notifications say only `project / worktree`. Nothing fires for the worktree you are looking at in a focused window. Clicking a notification focuses that worktree. The dock badge counts worktrees needing input.
 
-If nothing appears, check **System Settings → Notifications** (unsigned builds are listed under Electron / wt-claude).
+If nothing appears, check **System Settings → Notifications** (unsigned builds are listed under Electron / Fanout).
 
 ### Jumping to the session that needs you
 
@@ -478,7 +478,7 @@ If the config file is damaged, it is renamed `config.json.corrupt-<time>` and a 
 | Problem | What to do |
 |---|---|
 | Banner says `claude`, `git` or the editor is not found | The app looks them up in your login shell. Fix your PATH in your zsh startup files, or the editor command in Settings, then **Settings → Tools → Check tools**. |
-| "App is damaged" / cannot be opened | `xattr -dr com.apple.quarantine "/Applications/WT Code.app"` |
+| "App is damaged" / cannot be opened | `xattr -dr com.apple.quarantine "/Applications/Fanout.app"` |
 | Open in VS Code does nothing | Check `zsh -lic 'command -v code'`; set the editor command in Settings. |
 | No notifications | System Settings → Notifications, find the app. Check Settings → Notifications is on and the project is not muted. |
 | A session says Idle but is waiting for me | The prose-question case. Install status hooks (⚑) for exact status. |

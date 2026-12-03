@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-wt-claude: Electron + Vite + React + TypeScript app. One real `claude` CLI per git worktree in node-pty/xterm.js terminals. Spec: `SCOPE_OF_WORK.md` (milestones in section 8; M0-M3, M4a and M4b are done). README has user-facing commands; `ARCHITECTURE.md` has the module map, IPC contract, status detection and session reader (keep its IPC table in sync when you add a channel).
+Fanout (repo `wt-claude`): Electron + Vite + React + TypeScript app. One real `claude` CLI per git worktree in node-pty/xterm.js terminals. Spec: `SCOPE_OF_WORK.md` (milestones in section 8; M0-M3, M4a and M4b are done). README has user-facing commands; `ARCHITECTURE.md` has the module map, IPC contract, status detection and session reader (keep its IPC table in sync when you add a channel).
 
 Extra working rules live in `.claude/rules/` (commit format `type(scope): message`, PR text, no dev server, npm only, reuse code, comments). Skill: `.claude/skills/typescript-advanced-types`.
 
@@ -10,7 +10,7 @@ Extra working rules live in `.claude/rules/` (commit format `type(scope): messag
 - `npm run e2e` (build + Playwright flows in `e2e/`), `npm run e2e:packaged` (package + smoke the `.app`), `npm run e2e:dev` (optional, drives `npm run dev`). They run in the background: `e2e/harness.mjs` sets `WT_CLAUDE_E2E_BG=1` (test-only; main then creates the window hidden, never shows/focuses it, hides the Dock icon), so a run never steals focus. `WT_E2E_VISIBLE=1` shows the window to watch a run. They create their own throwaway repo, `WT_CLAUDE_DATA_DIR`, `WT_CLAUDE_SESSIONS_DIR`, fake `claude`/`code` and temp `ZDOTDIR`; extend `e2e/harness.mjs` rather than pointing tests at anything real.
 
 ## Layout
-- `src/main/` Electron main: `index.ts` (window + IPC), `git/git.ts` (all git), `hooks/` (event parsing, hook script, settings/events files), `workspace/workspace.ts`, `pty/PtyManager.ts`, `config/store.ts`, `status/` (`status.ts` pure heuristics + tests, `service.ts` timer wrapper), `notify/notify.ts` (notifications, dock badge), `claude/sessions.ts` (read-only session reader + tests), `claude/command.ts` (`shQuote`, `buildClaudeCommand`, `buildPostCreateInput`), `links/links.ts` (file-link containment), `worktree/envCopy.ts` (plain `.env*` copy).
+- `src/main/` Electron main: `index.ts` (window + IPC), `git/git.ts` (all git), `hooks/` (event parsing, hook script, settings/events files), `workspace/workspace.ts`, `pty/PtyManager.ts`, `config/store.ts`, `status/` (`status.ts` pure heuristics + tests, `service.ts` timer wrapper), `notify/notify.ts` (notifications, dock badge), `notify/tray.ts` (menu-bar summary), `claude/sessions.ts` (read-only session reader + tests), `claude/command.ts` (`shQuote`, `buildClaudeCommand`, `buildPostCreateInput`), `links/links.ts` (file-link containment), `worktree/envCopy.ts` (plain `.env*` copy).
 - Pure shared helpers + tests in `src/shared/` (`settingsValidation.ts`, `links.ts` parser, `tools.ts`). Renderer pure helpers + tests in `src/renderer/src/lib/` (fuzzy, shortcuts, sidebar tree, `panes.ts` tiling). Shortcuts are handled in the renderer (capture-phase keydown) so they beat xterm; the app menu only displays them (`registerAccelerator: false`).
 - `src/preload/index.ts` the only bridge to the renderer. `src/renderer/src/` React UI. `src/shared/types.ts` shared types.
 

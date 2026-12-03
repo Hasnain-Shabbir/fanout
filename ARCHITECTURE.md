@@ -1,6 +1,6 @@
 # Architecture
 
-wt-claude is an Electron app (main + sandboxed renderer) whose product is the real `claude` CLI running in a pty per terminal tab, grouped by git worktree. There is no chat UI, no Claude API use and no network access. State of record: **git** for worktrees, **Claude's own files** (read-only) for session history, and one JSON file for the app's own settings.
+Fanout (repo `wt-claude`) is an Electron app (main + sandboxed renderer) whose product is the real `claude` CLI running in a pty per terminal tab, grouped by git worktree. There is no chat UI, no Claude API use and no network access. State of record: **git** for worktrees, **Claude's own files** (read-only) for session history, and one JSON file for the app's own settings.
 
 ```
 renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> main (Node) --> git / node-pty / fs
@@ -17,6 +17,7 @@ renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> ma
 | `src/main/claude/sessions.ts` | Read-only reader for `~/.claude/projects` (see below). Pure Node |
 | `src/main/status/status.ts` | Pure status heuristics (see below). `service.ts` is the timer wrapper |
 | `src/main/notify/notify.ts` | macOS notifications (`project / worktree` text only) and dock badge |
+| `src/main/notify/tray.ts` | menu-bar icon: needs-input count and a jump list (`project / worktree` text only) |
 | `src/main/config/store.ts` | `ConfigStore`: load + `normalize()` (settings pass through `sanitizeSettings`), atomic write (`update`), corrupt-file backup |
 | `src/main/links/links.ts` | `isInside` (pure) and `resolveInsideWorktree` (realpath containment check) for clickable file links |
 | `src/main/hooks/events.ts` | Pure: hook event line format, `parseEventLine`, `EventStream` (partial lines, size cap), and the text of the hook script |

@@ -1,4 +1,6 @@
-# wt-claude
+# Fanout
+
+**Many sessions. One view.** A macOS app for running Claude Code sessions in parallel.
 
 A local macOS app that runs one real `claude` CLI session per git worktree, across multiple projects, with a sidebar and embedded terminals. Files are viewed/edited in VS Code (one click away). No chat UI, no API calls, no accounts. Built to `SCOPE_OF_WORK.md`; this is **M0 – M3 + M4a** (settings UI, post-create command, file links, first-run checks, packaging). See [ARCHITECTURE.md](ARCHITECTURE.md) for the module map, IPC contract, status detection and session reader.
 
@@ -21,14 +23,14 @@ From the project folder:
 
 ```bash
 npm install                 # 1. dependencies (also rebuilds node-pty for Electron)
-npm run install-local       # 2. build the unsigned arm64 app and copy it to /Applications/wt-claude.app
-open /Applications/wt-claude.app   # 3. launch (first run checks git, claude and your editor command)
-xattr -dr com.apple.quarantine /Applications/wt-claude.app   # 4. only if macOS says the app is damaged / can't be opened
+npm run install-local       # 2. build the unsigned arm64 app and copy it to /Applications/Fanout.app
+open /Applications/Fanout.app   # 3. launch (first run checks git, claude and your editor command)
+xattr -dr com.apple.quarantine /Applications/Fanout.app   # 4. only if macOS says the app is damaged / can't be opened
 ```
 
 Step 4 is the Gatekeeper workaround for unsigned apps; `install-local` already runs it for the copy it makes, so you only need it for a copy that came from elsewhere (e.g. a downloaded `.app` or `.dmg`).
 
-Other packaging commands: `npm run package` (-> `dist/mac-arm64/wt-claude.app`, no install) and `npm run package:dmg` (optional `dist/*.dmg`; a downloaded dmg/app **will** be quarantined, so use the `xattr` line above).
+Other packaging commands: `npm run package` (-> `dist/mac-arm64/Fanout.app`, no install) and `npm run package:dmg` (optional `dist/*.dmg`; a downloaded dmg/app **will** be quarantined, so use the `xattr` line above).
 
 ## Other commands
 
@@ -36,7 +38,7 @@ Other packaging commands: `npm run package` (-> `dist/mac-arm64/wt-claude.app`, 
 npm test           # vitest: git wrapper (throwaway repos), status heuristics, session reader (fixtures), settings validation, link parsing + containment, env copy, helpers
 npm run typecheck
 npm run e2e        # build, then Playwright-for-Electron flows in e2e/ (throwaway repo + temp config/sessions dirs + fake claude; never real repos, config or ~/.claude)
-npm run e2e:packaged  # package, then smoke-test dist/mac-arm64/wt-claude.app (set WT_APP_BIN to test another copy, e.g. /Applications)
+npm run e2e:packaged  # package, then smoke-test dist/mac-arm64/Fanout.app (set WT_APP_BIN to test another copy, e.g. /Applications)
 npm run e2e:dev    # optional: drive `npm run dev` over CDP
 ```
 
@@ -132,7 +134,7 @@ Each Claude terminal is **Working**, **Needs input**, **Idle** or **Exited**; a 
 - `WT_CLAUDE_DATA_DIR=/some/dir` overrides the config directory (used for testing so real config is never touched).
 - The app only **reads** `~/.claude/projects` (session titles, M3) and never writes, moves or deletes anything under `~/.claude`.
 - **Grouping** is flat-by-default: a project with no group sits at top level; the group is a free-text tag stored on the project (`group`), edited with ▤.
-- **Notifications on an unsigned/dev build** are attributed to Electron/wt-claude; if none appear, check System Settings > Notifications.
+- **Notifications on an unsigned/dev build** are attributed to Electron/Fanout; if none appear, check System Settings > Notifications.
 
 ## Not yet built
 
