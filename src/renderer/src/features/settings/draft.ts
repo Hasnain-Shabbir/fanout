@@ -1,0 +1,82 @@
+import type { AppThemeId } from '@shared/appThemes'
+import { decodeSend, encodeSend } from '@shared/keybindings'
+import type { TerminalThemeId } from '@shared/terminalThemes'
+import type { Settings } from '@shared/types'
+
+export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; cursorBlink: string; copyClean: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
+
+export const toDraft = (s: Settings): Draft => ({
+  autoStartClaude: String(s.autoStartClaude),
+  claudeArgs: s.claudeArgs.join('\n'),
+  editorCmd: s.editorCmd,
+  worktreeBaseDir: s.worktreeBaseDir ?? '',
+  scrollback: String(s.scrollback),
+  fontSize: String(s.fontSize),
+  cursorBlink: String(s.cursorBlink),
+  copyClean: String(s.copyClean),
+  fontFamily: s.fontFamily,
+  lineHeightPct: String(s.lineHeightPct),
+  letterSpacing: String(s.letterSpacing),
+  appTheme: s.appTheme,
+  terminalTheme: s.terminalTheme,
+  readingWidthCols: String(s.readingWidthCols),
+  minimumContrastRatio: String(s.minimumContrastRatio),
+  markdownStyling: String(s.markdownStyling),
+  keybindings: JSON.stringify(s.keybindings),
+  terminalKeys: Object.entries(s.terminalKeys).map(([k, v]) => `${k} = ${encodeSend(v)}`).join('\n'),
+  statusQuietMs: String(s.statusQuietMs),
+  statusMinWorkMs: String(s.statusMinWorkMs),
+  statusEchoMs: String(s.statusEchoMs),
+  notifyEnabled: String(s.notifyEnabled),
+  gitPollMs: String(s.gitPollMs)
+})
+
+export const parseJsonObject = (s: string): Record<string, string> => {
+  try {
+    const v: unknown = JSON.parse(s)
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, string>) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** "Combo = text" lines. A line that cannot be read is kept as-is (empty text) so the validator names it instead of dropping it silently. */
+export const parseKeyLines = (s: string): Record<string, string> => {
+  const out: Record<string, string> = {}
+  for (const line of s.split('\n')) {
+    const t = line.trim()
+    if (!t) continue
+    const i = t.indexOf('=')
+    if (i < 0) out[t] = ''
+    else out[t.slice(0, i).trim()] = decodeSend(t.slice(i + 1).trim())
+  }
+  return out
+}
+
+export const num = (x: string) => (x.trim() === '' ? NaN : Number(x))
+
+export const fromDraft = (d: Draft) => ({
+  autoStartClaude: d.autoStartClaude === 'true',
+  claudeArgs: d.claudeArgs.split('\n').map((l) => l.trim()).filter(Boolean),
+  editorCmd: d.editorCmd.trim(),
+  worktreeBaseDir: d.worktreeBaseDir.trim(),
+  scrollback: num(d.scrollback),
+  fontSize: num(d.fontSize),
+  cursorBlink: d.cursorBlink === 'true',
+  copyClean: d.copyClean === 'true',
+  fontFamily: d.fontFamily,
+  lineHeightPct: num(d.lineHeightPct),
+  letterSpacing: num(d.letterSpacing),
+  readingWidthCols: num(d.readingWidthCols),
+  minimumContrastRatio: num(d.minimumContrastRatio),
+  markdownStyling: d.markdownStyling === 'true',
+  keybindings: parseJsonObject(d.keybindings),
+  terminalKeys: parseKeyLines(d.terminalKeys),
+  appTheme: d.appTheme as AppThemeId,
+  terminalTheme: d.terminalTheme as TerminalThemeId, // validated for real by sanitizeSettings (here and in main)
+  statusQuietMs: num(d.statusQuietMs),
+  statusMinWorkMs: num(d.statusMinWorkMs),
+  statusEchoMs: num(d.statusEchoMs),
+  notifyEnabled: d.notifyEnabled === 'true',
+  gitPollMs: num(d.gitPollMs)
+})
