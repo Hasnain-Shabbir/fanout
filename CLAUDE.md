@@ -15,6 +15,7 @@ Extra working rules live in `.claude/rules/` (commit format `type(scope): messag
 - `src/preload/index.ts` the only bridge to the renderer. `src/renderer/src/` React UI. `src/shared/types.ts` shared types.
 
 ## Rules (do not break)
+- **File size:** no `.ts`, `.tsx`, `.css`, `.mjs` or test file over 400 lines. `scripts/check-max-lines.mjs` runs first in `npm test` and fails the build. Split by feature (hook, component, `lib/` helper) before a file grows, never by cutting a function in half.
 - **Git:** only via `execFile('git', argsArray)` in `git/git.ts`. Never build shell strings. Branch/base values starting with `-` are rejected; paths are passed after `--`.
 - **IPC:** every main handler goes through `handle()` (returns `{ok,error}`; real stderr reaches the UI). Any handler taking a worktree path must validate it with `knownWorktree()` (path must be in `git worktree list` of a known project). Add new channels to preload explicitly; renderer has no Node access (`contextIsolation`, `sandbox`).
 - **Process spawns:** every short-lived child (git, lsof, tool probes) goes through `proc/limiter.ts` `limited()` (cap 4, retries EAGAIN/EMFILE). Never `execFile` directly in a poll path. A failed worktree refresh keeps the last good list in the renderer.

@@ -9,7 +9,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run",
+    "test": "node scripts/check-max-lines.mjs && vitest run",
     "postinstall": "electron-builder install-app-deps",
     "package": "npm run build && electron-builder --mac dir --arm64",
     "package:dmg": "npm run build && electron-builder --mac dmg --arm64",
