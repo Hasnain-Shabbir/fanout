@@ -31,6 +31,7 @@ try {
   // Polling is >= 5s: force a refresh by collapsing/expanding is racy, so just wait for the next tick.
   await page.waitForSelector(`.wt-row[data-wt="srv-a"] .srv-pill[data-port="${port}"]`, { timeout: 30000 })
   check('the server shows as a port pill on its own worktree', true)
+  check('the Running strip lists it with its port', (await page.locator(`[data-testid="running-strip"] .run-row[data-port="${port}"]`).count()) === 1)
   check('the main worktree has no server pill', (await page.locator('.wt-row[data-wt="main"] .srv-pill').count()) === 0)
 
   await page.click('.wt-row[data-wt="srv-a"]')
@@ -79,6 +80,18 @@ try {
     })
     return { sv, prt }
   }
+  // Several servers on one worktree: ONE count pill on the row, one strip row each, Stop from the strip.
+  const m1 = await startServer()
+  const m2 = await startServer()
+  await page.waitForSelector('.wt-row[data-wt="srv-a"] .srv-pill[data-count="2"]', { timeout: 30000 })
+  check('two servers on one worktree show as a single count pill', (await page.locator('.wt-row[data-wt="srv-a"] .srv-pill').count()) === 1)
+  check('the strip has a row for each', (await page.locator('[data-testid="running-strip"] .run-row').count()) === 2)
+  await page.click(`[data-testid="run-stop-${m1.prt}"]`)
+  await page.waitForSelector(`.wt-row[data-wt="srv-a"] .srv-pill[data-port="${m2.prt}"]`, { timeout: 30000 })
+  check('Stop in the strip ends one server and the row shows the remaining port', true)
+  await page.click(`[data-testid="run-stop-${m2.prt}"]`)
+  await page.waitForSelector('[data-testid="running-strip"]', { state: 'detached', timeout: 30000 })
+  check('the strip disappears when nothing is running', true)
   const second = await startServer()
   server = second.sv
   await page.click('[data-testid="open-servers"]')
