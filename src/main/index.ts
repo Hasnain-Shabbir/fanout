@@ -11,6 +11,7 @@ import { sanitizeSettings, validateLabel, validatePostCreateCommand } from '../s
 import { adviceFor, parseCommandV, type ToolStatus } from '../shared/tools'
 import { defaultSessionsDir, isSessionId, latestReply, latestUsage, listSessions } from './claude/sessions'
 import { ConfigStore } from './config/store'
+import { DATA_DIR_NAME, migrateLegacyDataDir } from './config/migrateDataDir'
 import { GitError, addWorktree, initRepoWithCommit, branchInfo, copyCandidates, diffSummary, fileDiff, listFiles, isPathIgnored, listWorktrees, removeWorktree, repoStatuses, repoToplevel } from './git/git'
 import { isInside, resolveInsideWorktree } from './links/links'
 import { readWorktreeFile, writeWorktreeFile } from './worktree/editFile'
@@ -49,8 +50,9 @@ process.on('uncaughtException', (e) => console.error('[main] uncaughtException:'
 process.on('unhandledRejection', (e) => console.error('[main] unhandledRejection:', (e as Error)?.message ?? e))
 
 app.setName('Fanout')
-// WT_CLAUDE_DATA_DIR is for tests only; default is ~/Library/Application Support/wt-claude
-app.setPath('userData', process.env.WT_CLAUDE_DATA_DIR || join(app.getPath('appData'), 'wt-claude'))
+// FANOUT_DATA_DIR is for tests only; default is ~/Library/Application Support/Fanout (copied once from the pre-rename folder).
+if (!process.env.FANOUT_DATA_DIR) migrateLegacyDataDir(app.getPath('appData'))
+app.setPath('userData', process.env.FANOUT_DATA_DIR || join(app.getPath('appData'), DATA_DIR_NAME))
 
 let win: BrowserWindow | null = null
 let store: ConfigStore
@@ -1002,7 +1004,7 @@ function buildMenu(): void {
 
 // Test-only (set by e2e/harness.mjs): run without ever showing, focusing or activating a window, so automated runs do not
 // steal focus from whatever the developer is doing. Not a user setting.
-const E2E_BACKGROUND = process.env.WT_CLAUDE_E2E_BG === '1'
+const E2E_BACKGROUND = process.env.FANOUT_E2E_BG === '1'
 
 function createWindow(): void {
   win = new BrowserWindow({
