@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { ContextReport } from '@shared/contextReport'
-import { Ico } from './components'
-import { fmtTokPrecise as fmtTok, isDeferred } from './lib/format'
-import { timeAgo } from './lib/time'
+import { Ico } from '../../components/ui/primitives'
+import { fmtTokPrecise as fmtTok, isDeferred } from '../../lib/format'
+import { timeAgo } from '../../lib/time'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 

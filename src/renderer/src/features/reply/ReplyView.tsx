@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { LatestReply } from '@shared/types'
-import { Ico } from './components'
+import { Ico } from '../../components/ui/primitives'
 import { Copy, RefreshCw } from 'lucide-react'
-import { timeAgo } from './lib/time'
+import { timeAgo } from '../../lib/time'
 
 interface Props {
   projectId: string

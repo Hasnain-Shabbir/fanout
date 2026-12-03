@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Bookmark, Trash2 } from 'lucide-react'
 import type { SavedWorkspace } from '@shared/types'
-import { Ico } from './components'
-import { timeAgo } from './lib/time'
+import { Ico } from '../../components/ui/primitives'
+import { timeAgo } from '../../lib/time'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const countPanes = (w: SavedWorkspace) => Object.keys(w.panes).length

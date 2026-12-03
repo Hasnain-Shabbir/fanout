@@ -11,7 +11,7 @@ import { css } from '@codemirror/lang-css'
 import { html } from '@codemirror/lang-html'
 import { markdown } from '@codemirror/lang-markdown'
 import { python } from '@codemirror/lang-python'
-import { editorLangFor, type EditorLang } from './lib/editorLang'
+import { editorLangFor, type EditorLang } from '../../lib/editorLang'
 
 /** Colours come only from the app theme's CSS variables, so every app theme (One Dark Pro included) restyles the editor. */
 const theme = EditorView.theme(

@@ -4,7 +4,7 @@ import remarkGfm from 'remark-gfm'
 import { Eye, FilePlus, FileText, Lock, Pencil, RefreshCw, Save, Trash2 } from 'lucide-react'
 import type { GroupFileEntry } from '@shared/groupFiles'
 import { validateGroupFilePath } from '@shared/groupFiles'
-import { Ico } from './components'
+import { Ico } from '../../components/ui/primitives'
 
 interface Props {
   groupId: string

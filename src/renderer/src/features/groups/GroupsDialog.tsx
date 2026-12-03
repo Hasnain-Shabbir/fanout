@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Code, FileText, FolderOpen, Layers, Plus, RefreshCw, Shuffle, Trash2, X } from 'lucide-react'
 import type { BranchInfo, Config, Group, GroupMember, ScopeImportResult, ScopeStatusInfo, Worktree } from '@shared/types'
-import { BranchSelect } from './BranchSelect'
-import { Ico } from './components'
+import { BranchSelect } from '../worktrees/BranchSelect'
+import { Ico } from '../../components/ui/primitives'
 import { generateGroupName } from '@shared/groupNames'
-import { timeAgo } from './lib/time'
-import { folderFor, worktreeLabel } from './lib/names'
+import { timeAgo } from '../../lib/time'
+import { folderFor, worktreeLabel } from '../../lib/names'
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const MAX_MEMBERS = 4

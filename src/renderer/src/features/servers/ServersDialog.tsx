@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Globe, RefreshCw, Square } from 'lucide-react'
 import type { Config, ServerInfo, Worktree } from '@shared/types'
-import { Ico } from './components'
+import { Ico } from '../../components/ui/primitives'
 
 interface Row {
   projectId: string

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { DiffFile, DiffMode, DiffSummary, FileDiff } from '@shared/types'
-import { Ico, StatusBadge } from './components'
-import { FileTypeIcon } from './MaterialIcon'
+import { Ico, StatusBadge } from '../../components/ui/primitives'
+import { FileTypeIcon } from '../../components/ui/MaterialIcon'
 import { RefreshCw, Copy, Columns2, Rows2, FolderTree } from 'lucide-react'
-import { annotateWordDiff, parsePatch, toSplit, type DiffLine } from './lib/diff'
-import { applyRanges, highlightLine, languageFor } from './lib/syntax'
+import { annotateWordDiff, parsePatch, toSplit, type DiffLine } from '../../lib/diff'
+import { applyRanges, highlightLine, languageFor } from '../../lib/syntax'
 
 interface Props {
   projectId: string

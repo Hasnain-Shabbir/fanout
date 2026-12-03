@@ -1,4 +1,4 @@
-import { fileIconStem, folderIconStem } from './lib/materialIcons'
+import { fileIconStem, folderIconStem } from '../../lib/materialIcons'
 
 // The SVGs are plain files next to index.html (see the materialIcons plugin in electron.vite.config.ts).
 function Svg({ stem, size, className }: { stem: string; size: number; className?: string }) {

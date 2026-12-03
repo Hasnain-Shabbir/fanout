@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, GitBranch, Search } from 'lucide-react'
-import { Ico } from './components'
-import { fuzzyRank } from './lib/fuzzy'
+import { Ico } from '../../components/ui/primitives'
+import { fuzzyRank } from '../../lib/fuzzy'
 
 interface Props {
   value: string

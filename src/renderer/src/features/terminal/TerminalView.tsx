@@ -7,9 +7,9 @@ import { comboFromEvent } from '@shared/keybindings'
 import { findFileLinks } from '@shared/links'
 import { resolveTerminalTheme, type AppThemeId } from '@shared/appThemes'
 import type { TerminalTheme, TerminalThemeId } from '@shared/terminalThemes'
-import { attachMarkdownStyling, type MarkdownStyling } from './lib/mdDecorations'
-import { DARK_PALETTE, LIGHT_PALETTE } from './lib/mdStyle'
-import { cursorIndex, deleteSequence, extendSelection, isEmptySel, isInsideRules, looksLikePromptRow, promptChars, selectedText, selectionCells, type PChar, type Sel, type SelectKey } from './lib/promptEdit'
+import { attachMarkdownStyling, type MarkdownStyling } from '../../lib/mdDecorations'
+import { DARK_PALETTE, LIGHT_PALETTE } from '../../lib/mdStyle'
+import { cursorIndex, deleteSequence, extendSelection, isEmptySel, isInsideRules, looksLikePromptRow, promptChars, selectedText, selectionCells, type PChar, type Sel, type SelectKey } from '../../lib/promptEdit'
 
 interface Props {
   ptyId: string

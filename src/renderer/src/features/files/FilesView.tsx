@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
 import { ChevronDown, ChevronRight, ExternalLink, Folder, FolderOpen, GitCompare, RefreshCw, Save, X } from 'lucide-react'
 import type { DiffStatus, FileList } from '@shared/types'
-import { Ico, StatusBadge } from './components'
+import { Ico, StatusBadge } from '../../components/ui/primitives'
 import { CodeEditor } from './CodeEditor'
-import { fuzzyScore } from './lib/fuzzy'
-import { FileTypeIcon, FolderTypeIcon } from './MaterialIcon'
-import { ancestorsOf, buildTree, changedFolders, visibleRows, type TreeNode } from './lib/fileTree'
+import { fuzzyScore } from '../../lib/fuzzy'
+import { FileTypeIcon, FolderTypeIcon } from '../../components/ui/MaterialIcon'
+import { ancestorsOf, buildTree, changedFolders, visibleRows, type TreeNode } from '../../lib/fileTree'
 
 interface Props {
   projectId: string
