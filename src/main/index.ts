@@ -44,7 +44,7 @@ for (const s of [process.stdout, process.stderr]) {
 process.on('uncaughtException', (e) => console.error('[main] uncaughtException:', e?.message ?? e))
 process.on('unhandledRejection', (e) => console.error('[main] unhandledRejection:', (e as Error)?.message ?? e))
 
-app.setName('WT Code')
+app.setName('Fanout')
 // WT_CLAUDE_DATA_DIR is for tests only; default is ~/Library/Application Support/wt-claude
 app.setPath('userData', process.env.WT_CLAUDE_DATA_DIR || join(app.getPath('appData'), 'wt-claude'))
 

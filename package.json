@@ -13,7 +13,7 @@
     "postinstall": "electron-builder install-app-deps",
     "package": "npm run build && electron-builder --mac dir --arm64",
     "package:dmg": "npm run build && electron-builder --mac dmg --arm64",
-    "install-local": "npm run package && rm -rf \"/Applications/WT Code.app\" /Applications/wt-claude.app && cp -R \"dist/mac-arm64/WT Code.app\" /Applications/ && xattr -dr com.apple.quarantine \"/Applications/WT Code.app\" && echo Installed to /Applications/WT Code.app",
+    "install-local": "npm run package && rm -rf \"/Applications/Fanout.app\" \"/Applications/WT Code.app\" /Applications/wt-claude.app && cp -R \"dist/mac-arm64/Fanout.app\" /Applications/ && xattr -dr com.apple.quarantine \"/Applications/Fanout.app\" && echo Installed to /Applications/Fanout.app",
     "e2e": "npm run build && node e2e/run.mjs",
     "e2e:packaged": "npm run package && node e2e/packaged.e2e.mjs",
     "e2e:dev": "node e2e/dev.e2e.mjs"
@@ -48,7 +48,7 @@
   },
   "build": {
     "appId": "local.wt-claude",
-    "productName": "WT Code",
+    "productName": "Fanout",
     "icon": "build/icon.icns",
     "files": [
       "out/**",

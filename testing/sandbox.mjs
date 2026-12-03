@@ -24,7 +24,7 @@ if (!existsSync(join(playground, 'acme-api'))) {
 }
 if (argv.includes('--reset')) rmSync(sandbox, { recursive: true, force: true })
 
-const candidates = [opt('--app'), join(ROOT, 'dist/mac-arm64/WT Code.app'), '/Applications/WT Code.app'].filter(Boolean)
+const candidates = [opt('--app'), join(ROOT, 'dist/mac-arm64/Fanout.app'), '/Applications/Fanout.app'].filter(Boolean)
 const appPath = candidates.find((p) => existsSync(p))
 if (!appPath) {
   console.error('No built app found. Run `npm run package` first (or pass --app "<path>.app").')
@@ -102,7 +102,7 @@ const env = {
   WT_CLAUDE_SESSIONS_DIR: sessions,
   ...(real ? {} : { ZDOTDIR: zdot })
 }
-const exe = join(appPath, 'Contents', 'MacOS', 'WT Code')
+const exe = join(appPath, 'Contents', 'MacOS', 'Fanout')
 console.log(`Sandbox:     ${sandbox}
 App:         ${appPath}
 Claude:      ${real ? 'REAL (your claude, sandboxed config)' : 'FAKE (type "help" in a Claude tab)'}

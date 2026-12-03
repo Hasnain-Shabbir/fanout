@@ -1,4 +1,4 @@
-// Smoke test of the PACKAGED app (dist/mac-arm64/WT Code.app): launches, adds a project, creates a worktree,
+// Smoke test of the PACKAGED app (dist/mac-arm64/Fanout.app): launches, adds a project, creates a worktree,
 // terminal shows claude/prompt, quits without leaving pty processes. Same sandbox rules as the other e2e files.
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'

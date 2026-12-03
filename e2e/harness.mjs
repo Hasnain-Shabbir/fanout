@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path'
 import { _electron as electron } from 'playwright-core'
 
 export const ROOT = resolve(new URL('..', import.meta.url).pathname)
-export const APP_BIN = process.env.WT_APP_BIN || join(ROOT, 'dist/mac-arm64/WT Code.app/Contents/MacOS/WT Code')
+export const APP_BIN = process.env.WT_APP_BIN || join(ROOT, 'dist/mac-arm64/Fanout.app/Contents/MacOS/Fanout')
 
 let failures = 0
 export const check = (name, ok, detail = '') => {
