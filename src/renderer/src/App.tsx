@@ -995,7 +995,7 @@ export function App() {
     window.addEventListener('mouseup', up)
   }
 
-  /** ⌘J / the "need attention" line: jump to the next terminal that is waiting for you. */
+  /** ⌘J / the "needs you" line: jump to the next terminal that is waiting for you. */
   const jumpAttention = () => {
     const waiting = termsRef.current.filter((t) => snapRef.current.pty[t.id] === 'needs-input')
     if (!waiting.length) return
@@ -1307,8 +1307,8 @@ export function App() {
           {needsCount > 0 && (
             <div className="sb-attn">
               <button type="button" data-testid="attention" onClick={jumpAttention}>
-                <span className="amber-dot" />
-                <span className="grow">{needsCount} need{needsCount === 1 ? 's' : ''} attention</span>
+                <span className="dot needs-input" />
+                <span className="grow">{needsCount} {needsCount === 1 ? 'needs' : 'need'} you</span>
                 <Kbd>⌘J</Kbd>
               </button>
             </div>
