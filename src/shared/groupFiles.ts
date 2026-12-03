@@ -30,3 +30,15 @@ export function isGroupFileEditable(rel: string): boolean {
   if (GROUP_READONLY_FILES.includes(rel)) return false
   return !GROUP_READONLY_DIRS.includes(rel.split('/')[0])
 }
+
+export interface GroupFileEntry {
+  rel: string
+  size: number
+  mtimeMs: number
+  editable: boolean
+}
+export interface GroupFileContent {
+  content: string
+  mtimeMs: number
+  editable: boolean
+}

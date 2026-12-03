@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
+import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -61,6 +62,11 @@ const api = {
   groupScopeStatus: (id: string) => call<ScopeStatusInfo | null>('groups:scopeStatus', id),
   groupPrompt: (id: string, action: string, fromWorktreePath: string, toWorktreePath?: string) => call<GroupPromptResult>('groups:prompt', id, action, fromWorktreePath, toWorktreePath),
   groupKeepAdrs: (id: string) => call<{ dir: string; copied: string[]; skipped: string[] } | null>('groups:keepAdrs', id),
+  groupFiles: (id: string) => call<GroupFileEntry[]>('groups:files', id),
+  groupFileRead: (id: string, rel: string) => call<GroupFileContent>('groups:fileRead', id, rel),
+  groupFileWrite: (id: string, rel: string, content: string, mtimeMs: number, force?: boolean) => call<number>('groups:fileWrite', id, rel, content, mtimeMs, force),
+  groupFileCreate: (id: string, rel: string, content?: string) => call<GroupFileEntry>('groups:fileCreate', id, rel, content),
+  groupFileDelete: (id: string, rel: string) => call<void>('groups:fileDelete', id, rel),
   groupOpen: (id: string, target: 'finder' | 'editor') => call<void>('groups:open', id, target),
   saveWorkspace: (input: Omit<SavedWorkspace, 'id' | 'savedAt'>) => call<SavedWorkspace>('workspaces:save', input),
   deleteWorkspace: (id: string) => call<void>('workspaces:delete', id),

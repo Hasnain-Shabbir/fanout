@@ -5,19 +5,7 @@
  */
 import { closeSync, constants, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { GROUP_FILE_MAX_BYTES, GROUP_FILE_MAX_DEPTH, isGroupFileEditable, validateGroupFilePath } from '../../shared/groupFiles'
-
-export interface GroupFileEntry {
-  rel: string
-  size: number
-  mtimeMs: number
-  editable: boolean
-}
-export interface GroupFileContent {
-  content: string
-  mtimeMs: number
-  editable: boolean
-}
+import { GROUP_FILE_MAX_BYTES, GROUP_FILE_MAX_DEPTH, isGroupFileEditable, validateGroupFilePath, type GroupFileContent, type GroupFileEntry } from '../../shared/groupFiles'
 
 export const CHANGED_ON_DISK = 'CHANGED_ON_DISK'
 const MAX_ENTRIES = 500

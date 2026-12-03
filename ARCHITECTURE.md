@@ -76,6 +76,7 @@ Renderer → main, request/response:
 | `groups:prompt` | id, action, from worktree path [, to worktree path] → `{text, target}` | single-line pointer text built in main from the group's config (folder, roles); the renderer only puts it in a session's input box, never sends it |
 | `pty:create` + `groupId` | | Claude tabs only; main checks the worktree is a member and builds `--add-dir <group folder>` + the role pointer itself (the renderer sends only the id) |
 | `groups:keepAdrs` | id → `{dir, copied[], skipped[]}` or null | copies `decisions/*.md` (not the README) into a folder chosen in a native dialog; `COPYFILE_EXCL`, regular files only |
+| `groups:files` / `groups:fileRead` / `groups:fileWrite` / `groups:fileCreate` / `groups:fileDelete` | id (+ relative path, content, loaded mtime) | text files inside the group folder only (`groups/files.ts`): no symlinks, atomic save, refused if the file changed since it was read (unless forced); `GROUP.md` and `scope/` are read-only |
 | `groups:open` | id, `finder`\|`editor` | opens the group folder; path derived in main |
 | `diff:summary` | projectId, worktree path, mode (`changes`\|`branch`) → `{files[], baseLabel, from, truncated}` | read-only `git diff` (`--no-optional-locks`); `changes` = working tree vs HEAD + untracked, `branch` = vs merge-base with the default branch; capped at 500 files |
 | `diff:file` | projectId, worktree path, mode, file path → `{patch, binary, truncated}` | the file must be in the recomputed change list (never a raw renderer path); patch capped at 1 MB |
