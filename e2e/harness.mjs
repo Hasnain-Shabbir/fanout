@@ -2,7 +2,7 @@
 // WT_CLAUDE_DATA_DIR (config), a temp WT_CLAUDE_SESSIONS_DIR (never ~/.claude), a fake `claude`
 // and a temp ZDOTDIR so the user's real zsh startup files are not used.
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron } from 'playwright-core'
@@ -114,6 +114,9 @@ export function seedConfig(sb, patch = {}) {
 }
 
 export async function launch(sb, { packaged = !!process.env.WT_E2E_PACKAGED, extraEnv = {} } = {}) {
+  // Flows that did not seed a config run on the plain terminal baseline (no width cap, 100% line height, no markdown colour),
+  // so they test their own feature and not the readable defaults; flows that seed their own config see the real defaults.
+  if (!existsSync(join(sb.data, 'config.json'))) seedConfig(sb, { settings: { fontSize: 13, lineHeightPct: 100, readingWidthCols: 0, minimumContrastRatio: 1, markdownStyling: false } })
   const env = {
     ...process.env,
     SHELL: '/bin/zsh',

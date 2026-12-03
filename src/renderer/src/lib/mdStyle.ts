@@ -166,6 +166,8 @@ export interface Palette {
   marker: string
   heading: string
   code: string
+  /** Background of an inline `code` span (the chip). */
+  codeBg: string
   bullet: string
   bold: string
   hunk: string
@@ -181,6 +183,7 @@ export const DARK_PALETTE: Palette = {
   marker: '#707A8A',
   heading: '#A5B4FF',
   code: '#76E3EA',
+  codeBg: '#2B303B',
   bullet: '#A5B4FF',
   bold: '#FFE3A3',
   hunk: '#E3B341',
@@ -196,6 +199,7 @@ export const LIGHT_PALETTE: Palette = {
   marker: '#8A93A3',
   heading: '#2F4BB8',
   code: '#0E7C86',
+  codeBg: '#E6E9EF',
   bullet: '#2F4BB8',
   bold: '#7A4E00',
   hunk: '#9A6700',

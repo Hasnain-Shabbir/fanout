@@ -128,7 +128,7 @@ describe('terminal appearance settings', () => {
     expect(sanitizeSettings({ terminalTheme: 'reading' }).value.terminalTheme).toBe('reading')
   })
   it('reading width: 0 = off, otherwise clamped to 60-200, junk rejected', () => {
-    expect(DEFAULT_SETTINGS.readingWidthCols).toBe(0)
+    expect(DEFAULT_SETTINGS.readingWidthCols).toBe(110)
     expect(sanitizeSettings({ readingWidthCols: 0 }).value.readingWidthCols).toBe(0)
     expect(sanitizeSettings({ readingWidthCols: -5 }).value.readingWidthCols).toBe(0)
     expect(sanitizeSettings({ readingWidthCols: 10 }).value.readingWidthCols).toBe(60)
@@ -136,11 +136,11 @@ describe('terminal appearance settings', () => {
     expect(sanitizeSettings({ readingWidthCols: 9999 }).value.readingWidthCols).toBe(200)
     const bad = sanitizeSettings({ readingWidthCols: '100' })
     expect(bad.errors.readingWidthCols).toBeTruthy()
-    expect(bad.value.readingWidthCols).toBe(0)
+    expect(bad.value.readingWidthCols).toBe(110)
     expect(sanitizeSettings({ readingWidthCols: NaN }).errors.readingWidthCols).toBeTruthy()
   })
   it('minimum contrast: 1-21 with one decimal kept, junk rejected', () => {
-    expect(DEFAULT_SETTINGS.minimumContrastRatio).toBe(1)
+    expect(DEFAULT_SETTINGS.minimumContrastRatio).toBe(4.5)
     expect(sanitizeSettings({ minimumContrastRatio: 4.5 }).value.minimumContrastRatio).toBe(4.5)
     expect(sanitizeSettings({ minimumContrastRatio: 4.54 }).value.minimumContrastRatio).toBe(4.5)
     expect(sanitizeSettings({ minimumContrastRatio: 0 }).value.minimumContrastRatio).toBe(1)
@@ -148,17 +148,17 @@ describe('terminal appearance settings', () => {
     expect(sanitizeSettings({ minimumContrastRatio: 'high' }).errors.minimumContrastRatio).toBeTruthy()
     expect(sanitizeSettings({ minimumContrastRatio: Infinity }).errors.minimumContrastRatio).toBeTruthy()
   })
-  it('markdown styling is a boolean, off by default', () => {
-    expect(DEFAULT_SETTINGS.markdownStyling).toBe(false)
+  it('markdown styling is a boolean, on by default', () => {
+    expect(DEFAULT_SETTINGS.markdownStyling).toBe(true)
     expect(sanitizeSettings({ markdownStyling: true }).value.markdownStyling).toBe(true)
     const bad = sanitizeSettings({ markdownStyling: 'yes' })
     expect(bad.errors.markdownStyling).toBeTruthy()
-    expect(bad.value.markdownStyling).toBe(false)
+    expect(bad.value.markdownStyling).toBe(true)
   })
   it('an old settings object without the new fields gets the defaults', () => {
     const v = sanitizeSettings({ fontSize: 15 }).value
-    expect(v.markdownStyling).toBe(false)
-    expect(v.readingWidthCols).toBe(0)
-    expect(v.minimumContrastRatio).toBe(1)
+    expect(v.markdownStyling).toBe(true)
+    expect(v.readingWidthCols).toBe(110)
+    expect(v.minimumContrastRatio).toBe(4.5)
   })
 })

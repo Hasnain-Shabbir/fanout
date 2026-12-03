@@ -141,7 +141,7 @@ export function attachMarkdownStyling(t: Terminal, onCopy: (text: string) => voi
         const x = cell ? (cell[s.start] ?? s.start) : s.start
         const xEnd = cell ? (cell[s.end - 1] ?? s.end - 1) + 1 : s.end
         if (xEnd <= x) continue
-        push(t.registerDecoration({ marker, x, width: xEnd - x, foregroundColor: palette[s.kind as SpanKind] }))
+        push(t.registerDecoration({ marker, x, width: xEnd - x, foregroundColor: palette[s.kind as SpanKind], ...(s.kind === 'code' ? { backgroundColor: palette.codeBg } : {}) }))
       }
       if (st.fence?.open) push(addCopyButton(marker, palette))
       entries.push({ marker, text, decos })
