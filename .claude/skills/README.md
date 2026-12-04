@@ -14,7 +14,6 @@ Skills here are loaded by Claude Code when you work in this repo. They are short
 | `refactoring` | moving or splitting code without changing behaviour |
 | `code-review` | reviewing a diff or PR, or self-reviewing before opening one |
 | `file-size` | keeping every source file at or under 400 lines |
-| `typescript-advanced-types` | complex generic and conditional types |
 
 ## Optional external skills
 
