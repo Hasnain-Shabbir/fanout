@@ -1,7 +1,14 @@
-import { Menu, app } from 'electron'
+import { Menu, app, clipboard, shell } from 'electron'
+import { diagnosticsText } from '../../shared/diagnostics'
+import { ISSUES_URL, RELEASES_URL } from '../../shared/version'
 import { send } from './state'
 
 export function buildMenu(): void {
+  app.setAboutPanelOptions({
+    applicationName: 'Fanout',
+    copyright: 'MIT License © 2026 Hasnain Shabbir',
+    credits: 'Unofficial: not affiliated with Anthropic.\nOne real claude session per git worktree.'
+  })
   // Our shortcuts are handled in the renderer (so they work while xterm has focus and Cmd+W
   // closes a tab, not the window). The menu items only display them: registerAccelerator=false.
   const item = (label: string, action: string, accelerator: string): Electron.MenuItemConstructorOptions => ({
@@ -57,7 +64,28 @@ export function buildMenu(): void {
           { role: 'toggleDevTools' }
         ]
       },
-      { role: 'windowMenu' }
+      { role: 'windowMenu' },
+      {
+        role: 'help',
+        submenu: [
+          {
+            label: 'Copy Diagnostics',
+            click: () =>
+              clipboard.writeText(
+                diagnosticsText({
+                  appVersion: app.getVersion(),
+                  electron: process.versions.electron,
+                  chrome: process.versions.chrome,
+                  node: process.versions.node,
+                  arch: process.arch,
+                  macos: process.getSystemVersion()
+                })
+              )
+          },
+          { label: 'Report an Issue…', click: () => void shell.openExternal(ISSUES_URL) },
+          { label: 'Releases…', click: () => void shell.openExternal(RELEASES_URL) }
+        ]
+      }
     ])
   )
 }

@@ -17,3 +17,5 @@ export function isNewer(latest: string, current: string): boolean {
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]
   return false
 }
+
+export const ISSUES_URL = 'https://github.com/Hasnain-Shabbir/fanout/issues/new/choose'
