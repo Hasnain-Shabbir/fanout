@@ -55,7 +55,7 @@ renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> ma
 | `src/renderer/src/features/` | One folder per feature: `sidebar`, `panes` (`MainArea`, `PaneHead`), `terminal`, `files`, `diff`, `reply`, `groups`, `servers`, `workspaces`, `worktrees`, `projects`, `settings`, `hooks`, `quickswitch` |
 | `src/renderer/src/features/terminal/TerminalView.tsx` | One xterm.js per pty, kept mounted (hidden) while another worktree is shown; file-link provider; live font/scrollback/blink |
 | `src/renderer/src/lib/` | Pure helpers with tests: fuzzy ranking, shortcut mapping, sidebar tree |
-| `e2e/` | Playwright-for-Electron flows (see README), run against throwaway repos and dirs |
+| `e2e/` | Playwright-for-Electron flows (see CONTRIBUTING.md), run against throwaway repos and dirs |
 
 ## IPC contract
 
