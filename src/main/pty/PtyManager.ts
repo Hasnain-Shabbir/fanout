@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import * as pty from 'node-pty'
 import type { SessionLaunch, TerminalKind } from '../../shared/types'
 import { buildClaudeCommand, buildPostCreateInput } from '../claude/command'
+import { validDims } from './dims'
 import { killWithEscalation, shutdownAll, type ShutdownResult } from './killer'
 
 interface Entry {
@@ -52,11 +53,12 @@ export class PtyManager {
 
   spawn(opts: SpawnOptions): string {
     const id = randomUUID()
+    const dims = validDims(opts.cols, opts.rows) ?? { cols: 100, rows: 30 }
     // Login + interactive shell so PATH/nvm/etc. match the user's normal terminal.
     const proc = pty.spawn(opts.shell, ['-l', '-i'], {
       name: 'xterm-256color',
-      cols: Math.max(opts.cols, 2),
-      rows: Math.max(opts.rows, 2),
+      cols: dims.cols,
+      rows: dims.rows,
       cwd: opts.cwd,
       // FANOUT_PTY lets an opt-in status hook (see hooks/) say which terminal an event came from.
       env: { ...cleanEnv(process.env), FANOUT_PTY: id }
@@ -103,9 +105,10 @@ export class PtyManager {
   }
 
   resize(id: string, cols: number, rows: number): void {
-    if (cols < 2 || rows < 2) return
+    const dims = validDims(cols, rows)
+    if (!dims) return
     try {
-      this.ptys.get(id)?.proc.resize(cols, rows)
+      this.ptys.get(id)?.proc.resize(dims.cols, dims.rows)
     } catch {
       /* pty already closed */
     }

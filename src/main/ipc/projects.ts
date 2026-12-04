@@ -17,8 +17,9 @@ export function registerProjects(): void {
   handle('config:get', (): { config: Config; warning?: string } => ({ config: ctx.store.get(), warning: ctx.store.loadWarning }))
 
   handle('ui:setCollapsed', (id: string, collapsed: boolean) => {
+    if (typeof id !== 'string' || id.length === 0 || id.length > 200) throw new Error('Invalid id')
     ctx.store.update((c) => {
-      c.ui.collapsed[id] = collapsed
+      c.ui.collapsed[id] = collapsed === true
     })
   })
 
