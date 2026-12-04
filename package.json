@@ -16,7 +16,8 @@
     "install-local": "npm run package && rm -rf \"/Applications/Fanout.app\" \"/Applications/WT Code.app\" /Applications/wt-claude.app && cp -R \"dist/mac-arm64/Fanout.app\" /Applications/ && xattr -dr com.apple.quarantine \"/Applications/Fanout.app\" && echo Installed to /Applications/Fanout.app",
     "e2e": "npm run build && node e2e/run.mjs",
     "e2e:packaged": "npm run package && node e2e/packaged.e2e.mjs",
-    "e2e:dev": "node e2e/dev.e2e.mjs"
+    "e2e:dev": "node e2e/dev.e2e.mjs",
+    "package:dmg:x64": "npm run build && electron-builder --mac dmg --x64"
   },
   "devDependencies": {
     "@types/node": "^26.6.10",
@@ -79,15 +80,20 @@
     "mac": {
       "target": [
         {
-          "target": "dir",
+          "target": "dmg",
           "arch": [
-            "arm64"
+            "arm64",
+            "x64"
           ]
         }
       ],
       "category": "public.app-category.developer-tools",
       "identity": null,
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "artifactName": "Fanout-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "writeUpdateInfo": false
     }
   }
 }
