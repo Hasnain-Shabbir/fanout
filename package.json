@@ -2,6 +2,23 @@
   "name": "fanout",
   "version": "0.1.0",
   "description": "One Claude Code CLI session per git worktree, with a sidebar and embedded terminals",
+  "author": "Hasnain Shabbir",
+  "license": "MIT",
+  "homepage": "https://github.com/Hasnain-Shabbir/fanout#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hasnain-Shabbir/fanout.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Hasnain-Shabbir/fanout/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "git-worktree",
+    "electron",
+    "terminal",
+    "macos"
+  ],
   "main": "out/main/index.js",
   "private": true,
   "scripts": {
