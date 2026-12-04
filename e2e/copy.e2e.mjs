@@ -16,7 +16,7 @@ try {
   await page.mouse.click(box.x + 60, box.y + box.height / 2, { clickCount: 3 })
   await page.keyboard.press('Meta+Shift+C')
   await sleep(300)
-  const clip = await page.evaluate(() => navigator.clipboard.readText())
+  const clip = await app.evaluate(({ clipboard }) => clipboard.readText()) // main-side read: the page itself has no clipboard-read permission
   check('Cmd+Shift+C copies clean text (no indent, no border)', clip === 'Fix the CSV import', JSON.stringify(clip))
 } catch (e) {
   check('copy flow ran without exception', false, String(e))
