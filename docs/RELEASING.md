@@ -14,7 +14,7 @@ Versioning follows [SemVer](https://semver.org/): patch for fixes, minor for fea
    git add package.json package-lock.json CHANGELOG.md
    git commit -s -m "chore(release): vX.Y.Z"
    ```
-4. Open a `staging → main` pull request and merge it once CI passes.
+4. Open a `staging → main` pull request and merge it with a **merge commit** (not squash, so `staging` and `main` do not diverge) once CI passes.
 5. Tag the merge commit on `main` and push the tag:
    ```bash
    git switch main && git pull
@@ -30,3 +30,5 @@ Versioning follows [SemVer](https://semver.org/): patch for fixes, minor for fea
 - Builds are unsigned and not notarized, so first launch needs "Open Anyway" (see the README).
 - A bad release: delete the draft or mark the release as pre-release, fix forward, and tag the next patch. Never move or reuse a tag.
 - `THIRD_PARTY_NOTICES.md` is generated: run `node scripts/gen-third-party.mjs` after dependency changes.
+
+- Branch rules are applied with `scripts/apply-branch-rules.sh` once the repo is public (GitHub Free does not enforce them on private repos).

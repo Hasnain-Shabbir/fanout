@@ -45,6 +45,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Only staging may be merged into main
+        if: github.base_ref == 'main'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REF" != "staging" ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "main only accepts pull requests from staging. Open your PR into staging."; exit 1
+          fi
       - name: PR title is type(scope) message
         env:
           TITLE: ${{ github.event.pull_request.title }}
