@@ -7,7 +7,7 @@ import { isSessionId } from '../claude/sessions'
 import { userShell } from '../tools/resolve'
 import { groupFolder } from './groupLookup'
 import { knownWorktree, safeReal } from './guards'
-import { handle } from './handle'
+import { handle, trustedSender } from './handle'
 
 export function registerPty(): void {
   handle('pty:create', async (input: CreatePtyInput) => {
@@ -58,15 +58,18 @@ export function registerPty(): void {
     return id
   })
   // High-frequency; fire-and-forget. Ids are random pty ids from pty:create; unknown ids are no-ops.
-  ipcMain.on('pty:write', (_e, id: string, data: string) => {
+  ipcMain.on('pty:write', (e, id: string, data: string) => {
+    if (!trustedSender(e)) return
     ctx.status.input(id)
     ctx.ptys.write(id, data)
   })
-  ipcMain.on('pty:resize', (_e, id: string, cols: number, rows: number) => {
+  ipcMain.on('pty:resize', (e, id: string, cols: number, rows: number) => {
+    if (!trustedSender(e)) return
     ctx.status.resize(id)
     ctx.ptys.resize(id, cols, rows)
   })
-  ipcMain.on('pty:kill', (_e, id: string) => {
+  ipcMain.on('pty:kill', (e, id: string) => {
+    if (!trustedSender(e)) return
     ctx.ptys.kill(id)
     ctx.status.remove(id) // tab closed by the user: forget it (an already-exited tab has no pty left to kill)
   })

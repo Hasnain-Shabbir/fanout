@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, shell } from 'electron'
 import { E2E_BACKGROUND, ctx, send } from './state'
+import { isAllowedPermission, isAppUrl } from './trust'
 
 export function createWindow(): void {
   const win = new BrowserWindow({
@@ -21,10 +22,14 @@ export function createWindow(): void {
     }
   })
   ctx.win = win
-  // No remote content: block navigation and new windows; open external links in the browser.
+  // No remote content: block navigation away from our own page and new windows; open external links in the browser.
   win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('http://localhost')) e.preventDefault()
+    if (!isAppUrl(url, process.env.ELECTRON_RENDERER_URL)) e.preventDefault()
   })
+  // Deny every web permission except clipboard writes (the copy buttons).
+  const session = win.webContents.session
+  session.setPermissionRequestHandler((_wc, permission, done) => done(isAllowedPermission(permission)))
+  session.setPermissionCheckHandler((_wc, permission) => isAllowedPermission(permission))
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
