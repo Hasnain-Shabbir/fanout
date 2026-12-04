@@ -104,7 +104,7 @@ export function validateLabel(v: unknown, required = false): FieldResult<string 
   return { ok: true, value: t }
 }
 
-const BOOLEANS = ['autoStartClaude', 'notifyEnabled', 'cursorBlink', 'copyClean', 'markdownStyling'] as const
+const BOOLEANS = ['autoStartClaude', 'notifyEnabled', 'updateCheck', 'cursorBlink', 'copyClean', 'markdownStyling'] as const
 const NUMBERS = Object.keys(NUMBER_LIMITS) as (keyof typeof NUMBER_LIMITS)[]
 
 /**

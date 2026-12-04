@@ -26,7 +26,11 @@ function normalize(raw: unknown): Config {
     groups: Array.isArray(r.groups) ? r.groups.filter(isGroup) : d.groups,
     workspaces: sanitizeWorkspaces(r.workspaces),
     // Additive fields fall back to defaults here, so no schema bump is needed for them.
-    ui: { collapsed: { ...(r.ui?.collapsed ?? {}) }, sidebarHidden: r.ui?.sidebarHidden === true },
+    ui: {
+      collapsed: { ...(r.ui?.collapsed ?? {}) },
+      sidebarHidden: r.ui?.sidebarHidden === true,
+      ...(typeof r.ui?.updateCheckedAt === 'number' && Number.isFinite(r.ui.updateCheckedAt) ? { updateCheckedAt: r.ui.updateCheckedAt } : {})
+    },
     // Hand-edited garbage falls back per field (and numbers are clamped) instead of reaching the app.
     settings: sanitizeSettings(r.settings ?? {}, d.settings).value
   }

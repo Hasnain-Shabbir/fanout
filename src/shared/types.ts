@@ -44,6 +44,8 @@ export interface Settings {
   /** Output within this window after your keystroke or a resize is treated as echo/redraw, not work. */
   statusEchoMs: number
   notifyEnabled: boolean
+  /** Opt-in: ask GitHub once a day whether a newer release exists (the app's only network request). Applies live. */
+  updateCheck: boolean
   /** Git status polling interval for expanded projects. Clamped to >= 5000. */
   gitPollMs: number
   /** Blinking cursor repaints the terminal ~2x/sec forever, costing ~7% CPU per visible idle terminal. Off by default. */
@@ -161,7 +163,7 @@ export interface Config {
   groups: Group[]
   workspaces: SavedWorkspace[]
   /** collapsed: project ids and `group:<name>` keys. */
-  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean }
+  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
   settings: Settings
 }
 
@@ -322,6 +324,7 @@ export const DEFAULT_SETTINGS: Settings = {
   statusMinWorkMs: 5000,
   statusEchoMs: 400,
   notifyEnabled: true,
+  updateCheck: false,
   gitPollMs: 12000,
   cursorBlink: false,
   copyClean: false,

@@ -21,13 +21,14 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
   const [d, setD] = useState<Draft>(() => toDraft(settings))
   const [serverError, setServerError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  const [update, setUpdate] = useState<{ text: string; available: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [checking, setChecking] = useState(false)
   const errors = sanitizeSettings(fromDraft(d), settings).errors
   const set = (k: keyof Draft, v: string) => { setD((x) => ({ ...x, [k]: v })); setSaved(null) }
   /** One click to the settings that read best: bigger text, roomier lines, soft theme. Still needs Save like any edit. */
   const applyReadable = () => { setD((x) => ({ ...x, fontSize: '14', lineHeightPct: '125', letterSpacing: '0', terminalTheme: 'reading', readingWidthCols: '110', minimumContrastRatio: '4.5', markdownStyling: 'true', fontFamily: '"SF Mono", Menlo, Monaco, monospace' })); setSaved(null) }
-  const bool = (k: 'autoStartClaude' | 'notifyEnabled' | 'cursorBlink' | 'copyClean' | 'markdownStyling') => (
+  const bool = (k: 'autoStartClaude' | 'notifyEnabled' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'markdownStyling') => (
     <input type="checkbox" checked={d[k] === 'true'} onChange={(e) => set(k, String(e.target.checked))} data-testid={`set-${k}`} />
   )
   const numField = (k: keyof typeof NUMBER_LIMITS, label: string, hint: string) => (
@@ -59,7 +60,8 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
     { id: 'terminal', label: 'Terminal and theme' },
     { id: 'keyboard', label: 'Keyboard' },
     { id: 'status', label: 'Status and notifications' },
-    { id: 'tools', label: 'Tools' }
+    { id: 'tools', label: 'Tools' },
+    { id: 'updates', label: 'Updates' }
   ]
   const [section, setSection] = useState('claude')
   const scroller = useRef<HTMLDivElement>(null)
@@ -222,6 +224,18 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
             </div>
           ))}
           <button type="button" disabled={checking} onClick={() => { setChecking(true); void onRecheck().finally(() => setChecking(false)) }}>{checking ? 'Checking…' : 'Check tools'}</button>
+        </fieldset>
+
+        <fieldset id="set-sec-updates" data-testid="updates">
+          <legend>Updates</legend>
+          <label><span className="inline">{bool('updateCheck')} Check for updates once a day</span>
+            <small>Off by default, applies live. It sends one request to api.github.com asking for the latest release: no identifier and no usage data, and nothing is downloaded. You install a new version yourself.</small>
+          </label>
+          <div className="row">
+            <button type="button" data-testid="update-check" onClick={() => { setUpdate({ text: 'Checking…', available: false }); void window.api.updateCheck().then((r) => setUpdate(r.status === 'available' ? { text: `Version ${r.latest} is available.`, available: true } : r.status === 'current' ? { text: `You are up to date (latest is ${r.latest}).`, available: false } : { text: `Could not check: ${r.error}`, available: false }), (e) => setUpdate({ text: errMsg(e), available: false })) }}>Check now</button>
+            {update?.available && <button type="button" data-testid="update-open" onClick={() => void window.api.updateOpenReleases().catch(() => undefined)}>Open the releases page</button>}
+          </div>
+          {update && <div className="hint tight" data-testid="update-result">{update.text}</div>}
         </fieldset>
 
         {serverError && <pre className="err">{serverError}</pre>}

@@ -3,7 +3,7 @@ import { decodeSend, encodeSend } from '@shared/keybindings'
 import type { TerminalThemeId } from '@shared/terminalThemes'
 import type { Settings } from '@shared/types'
 
-export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; cursorBlink: string; copyClean: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
+export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; updateCheck: string; cursorBlink: string; copyClean: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
 
 export const toDraft = (s: Settings): Draft => ({
   autoStartClaude: String(s.autoStartClaude),
@@ -28,6 +28,7 @@ export const toDraft = (s: Settings): Draft => ({
   statusMinWorkMs: String(s.statusMinWorkMs),
   statusEchoMs: String(s.statusEchoMs),
   notifyEnabled: String(s.notifyEnabled),
+  updateCheck: String(s.updateCheck),
   gitPollMs: String(s.gitPollMs)
 })
 
@@ -78,5 +79,6 @@ export const fromDraft = (d: Draft) => ({
   statusMinWorkMs: num(d.statusMinWorkMs),
   statusEchoMs: num(d.statusEchoMs),
   notifyEnabled: d.notifyEnabled === 'true',
+  updateCheck: d.updateCheck === 'true',
   gitPollMs: num(d.gitPollMs)
 })

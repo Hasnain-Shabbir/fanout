@@ -4,6 +4,7 @@ import { E2E_BACKGROUND } from './app/state'
 import { buildMenu } from './app/menu'
 import { installQuitHandler } from './app/quit'
 import { initServices, startHookWatcher } from './app/services'
+import { maybeCheckForUpdate } from './app/updates'
 import { createWindow } from './app/window'
 import { DATA_DIR_NAME, migrateLegacyDataDir } from './config/migrateDataDir'
 import { registerIpc } from './ipc'
@@ -32,6 +33,7 @@ void app.whenReady().then(() => {
   startHookWatcher()
   buildMenu()
   createWindow()
+  void maybeCheckForUpdate()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

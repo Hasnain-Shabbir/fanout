@@ -93,6 +93,9 @@ export function useWorktreeData(m: M1) {
     [refreshProject, refreshOpenSessions]
   )
 
+  // The opt-in daily update check found a newer release (main sends only the version number).
+  useEffect(() => window.api.onUpdateAvailable((v) => setToast(`Fanout ${v} is available. Settings > Updates has the link.`)), [setToast])
+
   // Remember which ptys have exited so their tab can show "Session ended".
   useEffect(() => window.api.pty.onExit((id, code) => setExits((e) => ({ ...e, [id]: code }))), [])
 

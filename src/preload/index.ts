@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
+import type { UpdateResult } from '../main/update/check'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -81,6 +82,9 @@ const api = {
   serverStop: (projectId: string, path: string, pid: number) => call<void>('servers:stop', projectId, path, pid),
   copyCandidates: (projectId: string) => call<{ name: string; dir: boolean }[]>('worktree:copyCandidates', projectId),
   checkTools: () => call<ToolStatus[]>('tools:check'),
+  updateCheck: () => call<UpdateResult>('update:check'),
+  updateOpenReleases: () => call<void>('update:openReleases'),
+  onUpdateAvailable: (cb: (version: string) => void) => on<[string]>('update:available', cb),
   checkLinks: (projectId: string, path: string, candidates: string[]) => call<boolean[]>('link:check', projectId, path, candidates),
   openLink: (projectId: string, path: string, ref: { path: string; line?: number; col?: number }) => call<void>('link:open', projectId, path, ref),
   reveal: (projectId: string, path: string) => call<void>('shell:reveal', projectId, path),

@@ -11,6 +11,15 @@ describe('sanitizeSettings', () => {
   it('rounds fractional numbers and accepts in-range values untouched', () => {
     expect(sanitizeSettings({ fontSize: 13.6, scrollback: 20000 }).value).toMatchObject({ fontSize: 14, scrollback: 20000 })
   })
+  it('keeps the update check off by default and only accepts a real boolean', () => {
+    expect(DEFAULT_SETTINGS.updateCheck).toBe(false)
+    expect(sanitizeSettings({ updateCheck: true }).value.updateCheck).toBe(true)
+    for (const bad of ['true', 1, null, 'on']) {
+      const { value, errors } = sanitizeSettings({ updateCheck: bad })
+      expect(errors.updateCheck).toBeDefined()
+      expect(value.updateCheck).toBe(false)
+    }
+  })
   it('never allows git polling faster than 5s', () => {
     expect(sanitizeSettings({ gitPollMs: 1 }).value.gitPollMs).toBe(5000)
   })
