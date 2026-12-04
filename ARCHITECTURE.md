@@ -13,6 +13,7 @@ renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> ma
 | `src/main/index.ts` | Bootstrap only: crash guards, data dir, then `initServices()`, `registerIpc()`, menu, window |
 | `src/main/app/` | `state.ts` (the shared `ctx`: window, store, ptys, status...), `services.ts` (creates them once), `window.ts`, `menu.ts`, `badge.ts`, `hookEvents.ts`, `quit.ts` |
 | `src/main/ipc/` | **All IPC handlers**, one file per domain (`projects`, `git`, `claude`, `pty`, `editor`, `files`, `settings`, `groups`, `groupFiles`, `workspaces`, `diff`, `servers`, `hooks`), registered from `index.ts`. `handle.ts` is the `{ok,error}` wrapper, `guards.ts` has `knownWorktree()` path validation |
+| `src/main/update/check.ts` | The opt-in update check: one GET for the latest release tag, bounded, no identifiers (tests inject `fetch`) |
 | `src/main/tools/resolve.ts` | Tool resolution via the login shell (`resolveTool`, `checkTools`, `run`) |
 | `src/main/git/git.ts` | The only code that runs git: `execFile('git', args[])`, never a shell string. Worktree list/add/remove, branch info, `status --porcelain=v2` (with `--no-optional-locks`). Rejects refs starting with `-`, passes paths after `--` |
 | `src/main/pty/PtyManager.ts` | Spawns `$SHELL -l -i` in a node-pty per terminal, then types the start line (`exec claude …`, or the post-create command) once the shell is quiet. Resize/write/kill, `killAll` on quit |
@@ -107,6 +108,8 @@ Renderer → main, request/response:
 | `link:open` | projectId, path, `{path, line?, col?}` | re-validates containment, then `code -g real:line:col`; rejects with "not inside this worktree" |
 | `settings:save` | partial settings → full Settings | re-validated/clamped in main; any invalid field rejects the whole save (nothing written) |
 | `tools:check` | → ToolStatus[] | git, claude, editor via `$SHELL -l -i -c 'command -v "$1"'` (fixed script, command passed as `$1`) |
+| `update:check` | → `{status:'available'|'current'|'error', latest?, error?}` | The app's only network request: one GET for the latest release tag (`main/update/check.ts`). Only on a user click here; the opt-in daily check is `app/updates.ts`. |
+| `update:openReleases` | → void | Opens the fixed releases URL (`shared/version.ts`) in the browser |
 | `hooks:preview` | projectId, mode (`install`\|`remove`) → `{scriptPath, scriptText, eventsPath, events, items[]}` | per non-prunable worktree (git's list): state, unified diff, digest of the file as read; nothing is written |
 | `hooks:apply` | projectId, mode, `[{path, digest}]` → `{written, unchanged, errors}` | `knownWorktree()` per path, re-reads and refuses if the digest changed since the preview, replans, writes `<worktree>/.claude/settings.local.json` atomically; creates the hook script in the data dir on install |
 | `workspace:chooseDir` | → path\|null | native folder dialog; the chosen real path is remembered as approved |
@@ -117,7 +120,7 @@ Renderer → main, request/response:
 
 Fire-and-forget (`ipcRenderer.send`): `pty:write`, `pty:resize`, `pty:kill` (ids are random pty ids; unknown ids are no-ops).
 
-Main → renderer events: `pty:data`, `pty:exit`, `status:update` (full snapshot), `notify:focus`, `app:action` (menu items), `app:focus`, `app:blur`.
+Main → renderer events: `update:available` (version string only), `pty:data`, `pty:exit`, `status:update` (full snapshot), `notify:focus`, `app:action` (menu items), `app:focus`, `app:blur`.
 
 ## Config
 
