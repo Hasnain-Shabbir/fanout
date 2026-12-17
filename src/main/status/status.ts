@@ -2,10 +2,13 @@
  * Status heuristics. PURE: no timers, no Electron, no I/O; the clock is always passed in.
  *
  * Signals (all derived from the pty byte stream; nothing is logged or persisted):
- *  - output recency: a terminal that produced (non-echo) output within `quietMs` is Working.
- *    Claude's spinner redraws continuously while it works, so silence means it stopped.
- *  - echo suppression: output within `echoMs` after the user's keystroke or a resize is the
- *    terminal echoing / redrawing, not Claude working, so it does not count as activity.
+ *  - output recency: a terminal that produced (non-echo) VISIBLE output within `quietMs` is Working.
+ *    Claude's spinner redraws characters continuously while it works, so silence means it stopped.
+ *    Chunks that are only escape codes (title updates, cursor show/hide, bare redraw moves) are not
+ *    work: an idle TUI can emit them forever, which used to keep the spinner on.
+ *  - echo suppression: output within `echoMs` after the user's keystroke, or `RESIZE_SETTLE_MS` after a
+ *    resize (a full transcript redraw can take seconds), is echo / redraw, not Claude working.
+ *  - a new terminal starts Idle and only becomes Working on real output.
  *  - terminal bell (BEL outside OSC sequences) after the last keystroke => Needs input.
  *  - prompt-like text in the last few hundred chars of output (permission / yes-no / trust
  *    prompts) once the terminal is quiet => Needs input. The tail is cleared on every keystroke,
@@ -30,6 +33,9 @@ export interface StatusThresholds {
 }
 
 export const TAIL_CHARS = 800
+
+/** Output this soon after a resize (or a tab being shown, which fits it) is a redraw. Each resize restarts it, so dragging the window extends it. */
+export const RESIZE_SETTLE_MS = 1500
 
 /** Matched against ANSI-stripped recent output. Tuned for Claude Code's permission dialogs. */
 export const PROMPT_PATTERNS: RegExp[] = [
@@ -94,7 +100,7 @@ export interface Activity {
   kind: TerminalKind
   exited: boolean
   startedAt: number
-  lastActivityAt: number // last non-echo output
+  lastActivityAt: number // last non-echo visible output; -Infinity = none yet
   lastInputAt: number // 0 = user never typed
   lastResizeAt: number
   bellAt: number
@@ -104,7 +110,8 @@ export interface Activity {
 }
 
 export function newActivity(kind: TerminalKind, now: number): Activity {
-  return { kind, exited: false, startedAt: now, lastActivityAt: now, lastInputAt: 0, lastResizeAt: 0, bellAt: 0, tail: '', hook: null }
+  // lastActivityAt = -Infinity: never active yet, so a fresh terminal is Idle until it prints something.
+  return { kind, exited: false, startedAt: now, lastActivityAt: Number.NEGATIVE_INFINITY, lastInputAt: 0, lastResizeAt: 0, bellAt: 0, tail: '', hook: null }
 }
 
 /** A validated hook event arrived for this terminal. Returns false if it carries no status (ignored). */
@@ -120,11 +127,12 @@ export function recordHook(a: Activity, event: HookEventName | string, notificat
 }
 
 export function recordOutput(a: Activity, data: string, now: number, thr: StatusThresholds): void {
-  const echo = now - a.lastInputAt < thr.echoMs || now - a.lastResizeAt < thr.echoMs
-  if (!echo) a.lastActivityAt = now
+  const text = stripAnsi(data)
+  const echo = now - a.lastInputAt < thr.echoMs || (a.lastResizeAt > 0 && now - a.lastResizeAt < Math.max(thr.echoMs, RESIZE_SETTLE_MS))
+  if (!echo && text.trim() !== '') a.lastActivityAt = now
   if (a.kind === 'claude') {
     if (hasBell(data)) a.bellAt = now
-    a.tail = (a.tail + stripAnsi(data)).slice(-TAIL_CHARS)
+    a.tail = (a.tail + text).slice(-TAIL_CHARS)
   }
 }
 
@@ -212,7 +220,7 @@ export class StatusTracker {
 
   add(id: string, meta: TermMeta, now: number): void {
     const act = newActivity(meta.kind, now)
-    this.entries.set(id, { meta, act, status: 'working', workStartedAt: now })
+    this.entries.set(id, { meta, act, status: 'idle', workStartedAt: null })
   }
 
   remove(id: string): void {

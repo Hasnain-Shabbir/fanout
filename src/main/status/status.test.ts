@@ -99,8 +99,25 @@ describe('classify', () => {
     recordResize(a, 20_000)
     recordOutput(a, 'redraw', 20_100, thr)
     expect(classify(a, 23_200, thr)).toBe('idle')
-    recordOutput(a, 'real work', 20_600, thr) // outside the echo window
-    expect(classify(a, 21_000, thr)).toBe('working')
+    recordOutput(a, 'still a redraw', 21_200, thr) // inside the 1.5 s resize window
+    expect(classify(a, 24_300, thr)).toBe('idle')
+    recordOutput(a, 'real work', 21_600, thr) // outside it
+    expect(classify(a, 22_000, thr)).toBe('working')
+  })
+  it('a fresh terminal is idle until it prints visible text', () => {
+    const a = newActivity('claude', 0)
+    expect(classify(a, 0, thr)).toBe('idle')
+    expect(nextCheckDelay(a, 0, thr)).toBeNull()
+  })
+  it.each([
+    ['a title update', '\x1b]0;✳ Claude Code\x07'],
+    ['cursor show/hide', '\x1b[?25l\x1b[?25h'],
+    ['a bare redraw move', '\x1b[2K\x1b[1A\x1b[G\r\n'],
+    ['forward moves only', '\x1b[3C\x1b[10C']
+  ])('escape-only output (%s) is not work', (_name, chunk) => {
+    const a = newActivity('claude', 0)
+    for (let ms = 1000; ms <= 60_000; ms += 2000) recordOutput(a, chunk, ms, thr)
+    expect(classify(a, 60_100, thr)).toBe('idle')
   })
   it('shell terminals never need input', () => {
     const a = newActivity('shell', 0)
@@ -149,8 +166,10 @@ describe('StatusTracker', () => {
     const t = new StatusTracker()
     t.add('a', META, 0)
     t.input('a', 1000)
-    for (let ms = 1500; ms <= 8000; ms += 500) t.output('a', 'spin', ms, thr)
-    expect(t.evaluate(8000, thr)).toEqual([]) // startup working -> still working, no change
+    t.output('a', 'spin', 1500, thr)
+    expect(t.evaluate(1500, thr)[0]).toMatchObject({ from: 'idle', to: 'working' })
+    for (let ms = 2000; ms <= 8000; ms += 500) t.output('a', 'spin', ms, thr)
+    expect(t.evaluate(8000, thr)).toEqual([])
     const ch = t.evaluate(12_000, thr)
     expect(ch).toHaveLength(1)
     expect(ch[0]).toMatchObject({ from: 'working', to: 'idle', notify: 'finished' })
@@ -158,7 +177,9 @@ describe('StatusTracker', () => {
   it('does not notify "finished" for startup output or short blips', () => {
     const t = new StatusTracker()
     t.add('a', META, 0)
+    expect(t.evaluate(0, thr)).toEqual([]) // starts idle
     t.output('a', 'startup', 2000, thr)
+    expect(t.evaluate(2000, thr)[0]).toMatchObject({ to: 'working' })
     expect(t.evaluate(6000, thr)[0]).toMatchObject({ to: 'idle', notify: undefined })
     t.input('a', 7000)
     t.output('a', 'blip', 7600, thr)
@@ -173,7 +194,7 @@ describe('StatusTracker', () => {
     t.output('s', 'Do you want to proceed?', 1000, thr)
     const ch = t.evaluate(5000, thr)
     expect(ch.find((c) => c.id === 'c')).toMatchObject({ to: 'needs-input', notify: 'needs-input' })
-    expect(ch.find((c) => c.id === 's')).toMatchObject({ to: 'idle', notify: undefined })
+    expect(ch.find((c) => c.id === 's')).toBeUndefined() // started idle, stays idle: no change, no notify
   })
   it('snapshot aggregates claude terminals per worktree and ignores shells', () => {
     const t = new StatusTracker()
@@ -195,7 +216,9 @@ describe('StatusTracker', () => {
   it('nextDelay is null when everything is settled (so the service can stop its timer)', () => {
     const t = new StatusTracker()
     t.add('a', META, 0)
-    expect(t.nextDelay(100, thr)).not.toBeNull()
+    expect(t.nextDelay(0, thr)).toBeNull() // a fresh terminal is settled until it prints
+    t.output('a', 'x', 1000, thr)
+    expect(t.nextDelay(1000, thr)).not.toBeNull()
     t.evaluate(5000, thr)
     expect(t.nextDelay(5000, thr)).toBeNull()
   })
@@ -234,6 +257,7 @@ describe('hook events vs heuristics (precedence)', () => {
   it('without hook events the heuristics decide exactly as before (the default)', () => {
     const a = newActivity('claude', 0)
     expect(a.hook).toBeNull()
+    recordOutput(a, 'x', 500, thr)
     expect(classify(a, 1000, thr)).toBe('working')
     expect(classify(a, 5000, thr)).toBe('idle')
   })
