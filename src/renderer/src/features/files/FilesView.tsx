@@ -14,10 +14,17 @@ interface Props {
   rect: CSSProperties
   onFocusPane: () => void
   onError: (e: unknown) => void
-  /** Ask to show this file in place (expand its folders, scroll to it, highlight it). A new object = a new request. */
-  reveal?: { path: string; n: number } | null
+  /** Ask to show this file in place (expand its folders, scroll to it, highlight it); `open` also opens it, at `line`. A new object = a new request. */
+  reveal?: FilesReveal | null
   /** True while any open file has unsaved edits (closing the tab asks first). */
   onDirtyChange: (dirty: boolean) => void
+}
+
+export interface FilesReveal {
+  path: string
+  n: number
+  open?: boolean
+  line?: number
 }
 
 const CHANGED = 'CHANGED_ON_DISK'
@@ -64,6 +71,8 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   const seenChanged = useRef(new Set<string>()) // changed files whose folders were already opened for the user
   const pendingScroll = useRef<string | null>(null)
   const reloaded = useRef(0)
+  const opened = useRef(0)
+  const [goto, setGoto] = useState<{ path: string; line: number; n: number } | null>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
   const seq = useRef(0)
@@ -131,6 +140,11 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
 
   useEffect(() => {
     if (!reveal || !data) return
+    if (reveal.open && opened.current !== reveal.n) {
+      // Opening goes through files:read (checked in main), so an ignored file that the tree does not list still opens.
+      opened.current = reveal.n
+      void openFile(reveal.path).then(() => setGoto(reveal.line ? { path: reveal.path, line: reveal.line, n: reveal.n } : null))
+    }
     if (!data.paths.includes(reveal.path)) {
       // The file may be newer than the list we hold: re-read once for this request.
       if (reloaded.current !== reveal.n) {
@@ -144,6 +158,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
     setOpen((o) => new Set([...o, ...ancestorsOf([reveal.path])]))
     setSelected(reveal.path)
     pendingScroll.current = reveal.path
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveal, data, load])
 
   useEffect(() => {
@@ -357,6 +372,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
                 value={text}
                 onChange={(v) => setDrafts(({ [active]: _d, ...rest }) => (v === doc.disk ? rest : { ...rest, [active]: v }))}
                 onSave={() => void save()}
+                goto={goto?.path === active ? goto : null}
               />
             </div>
           </>

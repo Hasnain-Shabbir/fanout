@@ -1,9 +1,10 @@
 import type { Group, Project, SessionLaunch, Worktree } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { activateTerm, addTab, collapseEmpty, paneOfTerm, removeTerm, replaceTerm } from '../../lib/panes'
+import { activateTerm, addTab, collapseEmpty, leaves, paneOfTerm, removeTerm, replaceTerm, splitPane } from '../../lib/panes'
 import { modelLabel } from '@shared/models'
 import { closeWarning } from '../../lib/closeWarning'
 import { keyOf, shortTitle } from '../helpers'
+import type { FilesReveal } from '../../features/files/FilesView'
 import type { Term } from '../types'
 import type { M2 } from './useWorktreeData'
 
@@ -129,7 +130,7 @@ export function useTerminals(m: M2) {
   }
 
   // "Show in tree" (from the diff tab): open the worktree's Files tab beside it and ask it to reveal the file.
-  const [filesReveal, setFilesReveal] = useState<Record<string, { path: string; n: number }>>({})
+  const [filesReveal, setFilesReveal] = useState<Record<string, FilesReveal>>({})
   const revealInTree = (fromTermId: string, projectId: string, worktreePath: string, path: string) => {
     const p = config?.projects.find((x) => x.id === projectId)
     const wt = worktrees[projectId]?.find((w) => w.path === worktreePath)
@@ -137,6 +138,32 @@ export function useTerminals(m: M2) {
     openFiles(p, wt, paneOfTerm(layoutRef.current, fromTermId) ?? undefined)
     const t = termsRef.current.find((x) => x.kind === 'files' && x.projectId === projectId && x.worktreePath === worktreePath)
     if (t) setFilesReveal((m) => ({ ...m, [t.id]: { path, n: (m[t.id]?.n ?? 0) + 1 } }))
+  }
+
+  /**
+   * Open a worktree-relative file in that worktree's Files tab, at `line`. `besideOf`: keep that terminal visible: use the pane
+   * already showing the Files tab, else another pane, else split the terminal's pane to the right. Otherwise `paneId` / focused pane.
+   */
+  const openFileAt = (projectId: string, worktreePath: string, path: string, line?: number, opts: { paneId?: string; besideOf?: string } = {}) => {
+    const p = configRef.current?.projects.find((x) => x.id === projectId)
+    const wt = worktreesRef.current[projectId]?.find((w) => w.path === worktreePath)
+    if (!p || !wt) return
+    let paneId = opts.paneId
+    const from = opts.besideOf ? paneOfTerm(layoutRef.current, opts.besideOf) : undefined
+    if (from) {
+      const files = termsRef.current.find((x) => x.kind === 'files' && x.projectId === projectId && x.worktreePath === worktreePath)
+      const filesPane = files ? paneOfTerm(layoutRef.current, files.id) : undefined
+      paneId = filesPane && filesPane !== from ? filesPane : leaves(layoutRef.current.tree).find((id) => id !== from)
+      if (!paneId) {
+        const r = splitPane(layoutRef.current, from, 'row')
+        if (r) updateLayout(() => r.layout)
+        paneId = r?.paneId
+      }
+      if (files && filesPane === from && paneId) updateLayout((l) => addTab(removeTerm(l, files.id), files.id, paneId))
+    }
+    openFiles(p, wt, paneId)
+    const t = termsRef.current.find((x) => x.kind === 'files' && x.projectId === projectId && x.worktreePath === worktreePath)
+    if (t) setFilesReveal((m) => ({ ...m, [t.id]: { path, n: (m[t.id]?.n ?? 0) + 1, open: true, line } }))
   }
 
   /** Open (or show) the editable files of a group's own folder. One tab per group; anchored on the first member's worktree. */
@@ -170,7 +197,7 @@ export function useTerminals(m: M2) {
     closeTerm(id)
   }
 
-  return { openTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
+  return { openTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openFileAt, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
 }
 
 export type M3 = M2 & ReturnType<typeof useTerminals>
