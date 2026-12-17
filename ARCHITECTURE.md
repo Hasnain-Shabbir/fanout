@@ -108,6 +108,9 @@ Renderer → main, request/response:
 | `link:open` | projectId, path, `{path, line?, col?}` | re-validates containment, then `code -g real:line:col`; rejects with "not inside this worktree" |
 | `settings:save` | partial settings → full Settings | re-validated/clamped in main; any invalid field rejects the whole save (nothing written) |
 | `tools:check` | → ToolStatus[] | git, claude, editor via `$SHELL -l -i -c 'command -v "$1"'` (fixed script, command passed as `$1`) |
+| `notify:test` | → NotifyTestResult | shows a test notification; reports shown / failed (macOS's reason) / no answer within 4 s / unsupported |
+| `notify:lastError` | → string \| null | macOS's reason for the last refused notification (never terminal text) |
+| `notify:previewSound` | name → void | plays `/System/Library/Sounds/<name>.aiff` with `afplay` under `limited()`; name must be in the fixed list (`shared/notifications.ts`) |
 | `update:check` | → `{status:'available'|'current'|'error', latest?, error?}` | The app's only network request: one GET for the latest release tag (`main/update/check.ts`). Only on a user click here; the opt-in daily check is `app/updates.ts`. |
 | `update:openReleases` | → void | Opens the fixed releases URL (`shared/version.ts`) in the browser |
 | `hooks:preview` | projectId, mode (`install`\|`remove`) → `{scriptPath, scriptText, eventsPath, events, items[]}` | per non-prunable worktree (git's list): state, unified diff, digest of the file as read; nothing is written |

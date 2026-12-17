@@ -4,6 +4,7 @@ import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { UpdateResult } from '../main/update/check'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
+import type { NotifyTestResult } from '../shared/notifications'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -52,6 +53,9 @@ const api = {
   latestReply: (projectId: string, path: string) => call<LatestReply | null>('claude:latestReply', projectId, path),
   openInEditor: (projectId: string, path: string) => call<void>('editor:open', projectId, path),
   openProjectInEditor: (projectId: string) => call<void>('editor:openProject', projectId),
+  notifyTest: () => call<NotifyTestResult>('notify:test'),
+  notifyLastError: () => call<string | null>('notify:lastError'),
+  previewSound: (name: string) => call<void>('notify:previewSound', name),
   saveSettings: (patch: Partial<Settings> & { worktreeBaseDir?: string | null }) => call<Settings>('settings:save', patch),
   setProjectSetup: (id: string, input: { postCreateCommand: string | null; copyEnv: boolean; copyPaths?: string[] }) => call<void>('projects:setSetup', id, input),
   groupCreate: (input: { name: string; members: GroupMember[] }) => call<Group>('groups:create', input),

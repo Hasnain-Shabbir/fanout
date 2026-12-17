@@ -1,3 +1,4 @@
+import { DEFAULT_NOTIFY_SOUNDS, type NotifySounds } from './notifications'
 import { DEFAULT_TERMINAL_KEYS } from './keybindings'
 import type { AppThemeId } from './appThemes'
 import type { TerminalThemeId } from './terminalThemes'
@@ -44,6 +45,7 @@ export interface Settings {
   /** Output within this window after your keystroke or a resize is treated as echo/redraw, not work. */
   statusEchoMs: number
   notifyEnabled: boolean
+  notifySounds: NotifySounds
   /** Opt-in: ask GitHub once a day whether a newer release exists (the app's only network request). Applies live. */
   updateCheck: boolean
   /** Git status polling interval for expanded projects. Clamped to >= 5000. */
@@ -324,6 +326,7 @@ export const DEFAULT_SETTINGS: Settings = {
   statusMinWorkMs: 5000,
   statusEchoMs: 400,
   notifyEnabled: true,
+  notifySounds: { ...DEFAULT_NOTIFY_SOUNDS },
   updateCheck: false,
   gitPollMs: 12000,
   cursorBlink: false,

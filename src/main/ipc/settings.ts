@@ -2,6 +2,7 @@ import { sanitizeSettings } from '../../shared/settingsValidation'
 import type { Settings } from '../../shared/types'
 import { updateBadge } from '../app/badge'
 import { ctx } from '../app/state'
+import { playSound } from '../notify/sound'
 import { checkTools } from '../tools/resolve'
 import { handle } from './handle'
 
@@ -18,4 +19,8 @@ export function registerSettings(): void {
   })
 
   handle('tools:check', () => checkTools())
+  handle('notify:test', () => ctx.notifier.test())
+  handle('notify:lastError', () => ctx.notifier.lastError)
+  // Only a name from the fixed list is played (re-checked in playSound).
+  handle('notify:previewSound', (name: unknown) => playSound(name))
 }

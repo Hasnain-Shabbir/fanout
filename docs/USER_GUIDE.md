@@ -204,7 +204,9 @@ Good to know: hooks apply to sessions started **after** installing, and only aft
 
 With notifications on (Settings), macOS notifies you when a Claude session **needs your input**, and when one **finished** after working at least ~5 seconds on something you typed. Notifications say only `project / worktree`. Nothing fires for the worktree you are looking at in a focused window. Clicking a notification focuses that worktree. The dock badge counts worktrees needing input.
 
-If nothing appears, check **System Settings → Notifications** (unsigned builds are listed under Electron / Fanout).
+Fanout also plays a sound when Claude needs you (Glass by default; pick another or turn it off in **Settings → Status and notifications**, with a separate sound for "finished", off by default). The sound plays even when macOS blocks banners.
+
+If nothing appears, press **Send test notification** in the same Settings section: it tells you whether macOS showed the notification or refused it (and why). Then check **System Settings → Notifications → Fanout** and that Focus / Do Not Disturb is off.
 
 ### Jumping to the session that needs you
 
