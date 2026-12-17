@@ -84,10 +84,10 @@ export function Dialogs({ m }: { m: AppModel }) {
         <ProjectSetupDialog
           project={config.projects.find((x) => x.id === setupFor.id) ?? setupFor}
           onClose={() => setSetupFor(null)}
-          onSave={async (cmd, copyEnv, copyPaths) => {
+          onSave={async (cmd, copyEnv, copyPaths, model) => {
             const p = setupFor
             try {
-              await window.api.setProjectSetup(p.id, { postCreateCommand: cmd, copyEnv, copyPaths })
+              await window.api.setProjectSetup(p.id, { postCreateCommand: cmd, copyEnv, copyPaths, model })
               const { config: c } = await window.api.getConfig()
               setConfig({ ...c })
               setSetupFor(null)

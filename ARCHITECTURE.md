@@ -72,7 +72,7 @@ Renderer → main, request/response:
 | `projects:initRepo` | → Project | no args: initialises only the folder `projects:add` just returned as `needsInit`, once, after the renderer confirmed (`git init -b main` + empty initial commit, no files added) |
 | `projects:remove` / `projects:setMuted` / `projects:setGroup` | | remove never touches files |
 | `projects:rename` / `projects:setWorktreeName` / `projects:setSessionName` | `(id, name)` / `(id, path, name\|null)` / `(id, sessionId, name\|null)` | display names only (single line, <= 60 chars); worktree path checked with `knownWorktree()`, session id must be a UUID; nothing on disk, in git or under `~/.claude` is renamed |
-| `projects:setSetup` | id, `{postCreateCommand, copyEnv, copyPaths?}` | post-create command validated (single line, no control chars) |
+| `projects:setSetup` | id, `{postCreateCommand, copyEnv, copyPaths?, model?}` | post-create command validated (single line, no control chars); `model` via `validateModel` (alias or id, never flag-like). `pty:create` also takes a one-off `model` (Claude tabs only, re-validated); either becomes `--model <name>` quoted by `buildClaudeCommand` |
 | `git:worktrees` / `git:statuses` / `git:branches` | projectId → … | statuses poll uses `--no-optional-locks` |
 | `groups:create` / `groups:update` | `{name, members[{projectId, worktreePath, role}]}` | 1-4 members, each checked with `knownWorktree()`; folder `<data>/groups/<slug>` derived in main from a validated slug and scaffolded (never overwrites) |
 | `groups:remove` | id, deleteFolder | forgets the group; the folder is deleted only when asked (never through a symlink) |

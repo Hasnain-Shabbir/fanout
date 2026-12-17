@@ -149,6 +149,8 @@ Click a worktree. A terminal opens in that folder and runs `claude`. Click anoth
 
 Terminals live as long as the app does. Quitting the app ends all of them.
 
+
+**Choosing the model:** set a default per project in the project's **⋯ → Project settings** (an alias such as `opus`, `sonnet`, `haiku`, or a model id), or pick one for a single session from the worktree's **⋯** menu (**New session with Opus / Sonnet / Haiku**). The tab title shows the one-off choice. To switch the model of a session that is already running, use Claude's own `/model`.
 ### Tabs
 
 Each pane's tab strip has:

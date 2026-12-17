@@ -1,6 +1,7 @@
 import type { Group, Project, SessionLaunch, Worktree } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { activateTerm, addTab, collapseEmpty, paneOfTerm, removeTerm, replaceTerm } from '../../lib/panes'
+import { modelLabel } from '@shared/models'
 import { closeWarning } from '../../lib/closeWarning'
 import { keyOf, shortTitle } from '../helpers'
 import type { Term } from '../types'
@@ -14,7 +15,7 @@ export function useTerminals(m: M2) {
    * focused pane). Resolves to that terminal's id (undefined if it failed to start).
    */
   const openTerminal = useCallback(
-    async (p: Project, wt: Worktree, kind: 'claude' | 'shell', forceNew = false, launch?: SessionLaunch, label?: string, paneId?: string, group?: { id: string; title: string }): Promise<string | undefined> => {
+    async (p: Project, wt: Worktree, kind: 'claude' | 'shell', forceNew = false, launch?: SessionLaunch, label?: string, paneId?: string, group?: { id: string; title: string }, model?: string): Promise<string | undefined> => {
       const existing = termsRef.current.filter((t) => t.projectId === p.id && t.worktreePath === wt.path)
       const show = (id: string) => updateLayout((l) => (paneOfTerm(l, id) ? activateTerm(l, id) : addTab(l, id, paneId)))
       // Resuming a session that already has a tab: show that tab instead of starting a second copy.
@@ -30,11 +31,11 @@ export function useTerminals(m: M2) {
       }
       try {
         const newSessionId = kind === 'claude' && (!launch || launch.mode === 'new') ? crypto.randomUUID() : undefined
-        const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind, cols: 100, rows: 30, session: launch, groupId: group?.id, newSessionId })
+        const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind, cols: 100, rows: 30, session: launch, groupId: group?.id, newSessionId, model })
         const n = existing.filter((t) => t.kind === kind && (!t.launch || t.launch.mode === 'new')).length
         const title =
           launch?.mode === 'resume' ? `resume: ${shortTitle(label ?? launch.id.slice(0, 8))}` : launch?.mode === 'continue' ? 'continue' : kind === 'claude' ? (n ? `claude ${n + 1}` : 'claude') : n ? `shell ${n + 1}` : 'shell'
-        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? title, launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId }
+        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? (model ? `${title} · ${modelLabel(model)}` : title), launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId, model }
         termsRef.current = [...termsRef.current, term]
         setTerms(termsRef.current)
         updateLayout((l) => addTab(l, id, paneId))
@@ -67,7 +68,7 @@ export function useTerminals(m: M2) {
   const respawn = async (t: Term, launch: SessionLaunch | undefined) => {
     try {
       const newSessionId = !launch || launch.mode === 'new' ? crypto.randomUUID() : undefined
-      const id = await window.api.pty.create({ projectId: t.projectId, worktreePath: t.worktreePath, kind: 'claude', cols: 100, rows: 30, session: launch, groupId: t.groupId, newSessionId })
+      const id = await window.api.pty.create({ projectId: t.projectId, worktreePath: t.worktreePath, kind: 'claude', cols: 100, rows: 30, session: launch, groupId: t.groupId, newSessionId, model: t.model })
       window.api.pty.kill(t.id) // already dead; makes main forget its status entry
       const title = launch?.mode === 'continue' ? 'continue' : t.title
       const sessionId = launch?.mode === 'resume' ? launch.id : newSessionId

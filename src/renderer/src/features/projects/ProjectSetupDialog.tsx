@@ -1,11 +1,14 @@
 import { DEFAULT_COPY_PATHS, validateCopyPatterns } from '@shared/copyPaths'
+import { MODEL_ALIASES, validateModel } from '@shared/models'
 import { validatePostCreateCommand } from '@shared/settingsValidation'
 import type { Project } from '@shared/types'
 import { useEffect, useState } from 'react'
 import { errMsg } from '../../app/helpers'
 
-export function ProjectSetupDialog({ project, onClose, onSave }: { project: Project; onClose: () => void; onSave: (cmd: string | null, copyEnv: boolean, copyPaths: string[]) => void }) {
+export function ProjectSetupDialog({ project, onClose, onSave }: { project: Project; onClose: () => void; onSave: (cmd: string | null, copyEnv: boolean, copyPaths: string[], model: string | null) => void }) {
   const [cmd, setCmd] = useState(project.postCreateCommand ?? '')
+  const [model, setModel] = useState(project.model ?? '')
+  const mv = validateModel(model)
   const [copyEnv, setCopyEnv] = useState(project.copyEnv === true)
   const [paths, setPaths] = useState((project.copyPaths ?? [...DEFAULT_COPY_PATHS]).join('\n'))
   const [found, setFound] = useState<{ name: string; dir: boolean }[] | null>(null)
@@ -22,8 +25,13 @@ export function ProjectSetupDialog({ project, onClose, onSave }: { project: Proj
   const add = (n: string) => setPaths((p) => (has(n) ? p : `${p.trim() ? p.replace(/\n*$/, '\n') : ''}${n}`))
   return (
     <div className="modal-bg" onMouseDown={onClose}>
-      <form className="modal" data-testid="project-setup" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()} onSubmit={(e) => { e.preventDefault(); if (v.ok && pv.ok) onSave(v.value ?? null, copyEnv, pv.value) }}>
-        <h3>{project.name}: new-worktree setup</h3>
+      <form className="modal" data-testid="project-setup" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()} onSubmit={(e) => { e.preventDefault(); if (v.ok && pv.ok && mv.ok) onSave(v.value ?? null, copyEnv, pv.value, mv.value ?? null) }}>
+        <h3>{project.name}: project settings</h3>
+        <label>Default model for new Claude sessions
+          <input list="model-aliases" value={model} onChange={(e) => setModel(e.target.value)} placeholder="Claude's own default" spellCheck={false} data-testid="project-model" />
+          <datalist id="model-aliases">{MODEL_ALIASES.map((m) => <option key={m} value={m} />)}</datalist>
+        </label>
+        {mv.ok ? <div className="hint tight">Adds <code>--model {mv.value ?? '…'}</code> when a session starts. Empty = Claude's own default. A one-off choice from the worktree menu wins; <code>/model</code> changes a running session. New sessions only.</div> : <pre className="err" data-testid="project-model-error">{mv.error}</pre>}
         <label>Post-create command
           <input autoFocus value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder="pnpm install" data-testid="postcreate-input" />
         </label>
@@ -51,7 +59,7 @@ export function ProjectSetupDialog({ project, onClose, onSave }: { project: Proj
         </div>
         <div className="row">
           <button type="button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="primary" disabled={!v.ok || !pv.ok}>Save</button>
+          <button type="submit" className="primary" disabled={!v.ok || !pv.ok || !mv.ok}>Save</button>
         </div>
       </form>
     </div>

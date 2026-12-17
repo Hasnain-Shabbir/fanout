@@ -88,5 +88,5 @@ button.srv-link:hover:not(:disabled) { background: rgba(95, 211, 141, 0.16); bor
 .srv-more { font: 400 10.5px var(--mono); color: var(--faint); }
 .name-check { display: flex; flex-direction: column; gap: 6px; }
 .name-check:empty { display: none; }
-.name-check code { display: inline; padding: 1px 5px; }
+.name-check code, .modal .hint code { display: inline; padding: 1px 5px; }
 .name-check button { margin-left: 4px; }

@@ -10,6 +10,8 @@ export interface Project {
   group?: string
   /** Typed into a new shell tab (in the new worktree) after "Create worktree". Single line. Never run for worktrees that already existed. */
   postCreateCommand?: string
+  /** Default `--model` for new Claude sessions of this project (alias or model id; validated by `validateModel` on save and on use). */
+  model?: string
   /** Copy the files in `copyPaths` from the main checkout into new worktrees by default (plain file copy, never overwrites). */
   copyEnv?: boolean
   /** What to copy: paths relative to the main checkout (`.claude`, `.agents`, `.env*`). Absent = [`.env*`]. */
@@ -218,6 +220,8 @@ export interface CreatePtyInput {
   postCreate?: boolean
   /** Claude tabs only: the id the new conversation should use (`claude --session-id`), so the tab can be resumed later. Not with resume/continue. */
   newSessionId?: string
+  /** Claude tabs only: one-off `--model` for this session; wins over the project default. Validated in main. */
+  model?: string
 }
 
 /** One Claude session file for a worktree (read-only view; titles are shown in the UI only). */
