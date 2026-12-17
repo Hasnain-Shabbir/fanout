@@ -80,7 +80,8 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 
 | Shortcut | Action |
 |---|---|
-| ⌘P | Quick switcher: fuzzy search across all projects (needs-input worktrees listed first) |
+| ⌘P | Go to file in the focused worktree (`name:line`), opens in its Files tab |
+| ⌘⇧P | Quick switcher: fuzzy search across all projects (needs-input worktrees listed first) |
 | ⌘1 … ⌘9 | Jump to the Nth visible worktree (collapsed projects/groups are skipped) |
 | ⌘⇧[ / ⌘⇧] | Previous / next visible worktree (wraps) |
 | ⌘T | New shell tab in the current worktree |

@@ -108,6 +108,7 @@ Renderer → main, request/response:
 | `editor:openProject` | projectId | writes `<data>/workspaces/<project>-all-worktrees.code-workspace` (folders = git's worktree list; app-managed, rewritten atomically) and opens it with the editor; a single-worktree project just opens the folder |
 | `link:check` | projectId, path, candidates[] → boolean[] | which candidates are real files inside the worktree |
 | `link:open` | projectId, path, `{path, line?, col?}` | re-validates containment, then `code -g real:line:col`; rejects with "not inside this worktree" |
+| `link:resolve` | projectId, path, raw → string | same containment check; returns the worktree-relative path for the Files tab (the default click target, `Settings.fileLinks`) |
 | `settings:save` | partial settings → full Settings | re-validated/clamped in main; any invalid field rejects the whole save (nothing written) |
 | `tools:check` | → ToolStatus[] | git, claude, editor via `$SHELL -l -i -c 'command -v "$1"'` (fixed script, command passed as `$1`) |
 | `notify:test` | → NotifyTestResult | shows a test notification; reports shown / failed (macOS's reason) / no answer within 4 s / unsupported |
@@ -169,7 +170,7 @@ Every `TerminalView` stays mounted for its whole life; the layout only changes i
 
 ## Clickable file links
 
-Parsing (`shared/links.ts`) is pure and only proposes candidates. xterm's link provider in `TerminalView` asks `link:check` which candidates exist; only those are underlined. Existence and containment are decided in main by `resolveInsideWorktree`: resolve against the worktree, `realpath` both, require the real target to be inside the real worktree root (so `..` and symlinks cannot escape) and to be a regular file. A click calls `link:open`, which repeats the check before running `code -g file:line:col`.
+Parsing (`shared/links.ts`) is pure and only proposes candidates. xterm's link provider in `TerminalView` asks `link:check` which candidates exist; only those are underlined. Existence and containment are decided in main by `resolveInsideWorktree`: resolve against the worktree, `realpath` both, require the real target to be inside the real worktree root (so `..` and symlinks cannot escape) and to be a regular file. A click (by default) calls `link:resolve`, which repeats the check and returns the worktree-relative path; the renderer opens it in the Files tab (`files:read`, checked again). ⇧-click, or `fileLinks: 'editor'`, calls `link:open`, which repeats the check before running `code -g file:line:col`.
 
 ## Security posture
 
