@@ -51,7 +51,8 @@ export function buildMenu(): void {
       {
         label: 'View',
         submenu: [
-          item('Quick Switcher…', 'quick-switch', 'CmdOrCtrl+P'),
+          item('Go to File…', 'go-to-file', 'CmdOrCtrl+P'),
+          item('Switch Worktree…', 'quick-switch', 'CmdOrCtrl+Shift+P'),
           item('Toggle Sidebar', 'toggle-sidebar', 'CmdOrCtrl+B'),
           item('Split Right / Close Pane', 'toggle-split', 'CmdOrCtrl+\\'),
           item('Split Down', 'split-down', 'CmdOrCtrl+Shift+\\'),

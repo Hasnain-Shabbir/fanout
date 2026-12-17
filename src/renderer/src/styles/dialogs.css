@@ -90,3 +90,4 @@ button.srv-link:hover:not(:disabled) { background: rgba(95, 211, 141, 0.16); bor
 .name-check:empty { display: none; }
 .name-check code, .modal .hint code { display: inline; padding: 1px 5px; }
 .name-check button { margin-left: 4px; }
+.goto-dir { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

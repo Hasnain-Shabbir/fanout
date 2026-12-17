@@ -21,8 +21,9 @@ describe('combos', () => {
 })
 
 describe('app actions', () => {
-  it('defaults match the previous hard-coded shortcuts', () => {
-    expect(actionForEvent(ev('KeyP', { metaKey: true }))).toBe('quick-switch')
+  it('defaults: ⌘P goes to a file (like VS Code), ⌘⇧P switches worktree, the rest as before', () => {
+    expect(actionForEvent(ev('KeyP', { metaKey: true }))).toBe('go-to-file')
+    expect(actionForEvent(ev('KeyP', { metaKey: true, shiftKey: true }))).toBe('quick-switch')
     expect(actionForEvent(ev('Comma', { metaKey: true }))).toBe('open-settings')
     expect(actionForEvent(ev('Backslash', { metaKey: true }))).toBe('toggle-split')
     expect(actionForEvent(ev('Backslash', { metaKey: true, shiftKey: true }))).toBe('split-down')
@@ -34,7 +35,7 @@ describe('app actions', () => {
   it('an override replaces the default combo', () => {
     const o = { 'quick-switch': 'Cmd+Y' }
     expect(actionForEvent(ev('KeyY', { metaKey: true }), o)).toBe('quick-switch')
-    expect(actionForEvent(ev('KeyP', { metaKey: true }), o)).toBeNull()
+    expect(actionForEvent(ev('KeyP', { metaKey: true, shiftKey: true }), o)).toBeNull()
     expect(effectiveBindings(o)['new-shell']).toBe('Cmd+T')
   })
   it('validation: known actions, Cmd required, no duplicates, no digit jump hijack', () => {
