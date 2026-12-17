@@ -1,7 +1,8 @@
 import { DEFAULT_COPY_PATHS } from '../../shared/copyPaths'
 import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, RemoveWorktreeInput, WorktreeGitStatus } from '../../shared/types'
 import { ctx, pendingPostCreate } from '../app/state'
-import { addWorktree, branchInfo, copyCandidates, listWorktrees, removeWorktree, repoStatuses } from '../git/git'
+import { addWorktree, branchInfo, copyCandidates, listWorktrees, pruneWorktrees, removeWorktree, repoStatuses } from '../git/git'
+import { checkWorktreeName } from '../worktree/nameCheck'
 import { refreshProjectWorkspace } from '../workspace/projectWorkspace'
 import { copyIntoWorktree } from '../worktree/copyFiles'
 import { knownWorktree, project } from './guards'
@@ -40,6 +41,19 @@ export function registerGit(): void {
     ctx.ptys.killForWorktree(input.path)
     await refreshProjectWorkspace(p)
     return res
+  })
+
+  // Read-only: the create dialog asks this as you type.
+  handle('git:checkWorktreeName', async (projectId: string, name: string) => {
+    const p = project(projectId)
+    return checkWorktreeName(p.repoPath, String(name), await listWorktrees(p.repoPath), ctx.store.get().settings.worktreeBaseDir)
+  })
+
+  // Only after the renderer's confirm; prune only touches records whose folders are already gone.
+  handle('git:pruneWorktrees', async (projectId: string) => {
+    const p = project(projectId)
+    await pruneWorktrees(p.repoPath)
+    await refreshProjectWorkspace(p)
   })
 
   handle('worktree:copyCandidates', async (projectId: string) => {

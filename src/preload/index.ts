@@ -5,6 +5,7 @@ import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo,
 import type { UpdateResult } from '../main/update/check'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
 import type { NotifyTestResult } from '../shared/notifications'
+import type { NameConflict } from '../shared/worktreeName'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -45,6 +46,8 @@ const api = {
   listWorktrees: (projectId: string) => call<Worktree[]>('git:worktrees', projectId),
   listBranches: (projectId: string) => call<BranchInfo>('git:branches', projectId),
   addWorktree: (projectId: string, input: AddWorktreeInput) => call<AddWorktreeResult>('git:addWorktree', projectId, input),
+  checkWorktreeName: (projectId: string, name: string) => call<NameConflict | null>('git:checkWorktreeName', projectId, name),
+  pruneWorktrees: (projectId: string) => call<void>('git:pruneWorktrees', projectId),
   removeWorktree: (projectId: string, input: RemoveWorktreeInput) =>
     call<{ branchWarning?: string }>('git:removeWorktree', projectId, input),
   listSessions: (projectId: string, path: string) => call<SessionMeta[]>('claude:sessions', projectId, path),

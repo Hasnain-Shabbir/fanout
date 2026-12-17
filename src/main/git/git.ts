@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { limited } from '../proc/limiter'
 import { basename, dirname, join, resolve, sep } from 'node:path'
+import { WORKTREE_NAME_ERROR, isWorktreeName } from '../../shared/worktreeName'
 import type { BranchInfo, DiffFile, FileList, DiffMode, DiffStatus, DiffSummary, FileDiff, Worktree, WorktreeGitStatus } from '../../shared/types'
 
 export class GitError extends Error {
@@ -106,12 +107,13 @@ export async function branchInfo(repoPath: string): Promise<BranchInfo> {
   return { current, defaultBranch, branches }
 }
 
-const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
-
 export function validateWorktreeName(name: string): void {
-  if (!NAME_RE.test(name)) {
-    throw new Error('Worktree name may only contain letters, digits, ".", "_", "-" and must start with a letter or digit')
-  }
+  if (!isWorktreeName(name)) throw new Error(WORKTREE_NAME_ERROR)
+}
+
+/** Drops git's records of worktrees whose folders are gone. Only on the user's confirmed request. */
+export async function pruneWorktrees(repoPath: string): Promise<void> {
+  await git(['worktree', 'prune'], repoPath)
 }
 
 function validateRef(label: string, ref: string): void {
