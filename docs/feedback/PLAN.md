@@ -85,3 +85,31 @@ Decisions:
 - One "Clean up worktrees" view (sidebar + menu) across all projects. Rows show why listed (looks merged, missing folder, unused for N days), running servers, uncommitted files, unpushed commits. Tick several and Remove: asks before stopping servers (A5 dialog), `git worktree remove`, optional branch delete only if merged. Missing worktrees get the A4 Clean up. Memory per worktree after E1.
 - Worktrees with uncommitted files or unpushed commits are listed with a warning and need their own confirmation; never removed in a batch.
 - When every worktree of a group looks merged, also suggest removing the group; its folder is kept unless the user asks.
+
+## Second group (agreed 2026-12-18): B1, B4, D1, D3
+
+Branch `feat/feedback-group-2`, stacked on `fix/feedback-group-1`. PRs are opened later, in order.
+
+### B1: sidebar row hover clutter
+
+Status: planned. While a worktree row is hovered, its git/server badges hide and the hover actions take their place; the counts stay in the row tooltip. Row height stays fixed.
+
+### B4: model choice
+
+Status: planned.
+- Per-project default model in Project settings, and a one-off pick in the "New Claude session" menu (Default / Opus / Sonnet / Haiku).
+- Adds `--model <name>` through `buildClaudeCommand` (quoted like every arg). Names: the CLI aliases `opus`, `sonnet`, `haiku`, or a custom model id checked by a strict pattern.
+- Changing the model of a running session stays Claude's own `/model`. A global default stays in Settings → Claude args.
+
+### D1: go to file
+
+Status: planned.
+- ⌘P = "Go to file" in the focused worktree; the worktree switcher moves to ⌘⇧P. Both rebindable.
+- Source: the Files tab's list (`files:list`, git, untracked included, ignored excluded). Fuzzy match with the existing matcher. `name:42` opens at line 42.
+- Picking opens the file in that worktree's Files tab in the same pane (new tab, or the existing one).
+
+### D3: open file links in Fanout
+
+Status: planned.
+- Clicking a `path:line` link in Claude's output opens the worktree's Files tab beside the terminal (split) at that line. ⇧-click opens the external editor.
+- New setting "Open file links in: Fanout / editor", default Fanout, applies live. Same `knownWorktree()` + `resolveInsideWorktree()` check before anything opens.
