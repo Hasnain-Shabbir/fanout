@@ -49,6 +49,8 @@
 .row-actions { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 1px; padding-left: 14px; background: linear-gradient(90deg, transparent, var(--rowbg) 12px); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
 .project-row .row-actions { right: 26px; }
 .wt-row .row-actions { right: 28px; }
+/* The hover actions take the badges' place instead of being drawn over them; the counts stay in the row tooltip. */
+.wt-row:hover .git, .wt-row:hover .srv, .wt-row:focus-within .git, .wt-row:focus-within .srv { visibility: hidden; }
 .project-row:hover .row-actions, .wt-row:hover .row-actions, .live-row:hover .row-actions, .grp-card:hover .row-actions, .row-actions:focus-within { opacity: 1; pointer-events: auto; }
 .project-row .chev { margin-left: 2px; }
 .group-row { height: 26px; gap: 5px; padding: 0 6px; margin-top: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
