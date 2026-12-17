@@ -30,6 +30,7 @@ export const toDraft = (s: Settings): Draft => ({
   statusEchoMs: String(s.statusEchoMs),
   notifyEnabled: String(s.notifyEnabled),
   notifySounds: JSON.stringify(s.notifySounds),
+  fileLinks: s.fileLinks,
   updateCheck: String(s.updateCheck),
   gitPollMs: String(s.gitPollMs)
 })
@@ -81,6 +82,7 @@ export const fromDraft = (d: Draft) => ({
   statusMinWorkMs: num(d.statusMinWorkMs),
   statusEchoMs: num(d.statusEchoMs),
   notifySounds: parseJsonObject(d.notifySounds) as unknown as NotifySounds, // validated for real by sanitizeSettings
+  fileLinks: d.fileLinks as Settings['fileLinks'],
   notifyEnabled: d.notifyEnabled === 'true',
   updateCheck: d.updateCheck === 'true',
   gitPollMs: num(d.gitPollMs)

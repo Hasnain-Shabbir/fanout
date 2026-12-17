@@ -46,6 +46,7 @@ const api = {
   listWorktrees: (projectId: string) => call<Worktree[]>('git:worktrees', projectId),
   listBranches: (projectId: string) => call<BranchInfo>('git:branches', projectId),
   addWorktree: (projectId: string, input: AddWorktreeInput) => call<AddWorktreeResult>('git:addWorktree', projectId, input),
+  resolveLink: (projectId: string, path: string, raw: string) => call<string>('link:resolve', projectId, path, raw),
   checkWorktreeName: (projectId: string, name: string) => call<NameConflict | null>('git:checkWorktreeName', projectId, name),
   pruneWorktrees: (projectId: string) => call<void>('git:pruneWorktrees', projectId),
   removeWorktree: (projectId: string, input: RemoveWorktreeInput) =>

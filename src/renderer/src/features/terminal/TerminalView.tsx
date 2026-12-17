@@ -16,6 +16,8 @@ interface Props {
   projectId: string
   worktreePath: string
   onError: (e: unknown) => void
+  /** Click on a file link: `external` when ⇧ was held (open in the editor instead of Fanout). */
+  onOpenLink: (ref: { path: string; line?: number; col?: number }, external: boolean) => void
   visible: boolean
   /** Where the terminal sits (its tile). Only position/size change; the xterm stays mounted. */
   rect: CSSProperties
@@ -58,12 +60,14 @@ const xtermTheme = (id: TerminalThemeId, app: AppThemeId) => {
  * One xterm per pty. The component stays mounted (hidden with display:none) while the user
  * looks at another worktree, so scrollback and the running process are never lost.
  */
-export function TerminalView({ ptyId, projectId, worktreePath, onError, visible, rect, layoutKey, focused, onFocusPane, scrollback, fontSize, cursorBlink, copyClean, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio, markdownStyling, promptEdit, terminalKeys, appTheme }: Props) {
+export function TerminalView({ ptyId, projectId, worktreePath, onError, onOpenLink, visible, rect, layoutKey, focused, onFocusPane, scrollback, fontSize, cursorBlink, copyClean, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio, markdownStyling, promptEdit, terminalKeys, appTheme }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<Terminal | null>(null)
   const fit = useRef<FitAddon | null>(null)
   const onErrorRef = useRef(onError)
   onErrorRef.current = onError
+  const onOpenLinkRef = useRef(onOpenLink)
+  onOpenLinkRef.current = onOpenLink
   const onFocusPaneRef = useRef(onFocusPane)
   onFocusPaneRef.current = onFocusPane
   const focusedRef = useRef(focused)
@@ -143,7 +147,7 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, visible,
                 range: { start: { x: m.start + 1, y }, end: { x: m.end, y } },
                 text: m.text,
                 decorations: { underline: true, pointerCursor: true },
-                activate: () => void window.api.openLink(projectId, worktreePath, { path: m.path, line: m.line, col: m.col }).catch((e) => onErrorRef.current(e))
+                activate: (e: MouseEvent) => onOpenLinkRef.current({ path: m.path, line: m.line, col: m.col }, e.shiftKey)
               }))
           )
         )

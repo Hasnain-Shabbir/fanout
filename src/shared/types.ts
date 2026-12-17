@@ -48,6 +48,8 @@ export interface Settings {
   statusEchoMs: number
   notifyEnabled: boolean
   notifySounds: NotifySounds
+  /** Where a click on a file link in terminal output opens: the worktree's Files tab beside the terminal, or the external editor (⇧-click = the other one). Applies live. */
+  fileLinks: 'fanout' | 'editor'
   /** Opt-in: ask GitHub once a day whether a newer release exists (the app's only network request). Applies live. */
   updateCheck: boolean
   /** Git status polling interval for expanded projects. Clamped to >= 5000. */
@@ -331,6 +333,7 @@ export const DEFAULT_SETTINGS: Settings = {
   statusEchoMs: 400,
   notifyEnabled: true,
   notifySounds: { ...DEFAULT_NOTIFY_SOUNDS },
+  fileLinks: 'fanout',
   updateCheck: false,
   gitPollMs: 12000,
   cursorBlink: false,
