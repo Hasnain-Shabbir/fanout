@@ -22,7 +22,7 @@ Status: parked, watch for it. No code change.
 
 ## A2: spinner shows although Claude is not running
 
-Status: planned.
+Status: built (`fix(status)`, `fix(renderer)` on `fix/feedback-group-1`). Watch in daily use; if it still sticks, add the "same tail redrawn" filter.
 
 Findings (2026-12-17, pure-function checks against `status/status.ts`; app and real CLI not run):
 1. Any output counts as work: `recordOutput` (status.ts:122-124) updates `lastActivityAt` for escape-only chunks too (title updates, cursor show/hide, redraws). Such output every <3 s keeps "working" forever (verified on the pure functions; whether the real CLI emits it while idle is inferred). Hooks' idle state overrides it, except after `UserPromptSubmit` + Esc (no `Stop`).
@@ -39,7 +39,7 @@ Decisions:
 
 ## A3 + B5: notifications never arrive; sound when Claude needs you
 
-Status: planned. Together with B5 (sound).
+Status: built (`build(config)`, `feat(notify)`). Needs the user's check on the installed app: a real notification arrives, the sound plays, Send test notification reports "shown".
 
 Symptom: no notifications at all.
 
@@ -57,7 +57,7 @@ Decisions:
 
 ## A4: cannot create a worktree for a branch again
 
-Status: planned.
+Status: built with B2 (`feat(git)`, e2e `wtname.e2e.mjs`).
 
 Reproduced with plain git (2026-12-17):
 - Case 1, folder still exists: worktree `dev` on branch `dev`, then switched to another branch. Adding worktree `dev` for `dev` fails: `'…/dev' already exists`.
@@ -69,7 +69,7 @@ Decisions:
 
 ## A5 + B3: closing while servers run
 
-Status: planned.
+Status: built (`feat(renderer)`, e2e `closeguard.e2e.mjs`). The prompt is one OK/Cancel confirm naming the servers; removing a worktree stops its servers first.
 
 Cause (inferred): dev servers run inside the worktree's shell tabs, so closing the worktree ends those tabs and the servers with them.
 
