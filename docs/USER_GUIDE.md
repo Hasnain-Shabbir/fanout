@@ -125,6 +125,9 @@ Open the worktree's **⋯** menu → **Remove**.
 - **Delete branch too** is off by default and only deletes a branch that is fully merged.
 - The main checkout cannot be removed.
 - Terminals of that worktree are closed first. If Claude looks busy, you are asked to confirm.
+- Dev servers running in that worktree are listed in the dialog and stopped before it is removed, so nothing keeps running from a deleted folder.
+
+Closing a single tab asks first when Claude looks busy in it, or when a dev server is running in that worktree (a server started from that tab stops with it). The question names the server's port.
 
 ### Other worktree actions
 

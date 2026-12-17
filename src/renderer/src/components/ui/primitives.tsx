@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent as RMouseEvent, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { STATUS_LABEL } from '@shared/statusRank'
 import type { DiffStatus, PtyStatus } from '@shared/types'
 
 /**
@@ -30,7 +31,6 @@ export function IconButton({ icon, title, on = false, size = 15, danger = false,
   )
 }
 
-const STATUS_LABEL: Record<PtyStatus, string> = { working: 'working', 'needs-input': 'needs input', idle: 'idle', exited: 'exited' }
 
 /** Status language: spinner = working, amber diamond = needs you, quiet green dot = idle, hollow = ended, nothing = no terminal. */
 /** `shell`: the spinner means Claude is working, so a busy shell (dev server, watcher) gets a steady mark instead. */
