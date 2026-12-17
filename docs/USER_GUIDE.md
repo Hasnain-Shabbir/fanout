@@ -76,7 +76,7 @@ Every worktree row has a dot that shows its most urgent Claude session:
 | Idle | Claude is at its prompt and quiet. |
 | Exited | The session ended. |
 
-Shell tabs (the `$` tabs) never change a worktree's status, so a dev server printing logs does not look like "work".
+Shell tabs (the `$` tabs) never change a worktree's status, so a dev server printing logs does not look like "work". A busy shell tab shows a steady dot instead of the spinner; the spinner always means Claude.
 
 Next to a worktree you also see `±N` (N changed or untracked files), `↑N` / `↓N` (commits ahead of / behind its upstream) and the ports of any dev servers running inside it.
 
@@ -102,6 +102,8 @@ Click **＋** next to a project (or press ⌘N).
 - **New branch** (default): give it a name and a base branch. The base defaults to `origin/HEAD`, else `main` / `master`, else the current branch.
 - **Existing branch**: pick a branch that is not already checked out in another worktree.
 
+The name can be anything: the dialog shows the folder name it will use (`provider and specialties` → `provider-and-specialties`). If that folder is already taken, the dialog says why as you type and offers a free name (`dev-2`): for example the old `dev` worktree is still there, now on another branch.
+
 The default location is a sibling folder: `../<repo>-worktrees/<name>`. You can change the base folder in Settings; it must be an absolute path and must not be inside the repo.
 
 The dialog also shows two optional helpers, exactly as they will run:
@@ -112,6 +114,8 @@ The dialog also shows two optional helpers, exactly as they will run:
 ### Worktrees created elsewhere
 
 Worktrees you make from a terminal or from VS Code show up when the window regains focus, or when you press ↻.
+
+If a worktree's folder was deleted outside the app, git still lists it and refuses to reuse its name. The sidebar shows it as **missing**: click it (or **Clean up** in the create dialog) to run `git worktree prune` after you confirm. That only drops git's records of worktrees whose folders are gone; no files or branches are deleted.
 
 ### Remove a worktree
 
@@ -184,7 +188,7 @@ Drag a file onto a terminal to paste its path. Paste works as in any terminal, i
 
 By default the app reads *when* output arrives, never *what* it says (only the last ~800 characters are kept in memory to spot prompts like `Do you want to proceed?` or `(y/n)`, and they are never stored or logged):
 
-- **Working**: output within the last few seconds (default 3 s). Output right after your own keystroke or a window resize counts as echo, not work.
+- **Working**: visible output within the last few seconds (default 3 s). Output that is only terminal control codes (title or cursor updates) does not count, nor does output right after your own keystroke or within 1.5 s of a resize (redraws). A new tab starts Idle.
 - **Needs input**: quiet, and either a terminal bell arrived since you last typed, or the end of the output looks like a permission or yes/no prompt. Your next keystroke clears it.
 - **Idle**: quiet and neither of the above.
 
