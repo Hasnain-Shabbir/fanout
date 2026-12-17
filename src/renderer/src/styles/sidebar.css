@@ -61,6 +61,7 @@
 .dot.idle { background: var(--green); opacity: 0.8; }
 .dot.working { width: 11px; height: 11px; border: 2px solid var(--accent-bg); border-top-color: var(--accent); background: transparent; animation: spin 0.9s linear infinite; }
 .dot.needs-input { width: 9px; height: 9px; background: var(--amber); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.dot.shell-running { background: var(--accent); opacity: 0.7; }
 .dot.exited { border: 1.5px solid #5b6272; background: transparent; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .dot.working { animation: none; } }

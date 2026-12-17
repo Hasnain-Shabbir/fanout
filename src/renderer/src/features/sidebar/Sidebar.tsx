@@ -101,7 +101,7 @@ export function Sidebar({ m }: { m: AppModel }) {
                         >
                           <span className="live-ico"><Ico as={kindIcon(t.kind)} size={12} filled={t.id === activeId} /></span>
                           <span className="live-title">{t.title}</span>
-                          {ts ? <Dot status={ts} /> : null}
+                          {ts ? <Dot status={ts} shell={t.kind === 'shell'} /> : null}
                           <span className="row-actions">
                             <IconButton icon={X} title="Close session" size={12} onClick={stop(() => closeTerm(t.id))} />
                           </span>

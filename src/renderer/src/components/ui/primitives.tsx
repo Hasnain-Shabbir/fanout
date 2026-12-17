@@ -33,9 +33,12 @@ export function IconButton({ icon, title, on = false, size = 15, danger = false,
 const STATUS_LABEL: Record<PtyStatus, string> = { working: 'working', 'needs-input': 'needs input', idle: 'idle', exited: 'exited' }
 
 /** Status language: spinner = working, amber diamond = needs you, quiet green dot = idle, hollow = ended, nothing = no terminal. */
-export function StatusMark({ status, live }: { status?: PtyStatus; live?: boolean }) {
-  const cls = status ?? (live ? 'idle' : 'none')
-  return <span className={`dot ${cls}`} title={status ? STATUS_LABEL[status] : live ? 'terminal open' : 'no terminal'} data-status={status ?? ''} />
+/** `shell`: the spinner means Claude is working, so a busy shell (dev server, watcher) gets a steady mark instead. */
+export function StatusMark({ status, live, shell }: { status?: PtyStatus; live?: boolean; shell?: boolean }) {
+  const busyShell = shell && status === 'working'
+  const cls = busyShell ? 'shell-running' : status ?? (live ? 'idle' : 'none')
+  const title = busyShell ? 'Command running' : status ? STATUS_LABEL[status] : live ? 'terminal open' : 'no terminal'
+  return <span className={`dot ${cls}`} title={title} data-status={status ?? ''} />
 }
 
 export interface MenuItem {
