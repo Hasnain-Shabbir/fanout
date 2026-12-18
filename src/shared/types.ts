@@ -313,6 +313,9 @@ export interface ServerInfo {
   pid: number
   command: string
   port: number
+  /** Resident memory (MB) and CPU % of the process at the last scan; absent when `ps` did not report it. */
+  memMb?: number
+  cpu?: number
 }
 
 export interface WorktreeGitStatus {

@@ -51,6 +51,19 @@ export function parseCwds(out: string): Map<number, string> {
   return m
 }
 
+/** Parse `ps -o pid=,rss=,pcpu= -p ...` (rss in KB) into pid -> { memMb, cpu }. */
+export function parsePs(out: string): Map<number, { memMb: number; cpu: number }> {
+  const m = new Map<number, { memMb: number; cpu: number }>()
+  for (const line of out.split('\n')) {
+    const f = line.trim().split(/\s+/)
+    const pid = Number(f[0])
+    const rss = Number(f[1])
+    const cpu = Number(f[2])
+    if (pid > 0 && Number.isFinite(rss) && Number.isFinite(cpu)) m.set(pid, { memMb: Math.round(rss / 1024), cpu })
+  }
+  return m
+}
+
 /** Helper processes that listen on random local ports but are not the user's dev servers. */
 const NOISE = /^(Code|Cursor|Electron|Windsurf|Slack|Dropbox|rapportd|ControlCe|sharingd|identitys|mDNSResp)/
 
@@ -60,7 +73,7 @@ const inside = (cwd: string, root: string) => cwd === root || cwd.startsWith(roo
  * Attribute listeners to worktrees by the process's working directory (longest matching worktree path wins, so a
  * worktree nested inside the main checkout is not swallowed by it). Listeners outside every worktree are dropped.
  */
-export function attribute(listeners: Listener[], cwds: Map<number, string>, worktreePaths: string[], real: (p: string) => string = (p) => p): Record<string, ServerInfo[]> {
+export function attribute(listeners: Listener[], cwds: Map<number, string>, worktreePaths: string[], real: (p: string) => string = (p) => p, usage: Map<number, { memMb: number; cpu: number }> = new Map()): Record<string, ServerInfo[]> {
   const roots = worktreePaths.flatMap((p) => {
     const r = real(p)
     return r === p ? [{ path: p, root: p }] : [{ path: p, root: p }, { path: p, root: r }]
@@ -73,13 +86,21 @@ export function attribute(listeners: Listener[], cwds: Map<number, string>, work
     let best: { path: string; root: string } | null = null
     for (const r of roots) if (inside(cwd, r.root) && (!best || r.root.length > best.root.length)) best = r
     if (!best) continue
-    ;(out[best.path] ??= []).push({ pid: l.pid, command: l.command, port: l.port })
+    ;(out[best.path] ??= []).push({ pid: l.pid, command: l.command, port: l.port, ...usage.get(l.pid) })
   }
   for (const k of Object.keys(out)) out[k].sort((a, b) => a.port - b.port)
   return out
 }
 
 const run = (args: string[]): Promise<string> => limited(() => runRaw(args)).catch(() => '')
+
+const runPs = (pids: number[]): Promise<string> =>
+  limited(
+    () =>
+      new Promise<string>((resolve) => {
+        execFile('ps', ['-o', 'pid=,rss=,pcpu=', '-p', pids.join(',')], { timeout: 5000, env: { ...process.env, LC_ALL: 'C' } }, (_err, stdout) => resolve(stdout ?? ''))
+      })
+  ).catch(() => '')
 
 const runRaw = (args: string[]): Promise<string> =>
   new Promise((resolve) => {
@@ -99,6 +120,7 @@ interface Scan {
   at: number
   listeners: Listener[]
   cwds: Map<number, string>
+  usage: Map<number, { memMb: number; cpu: number }>
 }
 let cache: Scan | null = null
 let inflight: Promise<Scan> | null = null
@@ -112,7 +134,9 @@ async function scan(force = false): Promise<Scan> {
     const listeners = parseListeners(await run(['-nP', '-iTCP', '-sTCP:LISTEN', '-F', 'pcn']))
     const pids = [...new Set(listeners.filter((l) => !NOISE.test(l.command)).map((l) => l.pid))]
     const cwds = pids.length ? parseCwds(await run(['-a', '-d', 'cwd', '-Fpn', '-p', pids.join(',')])) : new Map<number, string>()
-    cache = { at: Date.now(), listeners, cwds }
+    const attributed = pids.filter((p) => cwds.has(p))
+    const usage = attributed.length ? parsePs(await runPs(attributed)) : new Map<number, { memMb: number; cpu: number }>()
+    cache = { at: Date.now(), listeners, cwds, usage }
     return cache
   })().finally(() => {
     inflight = null
@@ -123,5 +147,5 @@ async function scan(force = false): Promise<Scan> {
 /** Servers per worktree path for the given worktrees. `force` bypasses the short cache (used right before acting on one). */
 export async function serversByWorktree(worktreePaths: string[], force = false): Promise<Record<string, ServerInfo[]>> {
   const s = await scan(force)
-  return attribute(s.listeners, s.cwds, worktreePaths, safeReal)
+  return attribute(s.listeners, s.cwds, worktreePaths, safeReal, s.usage)
 }
