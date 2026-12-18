@@ -129,3 +129,7 @@ Findings:
 - Claude CLIs cost about 90 MB each; closing idle ones (H2 clean-up) saves memory, but the saving is small per session.
 - Fanout's own footprint is modest. The renderer grows with open terminals (scrollback), worth a later check with many tabs.
 - Decision input for E2: show memory and CPU per server in the Running strip and the Clean-up view, and offer "stop idle servers" (a server in a worktree with no live Claude and no recent output). Needs a per-pid RSS read through `limited()` `ps`, on the existing git poll, no new timer.
+
+### E2: built (first part)
+
+The Running strip shows memory (RSS) per server, CPU in the tooltip and the total in the header. One extra `ps -p <pids>` per scan under `limited()`, same cache, no new timer. "Stop idle servers" is not built: it needs a definition of idle (decide with H2's clean-up view).
