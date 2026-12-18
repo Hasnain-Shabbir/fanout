@@ -113,3 +113,19 @@ Status: built (`feat(renderer)`, e2e `gotofile.e2e.mjs`).
 Status: built (`feat(main)`, link checks in `app.e2e.mjs`).
 - Clicking a `path:line` link in Claude's output opens the worktree's Files tab beside the terminal (split) at that line. ⇧-click opens the external editor.
 - New setting "Open file links in: Fanout / editor", default Fanout, applies live. Same `knownWorktree()` + `resolveInsideWorktree()` check before anything opens.
+
+## E1: memory measurement (2026-12-18)
+
+Status: measured once, read-only (`ps` RSS snapshot of the installed app with 7 Claude terminals; RSS over-counts shared pages, so treat the numbers as an upper bound). Nothing was changed.
+
+| Owner | Processes | Memory |
+|---|---|---|
+| Fanout itself (main + renderer + GPU/network helpers) | 4 | about 330 MB (renderer 229 MB, main 70 MB) |
+| `claude` CLIs started by Fanout | 7 | about 635 MB (40 to 170 MB each, avg 90 MB) |
+| Dev servers and test runners (node) in the worktrees | 13 | about 1.1 GB (one `react-router dev` alone 540 MB at 84% CPU, a Playwright run with 4 workers about 600 MB) |
+
+Findings:
+- Servers and test runs are the biggest cost, about 3x everything Fanout itself uses, and they live outside Fanout's control today (it only shows and stops them). E2 is justified.
+- Claude CLIs cost about 90 MB each; closing idle ones (H2 clean-up) saves memory, but the saving is small per session.
+- Fanout's own footprint is modest. The renderer grows with open terminals (scrollback), worth a later check with many tabs.
+- Decision input for E2: show memory and CPU per server in the Running strip and the Clean-up view, and offer "stop idle servers" (a server in a worktree with no live Claude and no recent output). Needs a per-pid RSS read through `limited()` `ps`, on the existing git poll, no new timer.
