@@ -9,7 +9,7 @@ import { sessionLabel, worktreeLabel } from '../../lib/names'
 import { paneOfTerm } from '../../lib/panes'
 import { timeAgo } from '../../lib/time'
 import { groupKey, groupSections } from '../../lib/tree'
-import { GitBadges, ServerBadges } from './Badges'
+import { GitBadges, ServerBadges, badgeSummary } from './Badges'
 import { RunningStrip } from './RunningStrip'
 
 export function Sidebar({ m }: { m: AppModel }) {
@@ -62,7 +62,7 @@ export function Sidebar({ m }: { m: AppModel }) {
                 >
                   <Ico as={GitBranch} size={13} className="wt-ico" filled={active} />
                   <Ico as={GripVertical} size={13} className="wt-grip" filled />
-                  <span className="wt-name" title={`${worktreeLabel(p, wt)}\n${wt.path}`}>
+                  <span className="wt-name" title={[worktreeLabel(p, wt), wt.path, badgeSummary(g, servers[p.id]?.[wt.path])].filter(Boolean).join('\n')}>
                     {worktreeLabel(p, wt)}
                     {wt.isMain && <em>main</em>}
                     {wt.prunable && <em className="missing" title="The folder was deleted, but git still lists this worktree. Click to clean up.">missing</em>}

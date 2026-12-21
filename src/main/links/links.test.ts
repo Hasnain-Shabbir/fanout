@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { isInside, resolveInsideWorktree } from './links'
+import { isInside, relativeInsideWorktree, resolveInsideWorktree } from './links'
 
 describe('isInside (pure)', () => {
   it('accepts the root and descendants', () => {
@@ -72,5 +72,19 @@ describe('resolveInsideWorktree (real fs, temp dirs)', () => {
     const viaLink = join(root, 'wt-link')
     symlinkSync(wt, viaLink)
     expect(resolveInsideWorktree(viaLink, 'src/a.ts')).toBe(join(wt, 'src/a.ts'))
+  })
+})
+
+describe('relativeInsideWorktree', () => {
+  it('gives the worktree-relative path of a real file inside, even through a symlinked root', () => {
+    expect(relativeInsideWorktree(wt, join(wt, 'src/a.ts'))).toBe('src/a.ts')
+    expect(relativeInsideWorktree(wt, './top.md')).toBe('top.md')
+    const viaLink = join(root, 'wt-link2')
+    symlinkSync(wt, viaLink)
+    expect(relativeInsideWorktree(viaLink, 'src/a.ts')).toBe('src/a.ts')
+  })
+  it('refuses anything resolveInsideWorktree refuses', () => {
+    expect(relativeInsideWorktree(wt, '../wt-evil/secret.txt')).toBeNull()
+    expect(relativeInsideWorktree(wt, 'nope.ts')).toBeNull()
   })
 })

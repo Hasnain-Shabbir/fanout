@@ -28,7 +28,7 @@ Chat-style wrappers fix that by replacing the CLI. Fanout does not. It runs the 
 - **One window, every session.** Projects and worktrees in a sidebar. One click opens a terminal in that folder running `claude`. Switch away and it keeps running.
 - **Status you can trust at a glance.** Each session is *working*, *needs input*, *idle* or *exited*. macOS notifications and a dock badge tell you when one needs you, without ever including your prompts.
 - **Know what changed.** A read-only diff pane (uncommitted, or the branch against its base), git indicators per worktree, and the dev-server ports each worktree is running.
-- **Split view.** Tile terminals, diffs and files side by side, and jump with ⌘P or ⌘1…⌘9.
+- **Split view.** Tile terminals, diffs and files side by side, and jump with ⌘⇧P or ⌘1…⌘9.
 - **Feature groups.** Work one feature across several repos at once (say frontend and backend), with shared notes and handoff prompts that you read before they are sent.
 - **Quick look, not an IDE.** A files pane, a read-only view of Claude's latest reply, and one click to open the worktree in VS Code.
 - **Your history, read-only.** Past sessions from `~/.claude/projects`, resumable in a click.
@@ -59,7 +59,7 @@ Needs Node 20+ (built on 24) and the Xcode Command Line Tools.
 2. **＋** on the project creates a worktree: a new branch, or an existing one.
 3. Click the worktree. A terminal opens there and runs `claude`. Create a second worktree and start another session; both keep running.
 4. When a dot turns to *needs input* (or a notification arrives), jump to it with ⌘J.
-5. **⇧⌘D** shows what that session changed. **⌘P** finds any worktree.
+5. **⇧⌘D** shows what that session changed. **⌘P** finds a file, **⌘⇧P** finds any worktree.
 
 ## How it fits together
 

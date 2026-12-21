@@ -13,6 +13,8 @@ export interface Term {
   launch?: SessionLaunch
   /** Claude tabs: the conversation id this tab started under (`--session-id`) or resumed; lets a saved workspace resume it. */
   sessionId?: string
+  /** Claude tabs: one-off `--model` chosen when starting this tab (kept on Restart). */
+  model?: string
 }
 
 /** A pending rename: the dialog shows `initial`, `save` gets the trimmed text (null = reset, only when not `required`). */

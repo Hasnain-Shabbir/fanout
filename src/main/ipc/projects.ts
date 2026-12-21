@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { DEFAULT_COPY_PATHS, validateCopyPatterns } from '../../shared/copyPaths'
+import { validateModel } from '../../shared/models'
 import { validateLabel, validatePostCreateCommand } from '../../shared/settingsValidation'
 import type { AddProjectResult, Config, Project } from '../../shared/types'
 import { updateBadge } from '../app/badge'
@@ -143,10 +144,12 @@ export function registerProjects(): void {
     })
   })
 
-  handle('projects:setSetup', (id: string, input: { postCreateCommand: string | null; copyEnv: boolean; copyPaths?: string[] }) => {
+  handle('projects:setSetup', (id: string, input: { postCreateCommand: string | null; copyEnv: boolean; copyPaths?: string[]; model?: string | null }) => {
     project(id)
     const v = validatePostCreateCommand(input?.postCreateCommand)
     if (!v.ok) throw new Error(v.error)
+    const mv = input?.model === undefined ? undefined : validateModel(input.model)
+    if (mv && !mv.ok) throw new Error(mv.error)
     const cp = input?.copyPaths === undefined ? undefined : validateCopyPatterns(input.copyPaths)
     if (cp && !cp.ok) throw new Error(cp.error)
     ctx.store.update((c) => {
@@ -155,6 +158,10 @@ export function registerProjects(): void {
       else delete p.postCreateCommand
       if (input.copyEnv === true) p.copyEnv = true
       else delete p.copyEnv
+      if (mv?.ok) {
+        if (mv.value) p.model = mv.value
+        else delete p.model
+      }
       if (cp?.ok) {
         if (cp.value.join('\n') === DEFAULT_COPY_PATHS.join('\n')) delete p.copyPaths
         else p.copyPaths = cp.value

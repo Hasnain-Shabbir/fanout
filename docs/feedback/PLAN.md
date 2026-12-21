@@ -85,3 +85,51 @@ Decisions:
 - One "Clean up worktrees" view (sidebar + menu) across all projects. Rows show why listed (looks merged, missing folder, unused for N days), running servers, uncommitted files, unpushed commits. Tick several and Remove: asks before stopping servers (A5 dialog), `git worktree remove`, optional branch delete only if merged. Missing worktrees get the A4 Clean up. Memory per worktree after E1.
 - Worktrees with uncommitted files or unpushed commits are listed with a warning and need their own confirmation; never removed in a batch.
 - When every worktree of a group looks merged, also suggest removing the group; its folder is kept unless the user asks.
+
+## Second group (agreed 2026-12-18): B1, B4, D1, D3
+
+Branch `feat/feedback-group-2`, stacked on `fix/feedback-group-1`. PRs are opened later, in order.
+
+### B1: sidebar row hover clutter
+
+Status: built (`style(renderer)`). While a worktree row is hovered, its git/server badges hide and the hover actions take their place; the counts stay in the row tooltip. Row height stays fixed.
+
+### B4: model choice
+
+Status: built (`feat(main)`, e2e `model.e2e.mjs`).
+- Per-project default model in Project settings, and a one-off pick in the "New Claude session" menu (Default / Opus / Sonnet / Haiku).
+- Adds `--model <name>` through `buildClaudeCommand` (quoted like every arg). Names: the CLI aliases `opus`, `sonnet`, `haiku`, or a custom model id checked by a strict pattern.
+- Changing the model of a running session stays Claude's own `/model`. A global default stays in Settings → Claude args.
+
+### D1: go to file
+
+Status: built (`feat(renderer)`, e2e `gotofile.e2e.mjs`).
+- ⌘P = "Go to file" in the focused worktree; the worktree switcher moves to ⌘⇧P. Both rebindable.
+- Source: the Files tab's list (`files:list`, git, untracked included, ignored excluded). Fuzzy match with the existing matcher. `name:42` opens at line 42.
+- Picking opens the file in that worktree's Files tab in the same pane (new tab, or the existing one).
+
+### D3: open file links in Fanout
+
+Status: built (`feat(main)`, link checks in `app.e2e.mjs`).
+- Clicking a `path:line` link in Claude's output opens the worktree's Files tab beside the terminal (split) at that line. ⇧-click opens the external editor.
+- New setting "Open file links in: Fanout / editor", default Fanout, applies live. Same `knownWorktree()` + `resolveInsideWorktree()` check before anything opens.
+
+## E1: memory measurement (2026-12-18)
+
+Status: measured once, read-only (`ps` RSS snapshot of the installed app with 7 Claude terminals; RSS over-counts shared pages, so treat the numbers as an upper bound). Nothing was changed.
+
+| Owner | Processes | Memory |
+|---|---|---|
+| Fanout itself (main + renderer + GPU/network helpers) | 4 | about 330 MB (renderer 229 MB, main 70 MB) |
+| `claude` CLIs started by Fanout | 7 | about 635 MB (40 to 170 MB each, avg 90 MB) |
+| Dev servers and test runners (node) in the worktrees | 13 | about 1.1 GB (one `react-router dev` alone 540 MB at 84% CPU, a Playwright run with 4 workers about 600 MB) |
+
+Findings:
+- Servers and test runs are the biggest cost, about 3x everything Fanout itself uses, and they live outside Fanout's control today (it only shows and stops them). E2 is justified.
+- Claude CLIs cost about 90 MB each; closing idle ones (H2 clean-up) saves memory, but the saving is small per session.
+- Fanout's own footprint is modest. The renderer grows with open terminals (scrollback), worth a later check with many tabs.
+- Decision input for E2: show memory and CPU per server in the Running strip and the Clean-up view, and offer "stop idle servers" (a server in a worktree with no live Claude and no recent output). Needs a per-pid RSS read through `limited()` `ps`, on the existing git poll, no new timer.
+
+### E2: built (first part)
+
+The Running strip shows memory (RSS) per server, CPU in the tooltip and the total in the header. One extra `ps -p <pids>` per scan under `limited()`, same cache, no new timer. "Stop idle servers" is not built: it needs a definition of idle (decide with H2's clean-up view).

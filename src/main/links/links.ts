@@ -1,5 +1,5 @@
 import { realpathSync, statSync } from 'node:fs'
-import { isAbsolute, resolve, sep } from 'node:path'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
 
 /** Pure containment test on already-resolved absolute paths: `target` is `root` or below it (not a sibling sharing a prefix). */
 export function isInside(root: string, target: string): boolean {
@@ -24,4 +24,11 @@ export function resolveInsideWorktree(worktreeRoot: string, raw: string): string
   } catch {
     return null // missing, unreadable, loop...
   }
+}
+
+/** The same check as `resolveInsideWorktree`, returned as a '/'-separated path relative to the worktree (what the Files tab uses). */
+export function relativeInsideWorktree(worktreeRoot: string, raw: string): string | null {
+  const real = resolveInsideWorktree(worktreeRoot, raw)
+  if (!real) return null
+  return relative(realpathSync(worktreeRoot), real).split(sep).join('/')
 }

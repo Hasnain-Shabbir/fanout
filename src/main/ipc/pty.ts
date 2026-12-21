@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import { groupLaunchArgs } from '../../shared/groupPrompts'
+import { modelArgs, validateModel } from '../../shared/models'
 import { validatePostCreateCommand } from '../../shared/settingsValidation'
 import type { CreatePtyInput } from '../../shared/types'
 import { ctx, pendingPostCreate } from '../app/state'
@@ -40,6 +41,11 @@ export function registerPty(): void {
       if (input.kind !== 'claude' || !isSessionId(input.newSessionId)) throw new Error('Invalid session id')
       if (launch && launch.mode !== 'new') throw new Error('A new session id cannot be combined with resume or continue')
     }
+    // One-off choice from the renderer, else the project default from config; both re-validated here.
+    const sessionModel = validateModel(input.model)
+    if (!sessionModel.ok) throw new Error(sessionModel.error)
+    if (sessionModel.value && input.kind !== 'claude') throw new Error('A model only applies to Claude sessions')
+    const projectModel = validateModel(p.model)
     const s = ctx.store.get().settings
     const id = ctx.ptys.spawn({
       cwd: wt.path,
@@ -48,7 +54,7 @@ export function registerPty(): void {
       rows: input.rows,
       shell: userShell(),
       autoStartClaude: s.autoStartClaude,
-      claudeArgs: s.claudeArgs,
+      claudeArgs: [...s.claudeArgs, ...modelArgs(sessionModel.value, projectModel.ok ? projectModel.value : undefined)],
       groupArgs,
       session: launch,
       newSessionId: input.newSessionId,

@@ -168,6 +168,10 @@ export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     if (v.ok) value.claudeArgs = v.value
     else errors.claudeArgs = v.error
   }
+  if ('fileLinks' in r) {
+    if (r.fileLinks === 'fanout' || r.fileLinks === 'editor') value.fileLinks = r.fileLinks
+    else errors.fileLinks = 'Must be "fanout" or "editor"'
+  }
   if ('notifySounds' in r) {
     const v = validateNotifySounds(r.notifySounds)
     if (v.ok) value.notifySounds = v.value

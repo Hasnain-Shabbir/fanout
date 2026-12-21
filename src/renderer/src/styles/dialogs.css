@@ -82,11 +82,13 @@ button.srv-link:hover:not(:disabled) { background: rgba(95, 211, 141, 0.16); bor
 .run-row { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 4px; border-radius: 6px; }
 .run-row:hover { background: var(--hover); }
 .run-port { font: 500 11px var(--mono); color: var(--green); flex: none; }
+.run-mem { font: 500 10.5px var(--mono); color: var(--text-2); flex: none; }
 .run-where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-2); }
 .run-stop { flex: none; width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); }
 .run-stop:hover { background: var(--hover); color: var(--red); }
 .srv-more { font: 400 10.5px var(--mono); color: var(--faint); }
 .name-check { display: flex; flex-direction: column; gap: 6px; }
 .name-check:empty { display: none; }
-.name-check code { display: inline; padding: 1px 5px; }
+.name-check code, .modal .hint code { display: inline; padding: 1px 5px; }
 .name-check button { margin-left: 4px; }
+.goto-dir { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

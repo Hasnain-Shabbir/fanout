@@ -113,6 +113,13 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
             <input value={d.editorCmd} onChange={(e) => set('editorCmd', e.target.value)} placeholder="code" data-testid="set-editorCmd" />
             <small>{errors.editorCmd ?? 'code, code-insiders or cursor. Looked up in your login shell. Applies immediately.'}</small>
           </label>
+          <label>Open file links from the terminal in
+            <select value={d.fileLinks} onChange={(e) => set('fileLinks', e.target.value)} data-testid="set-fileLinks">
+              <option value="fanout">Fanout (Files tab beside the terminal)</option>
+              <option value="editor">The editor above</option>
+            </select>
+            <small>{errors.fileLinks ?? '⇧-click opens the other one. Applies live.'}</small>
+          </label>
           <label>Worktree folder
             <input value={d.worktreeBaseDir} onChange={(e) => set('worktreeBaseDir', e.target.value)} placeholder="(default: ../<repo>-worktrees)" data-testid="set-worktreeBaseDir" />
             <small>{errors.worktreeBaseDir ?? 'Absolute path, outside the repo. Applies to the next worktree you create.'}</small>

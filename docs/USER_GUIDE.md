@@ -149,6 +149,8 @@ Click a worktree. A terminal opens in that folder and runs `claude`. Click anoth
 
 Terminals live as long as the app does. Quitting the app ends all of them.
 
+
+**Choosing the model:** set a default per project in the project's **⋯ → Project settings** (an alias such as `opus`, `sonnet`, `haiku`, or a model id), or pick one for a single session from the worktree's **⋯** menu (**New session with Opus / Sonnet / Haiku**). The tab title shows the one-off choice. To switch the model of a session that is already running, use Claude's own `/model`.
 ### Tabs
 
 Each pane's tab strip has:
@@ -177,7 +179,7 @@ The tab does not close. A bar appears with the exit code and three buttons: **Re
 
 ### Clickable file links
 
-Text like `src/app.ts`, `src/app.ts:42` or `src/app.ts:42:7` in terminal output is clickable when that file exists inside the terminal's own worktree. Click to open it in your editor at that line. Paths that point outside the worktree (through `..` or symlinks) are never linked, and paths broken across two terminal rows are not linked.
+Text like `src/app.ts`, `src/app.ts:42` or `src/app.ts:42:7` in terminal output is clickable when that file exists inside the terminal's own worktree. Click to open it in Fanout's Files tab, beside the terminal, at that line (the terminal stays visible: an existing Files tab is used, else another pane, else the pane is split). ⇧-click opens it in your editor instead. **Settings → Editor and worktrees → Open file links** swaps the two. Paths that point outside the worktree (through `..` or symlinks) are never linked, and paths broken across two terminal rows are not linked.
 
 ### Dropping files and pasting
 
@@ -218,7 +220,8 @@ If nothing appears, press **Send test notification** in the same Settings sectio
 ### Jumping to the session that needs you
 
 - **⌘J** jumps to the next session that needs input.
-- **⌘P** opens the quick switcher: fuzzy search across every project and worktree, with "needs input" ones listed first.
+- **⌘⇧P** opens the quick switcher: fuzzy search across every project and worktree, with "needs input" ones listed first.
+- **⌘P** is **Go to file**: fuzzy search over the files of the worktree you are in (the Files tab's list: tracked and untracked, not ignored). `app.ts:42` opens at line 42. The file opens in that worktree's Files tab, in the current pane.
 - **⌘1 … ⌘9** jump to the Nth visible worktree; **⌘⇧[ / ⌘⇧]** go to the previous / next one.
 
 ---
@@ -447,7 +450,8 @@ Per-project settings live on the project row (⚙): the post-create command and 
 
 | Shortcut | Action |
 |---|---|
-| ⌘P | Quick switcher (fuzzy search, "needs input" first) |
+| ⌘P | Go to file in the current worktree (`name:line` jumps to the line) |
+| ⌘⇧P | Quick switcher (fuzzy search, "needs input" first) |
 | ⌘1 … ⌘9 | Jump to the Nth visible worktree |
 | ⌘⇧[ / ⌘⇧] | Previous / next worktree |
 | ⌘T | New shell tab |

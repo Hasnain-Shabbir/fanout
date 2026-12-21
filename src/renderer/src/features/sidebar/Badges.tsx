@@ -20,6 +20,16 @@ export function ServerBadges({ list }: { list?: ServerInfo[] }) {
   )
 }
 
+/** The badges as one tooltip line (they hide while the row's hover actions show). '' when there is nothing to say. */
+export function badgeSummary(g?: WorktreeGitStatus, list?: ServerInfo[]): string {
+  const parts: string[] = []
+  if (g?.dirty) parts.push(`${g.dirty} changed`)
+  if (g?.ahead) parts.push(`${g.ahead} ahead`)
+  if (g?.behind) parts.push(`${g.behind} behind`)
+  if (list?.length) parts.push(list.map((s) => `:${s.port} ${s.command}`).join(', '))
+  return parts.join(' · ')
+}
+
 export function GitBadges({ g }: { g?: WorktreeGitStatus }) {
   if (!g) return null
   return (

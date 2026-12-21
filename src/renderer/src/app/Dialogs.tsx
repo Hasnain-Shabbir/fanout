@@ -4,6 +4,8 @@ import { GroupPromptDialog } from '../features/groups/GroupPromptDialog'
 import { GroupsDialog } from '../features/groups/GroupsDialog'
 import { HooksDialog } from '../features/hooks/HooksDialog'
 import { GroupDialog } from '../features/projects/GroupDialog'
+import { GoToFile } from '../features/gotofile/GoToFile'
+import { worktreeLabel } from '../lib/names'
 import { ProjectSetupDialog } from '../features/projects/ProjectSetupDialog'
 import { RenameDialog } from '../features/projects/RenameDialog'
 import { QuickSwitcher } from '../features/quickswitch/QuickSwitcher'
@@ -18,12 +20,24 @@ import type { AppModel } from './model'
 import type { Sel, Term } from './types'
 
 export function Dialogs({ m }: { m: AppModel }) {
-  const { config, setConfig, worktrees, setWorktrees, gitStatus, servers, snap, terms, layout, toast, setToast, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, switcher, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, menu, setMenu, configRef, showError, sel, refreshGit, refreshProject, recheckTools, openTerminal, openPostCreate, closeTerm, termById, reloadConfig, saveWorkspace, openWorkspace, focusTerm, openGroup, closeSwitcher, paneIds } = m
+  const { config, setConfig, worktrees, setWorktrees, gitStatus, servers, snap, terms, layout, toast, setToast, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, switcher, goToFile, setGoToFile, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, menu, setMenu, configRef, showError, sel, refreshGit, refreshProject, recheckTools, openTerminal, openPostCreate, closeTerm, termById, reloadConfig, saveWorkspace, openWorkspace, focusTerm, openGroup, closeSwitcher, paneIds, openFileAt, selProject, selWt } = m
 
   return (
     <>
       <Tooltip />
       {menu && <PopMenu menu={menu} onClose={() => setMenu(null)} />}
+      {goToFile && selProject && selWt && (
+        <GoToFile
+          projectId={selProject.id}
+          worktreePath={selWt.path}
+          label={worktreeLabel(selProject, selWt)}
+          onClose={() => setGoToFile(false)}
+          onPick={(path, line) => {
+            setGoToFile(false)
+            openFileAt(selProject.id, selWt.path, path, line, { paneId: layout.focus })
+          }}
+        />
+      )}
       {switcher && (
         <QuickSwitcher
           config={config}
@@ -84,10 +98,10 @@ export function Dialogs({ m }: { m: AppModel }) {
         <ProjectSetupDialog
           project={config.projects.find((x) => x.id === setupFor.id) ?? setupFor}
           onClose={() => setSetupFor(null)}
-          onSave={async (cmd, copyEnv, copyPaths) => {
+          onSave={async (cmd, copyEnv, copyPaths, model) => {
             const p = setupFor
             try {
-              await window.api.setProjectSetup(p.id, { postCreateCommand: cmd, copyEnv, copyPaths })
+              await window.api.setProjectSetup(p.id, { postCreateCommand: cmd, copyEnv, copyPaths, model })
               const { config: c } = await window.api.getConfig()
               setConfig({ ...c })
               setSetupFor(null)

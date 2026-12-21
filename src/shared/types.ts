@@ -10,6 +10,8 @@ export interface Project {
   group?: string
   /** Typed into a new shell tab (in the new worktree) after "Create worktree". Single line. Never run for worktrees that already existed. */
   postCreateCommand?: string
+  /** Default `--model` for new Claude sessions of this project (alias or model id; validated by `validateModel` on save and on use). */
+  model?: string
   /** Copy the files in `copyPaths` from the main checkout into new worktrees by default (plain file copy, never overwrites). */
   copyEnv?: boolean
   /** What to copy: paths relative to the main checkout (`.claude`, `.agents`, `.env*`). Absent = [`.env*`]. */
@@ -46,6 +48,8 @@ export interface Settings {
   statusEchoMs: number
   notifyEnabled: boolean
   notifySounds: NotifySounds
+  /** Where a click on a file link in terminal output opens: the worktree's Files tab beside the terminal, or the external editor (⇧-click = the other one). Applies live. */
+  fileLinks: 'fanout' | 'editor'
   /** Opt-in: ask GitHub once a day whether a newer release exists (the app's only network request). Applies live. */
   updateCheck: boolean
   /** Git status polling interval for expanded projects. Clamped to >= 5000. */
@@ -218,6 +222,8 @@ export interface CreatePtyInput {
   postCreate?: boolean
   /** Claude tabs only: the id the new conversation should use (`claude --session-id`), so the tab can be resumed later. Not with resume/continue. */
   newSessionId?: string
+  /** Claude tabs only: one-off `--model` for this session; wins over the project default. Validated in main. */
+  model?: string
 }
 
 /** One Claude session file for a worktree (read-only view; titles are shown in the UI only). */
@@ -307,6 +313,9 @@ export interface ServerInfo {
   pid: number
   command: string
   port: number
+  /** Resident memory (MB) and CPU % of the process at the last scan; absent when `ps` did not report it. */
+  memMb?: number
+  cpu?: number
 }
 
 export interface WorktreeGitStatus {
@@ -327,6 +336,7 @@ export const DEFAULT_SETTINGS: Settings = {
   statusEchoMs: 400,
   notifyEnabled: true,
   notifySounds: { ...DEFAULT_NOTIFY_SOUNDS },
+  fileLinks: 'fanout',
   updateCheck: false,
   gitPollMs: 12000,
   cursorBlink: false,
@@ -343,41 +353,9 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalKeys: { ...DEFAULT_TERMINAL_KEYS }
 }
 
-// ---- M4b: status hooks installer ----
+// ---- M4b: status hooks installer (types in hooksTypes.ts) ----
 
-export type HooksMode = 'install' | 'remove'
-
-/** One worktree's `.claude/settings.local.json`: what would change if the user confirms. */
-export interface HooksPreviewItem {
-  path: string // worktree path from git's list
-  label: string
-  isMain: boolean
-  settingsFile: string
-  state: 'none' | 'partial' | 'installed' | 'invalid'
-  changed: boolean
-  diff: string
-  summary: string
-  /** Digest of the file content the diff was computed from; main refuses to write if the file changed since. */
-  digest: string
-  error?: string
-  /** install only: false = a newly created settings file would show up as untracked in `git status`. null = unknown. */
-  gitIgnored: boolean | null
-}
-
-export interface HooksPreview {
-  mode: HooksMode
-  scriptPath: string
-  scriptText: string
-  eventsPath: string
-  events: string[]
-  items: HooksPreviewItem[]
-}
-
-export interface HooksApplyResult {
-  written: string[]
-  unchanged: string[]
-  errors: { path: string; error: string }[]
-}
+export type { HooksApplyResult, HooksMode, HooksPreview, HooksPreviewItem } from './hooksTypes'
 
 // ---- M4b: .code-workspace generation ----
 

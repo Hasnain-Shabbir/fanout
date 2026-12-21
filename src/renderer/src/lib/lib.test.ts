@@ -43,7 +43,8 @@ describe('keyToAction', () => {
     expect(keyToAction(k('KeyN'))).toBe('new-worktree')
     expect(keyToAction(k('KeyO', { shiftKey: true }))).toBe('open-editor')
     expect(keyToAction(k('KeyB'))).toBe('toggle-sidebar')
-    expect(keyToAction(k('KeyP'))).toBe('quick-switch')
+    expect(keyToAction(k('KeyP'))).toBe('go-to-file')
+    expect(keyToAction(k('KeyP', { shiftKey: true }))).toBe('quick-switch')
   })
   it('ignores everything else (copy/paste/clear, plain keys, ctrl/alt combos)', () => {
     expect(keyToAction(k('KeyC'))).toBeNull()
