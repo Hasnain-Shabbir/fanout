@@ -9,6 +9,7 @@ import { useRef, useState } from 'react'
 import { errMsg } from '../../app/helpers'
 import { Ico } from '../../components/ui/primitives'
 import { fromDraft, parseJsonObject, toDraft } from './draft'
+import { NotifyControls } from './NotifyControls'
 import type { Draft } from './draft'
 
 export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
@@ -213,6 +214,7 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
             {numField('gitPollMs', 'Git refresh interval (ms)', 'Applies live. Never faster than 5 s.')}
           </div>
           <label><span className="inline">{bool('notifyEnabled')} macOS notifications</span><small>Applies live.</small></label>
+          <NotifyControls sounds={parseJsonObject(d.notifySounds)} onSounds={(v) => set('notifySounds', JSON.stringify(v))} error={errors.notifySounds} />
         </fieldset>
 
         <fieldset id="set-sec-tools" data-testid="tools-check">

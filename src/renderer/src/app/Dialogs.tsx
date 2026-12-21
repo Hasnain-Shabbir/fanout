@@ -18,7 +18,7 @@ import type { AppModel } from './model'
 import type { Sel, Term } from './types'
 
 export function Dialogs({ m }: { m: AppModel }) {
-  const { config, setConfig, worktrees, setWorktrees, gitStatus, snap, terms, layout, toast, setToast, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, switcher, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, menu, setMenu, configRef, showError, sel, refreshGit, refreshProject, recheckTools, openTerminal, openPostCreate, closeTerm, termById, reloadConfig, saveWorkspace, openWorkspace, focusTerm, openGroup, closeSwitcher, paneIds } = m
+  const { config, setConfig, worktrees, setWorktrees, gitStatus, servers, snap, terms, layout, toast, setToast, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, switcher, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, menu, setMenu, configRef, showError, sel, refreshGit, refreshProject, recheckTools, openTerminal, openPostCreate, closeTerm, termById, reloadConfig, saveWorkspace, openWorkspace, focusTerm, openGroup, closeSwitcher, paneIds } = m
 
   return (
     <>
@@ -115,6 +115,7 @@ export function Dialogs({ m }: { m: AppModel }) {
           project={removeFor.p}
           wt={removeFor.wt}
           liveTerminals={terms.filter((t) => t.projectId === removeFor.p.id && t.worktreePath === removeFor.wt.path)}
+          servers={servers[removeFor.p.id]?.[removeFor.wt.path] ?? []}
           onClose={() => setRemoveFor(null)}
           onRemoved={(warning) => {
             const { p, wt } = removeFor

@@ -1,12 +1,13 @@
 import type { Group, Project, SessionLaunch, Worktree } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { activateTerm, addTab, collapseEmpty, paneOfTerm, removeTerm, replaceTerm } from '../../lib/panes'
+import { closeWarning } from '../../lib/closeWarning'
 import { keyOf, shortTitle } from '../helpers'
 import type { Term } from '../types'
 import type { M2 } from './useWorktreeData'
 
 export function useTerminals(m: M2) {
-  const { config, worktrees, setTerms, setToast, sessionsOpen, setSessionsOpen, termsRef, layoutRef, configRef, worktreesRef, showError, updateLayout, refreshSessions } = m
+  const { config, worktrees, servers, setTerms, setToast, sessionsOpen, setSessionsOpen, termsRef, layoutRef, configRef, worktreesRef, snapRef, showError, updateLayout, refreshSessions } = m
 
   /**
    * Shows (or starts) a terminal for the worktree and makes it current. It opens as a tab in `paneId` (default: the
@@ -160,7 +161,15 @@ export function useTerminals(m: M2) {
     updateLayout((l) => collapseEmpty(removeTerm(l, id)))
   }
 
-  return { openTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openGroupFiles, dirtyGfiles, closeTerm }
+  /** A close the user asked for: one confirm if Claude is busy or servers run in that worktree (they may die with the tab). */
+  const requestCloseTerm = (id: string) => {
+    const t = termsRef.current.find((x) => x.id === id)
+    const warning = t && closeWarning(t, snapRef.current.pty[id], servers[t.projectId]?.[t.worktreePath] ?? [])
+    if (warning && !window.confirm(warning)) return
+    closeTerm(id)
+  }
+
+  return { openTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
 }
 
 export type M3 = M2 & ReturnType<typeof useTerminals>

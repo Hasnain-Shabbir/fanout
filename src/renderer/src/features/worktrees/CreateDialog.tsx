@@ -1,8 +1,13 @@
 import { DEFAULT_COPY_PATHS } from '@shared/copyPaths'
 import type { AddWorktreeResult, BranchInfo, Project } from '@shared/types'
+import { toFolderName } from '@shared/worktreeName'
 import { useEffect, useState } from 'react'
 import { errMsg } from '../../app/helpers'
 import { BranchSelect } from './BranchSelect'
+import { NameCheck, useNameCheck } from './NameCheck'
+
+/** Default new-branch name from what was typed: spaces become "-", slashes are kept (git checks the rest). */
+const toBranchDefault = (s: string) => s.trim().replace(/\s+/g, '-')
 
 export function CreateDialog({ project, onClose, onCreated }: { project: Project; onClose: () => void; onCreated: (res: AddWorktreeResult, runPostCreate: boolean) => void }) {
   const [info, setInfo] = useState<BranchInfo | null>(null)
@@ -15,6 +20,8 @@ export function CreateDialog({ project, onClose, onCreated }: { project: Project
   const [error, setError] = useState<string | null>(null)
   const [runPost, setRunPost] = useState(true)
   const [copyEnv, setCopyEnv] = useState(project.copyEnv === true)
+  const folder = toFolderName(name)
+  const check = useNameCheck(project.id, folder)
 
   useEffect(() => {
     void window.api.listBranches(project.id).then((i) => {
@@ -27,7 +34,7 @@ export function CreateDialog({ project, onClose, onCreated }: { project: Project
     setBusy(true)
     setError(null)
     try {
-      const res = await window.api.addWorktree(project.id, { name, branch: branch || name, base, useExistingBranch: existing, copyEnv })
+      const res = await window.api.addWorktree(project.id, { name: folder, branch: branch || toBranchDefault(name), base, useExistingBranch: existing, copyEnv })
       onCreated(res, runPost)
     } catch (e) {
       setError(errMsg(e))
@@ -40,11 +47,12 @@ export function CreateDialog({ project, onClose, onCreated }: { project: Project
       <form className="modal" onMouseDown={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void submit() }}>
         <h3>New worktree in {project.name}</h3>
         <label>
-          <input type="checkbox" checked={existing} onChange={(e) => { setExisting(e.target.checked); setBranch(e.target.checked ? '' : name); setBranchTouched(false) }} /> Use an existing branch
+          <input type="checkbox" checked={existing} onChange={(e) => { setExisting(e.target.checked); setBranch(e.target.checked ? '' : toBranchDefault(name)); setBranchTouched(false) }} /> Use an existing branch
         </label>
         <label>Name (folder)
-          <input autoFocus value={name} onChange={(e) => { setName(e.target.value); if (!branchTouched && !existing) setBranch(e.target.value) }} placeholder="auth" />
+          <input autoFocus value={name} onChange={(e) => { setName(e.target.value); if (!branchTouched && !existing) setBranch(toBranchDefault(e.target.value)) }} placeholder="auth" data-testid="wt-name" />
         </label>
+        <NameCheck typed={name} folder={folder} check={check} onUse={setName} />
         {existing ? (
           <div className="field">Existing branch
             <BranchSelect value={branch} onChange={setBranch} branches={info?.branches ?? []} current={info?.current} defaultBranch={info?.defaultBranch} testid="branch-existing" />
@@ -78,7 +86,7 @@ export function CreateDialog({ project, onClose, onCreated }: { project: Project
         {error && <pre className="err">{error}</pre>}
         <div className="row">
           <button type="button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="primary" disabled={busy || !name || (existing ? !branch : !base)}>{busy ? 'Creating…' : 'Create & open'}</button>
+          <button type="submit" className="primary" disabled={busy || !folder || check.state !== 'free' || (existing ? !branch : !base)}>{busy ? 'Creating…' : 'Create & open'}</button>
         </div>
       </form>
     </div>

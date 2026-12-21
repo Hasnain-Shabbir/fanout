@@ -1,6 +1,7 @@
 import { validateKeybindings, validateTerminalKeys } from './keybindings'
 import { isAppThemeId } from './appThemes'
 import { isThemeId } from './terminalThemes'
+import { validateNotifySounds } from './notifications'
 import { DEFAULT_SETTINGS, type Settings } from './types'
 
 /**
@@ -112,7 +113,7 @@ const NUMBERS = Object.keys(NUMBER_LIMITS) as (keyof typeof NUMBER_LIMITS)[]
  * the base value and are reported in `errors` (keyed by setting name); numbers are clamped.
  */
 export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTINGS): { value: Settings; errors: Record<string, string> } {
-  const value: Settings = { ...base, claudeArgs: [...base.claudeArgs], keybindings: { ...base.keybindings }, terminalKeys: { ...base.terminalKeys } }
+  const value: Settings = { ...base, notifySounds: { ...base.notifySounds }, claudeArgs: [...base.claudeArgs], keybindings: { ...base.keybindings }, terminalKeys: { ...base.terminalKeys } }
   const errors: Record<string, string> = {}
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { value, errors: input === undefined ? {} : { _: 'Settings must be an object' } }
   const r = input as Record<string, unknown>
@@ -166,6 +167,11 @@ export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     const v = validateClaudeArgs(r.claudeArgs)
     if (v.ok) value.claudeArgs = v.value
     else errors.claudeArgs = v.error
+  }
+  if ('notifySounds' in r) {
+    const v = validateNotifySounds(r.notifySounds)
+    if (v.ok) value.notifySounds = v.value
+    else errors.notifySounds = v.error
   }
   if ('editorCmd' in r) {
     const v = validateEditorCmd(r.editorCmd)

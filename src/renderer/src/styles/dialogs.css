@@ -86,3 +86,7 @@ button.srv-link:hover:not(:disabled) { background: rgba(95, 211, 141, 0.16); bor
 .run-stop { flex: none; width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); }
 .run-stop:hover { background: var(--hover); color: var(--red); }
 .srv-more { font: 400 10.5px var(--mono); color: var(--faint); }
+.name-check { display: flex; flex-direction: column; gap: 6px; }
+.name-check:empty { display: none; }
+.name-check code { display: inline; padding: 1px 5px; }
+.name-check button { margin-left: 4px; }

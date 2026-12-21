@@ -13,7 +13,7 @@ import { GitBadges, ServerBadges } from './Badges'
 import { RunningStrip } from './RunningStrip'
 
 export function Sidebar({ m }: { m: AppModel }) {
-  const { config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSettingsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setWorkspaceOpen, setServersOpen, setWorkspacesOpen, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, openGroupFiles, closeTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, serverCount, runningRows, stopRunning } = m
+  const { config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSettingsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setWorkspaceOpen, setServersOpen, setWorkspacesOpen, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, openGroupFiles, requestCloseTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, serverCount, runningRows, stopRunning, cleanUpMissing } = m
 
   const renderProject = (p: Project, nested: boolean) => {
     const collapsed = !!config.ui.collapsed[p.id]
@@ -48,7 +48,7 @@ export function Sidebar({ m }: { m: AppModel }) {
             return (
               <div key={wt.path} className="wt-block">
                 <div
-                  className={`wt-row ${active ? 'active' : ''}`}
+                  className={`wt-row ${active ? 'active' : ''} ${wt.prunable ? 'missing' : ''}`}
                   data-wt={wt.branch ?? wt.path}
                   draggable
                   onDragStart={(e) => {
@@ -57,13 +57,15 @@ export function Sidebar({ m }: { m: AppModel }) {
                     setDrag({ kind: 'wt', projectId: p.id, path: wt.path })
                   }}
                   onDragEnd={endDrag}
-                  onClick={() => void openTerminal(p, wt, 'claude')}
+                  onClick={() => (wt.prunable ? cleanUpMissing(p, wt) : void openTerminal(p, wt, 'claude'))}
+                  data-testid={wt.prunable ? 'wt-missing' : undefined}
                 >
                   <Ico as={GitBranch} size={13} className="wt-ico" filled={active} />
                   <Ico as={GripVertical} size={13} className="wt-grip" filled />
                   <span className="wt-name" title={`${worktreeLabel(p, wt)}\n${wt.path}`}>
                     {worktreeLabel(p, wt)}
                     {wt.isMain && <em>main</em>}
+                    {wt.prunable && <em className="missing" title="The folder was deleted, but git still lists this worktree. Click to clean up.">missing</em>}
                   </span>
                   <GitBadges g={g} />
                   <ServerBadges list={servers[p.id]?.[wt.path]} />
@@ -101,9 +103,9 @@ export function Sidebar({ m }: { m: AppModel }) {
                         >
                           <span className="live-ico"><Ico as={kindIcon(t.kind)} size={12} filled={t.id === activeId} /></span>
                           <span className="live-title">{t.title}</span>
-                          {ts ? <Dot status={ts} /> : null}
+                          {ts ? <Dot status={ts} shell={t.kind === 'shell'} /> : null}
                           <span className="row-actions">
-                            <IconButton icon={X} title="Close session" size={12} onClick={stop(() => closeTerm(t.id))} />
+                            <IconButton icon={X} title="Close session" size={12} onClick={stop(() => requestCloseTerm(t.id))} />
                           </span>
                         </div>
                       )

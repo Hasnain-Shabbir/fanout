@@ -108,7 +108,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, 
               onDoubleClick={() => onRename(t.id)}
             >
               <Ico as={kindIcon(t.kind)} size={13} filled={isActive} className="tab-ico" />
-              {ts && <Dot status={ts} />}
+              {ts && <Dot status={ts} shell={t.kind === 'shell'} />}
               {mixed && <span className="tab-wt">{wtLabel(t)}</span>}
               <span className="tab-title">{t.title}</span>
               {snap.hooked?.[t.id] && <span className="hk" title="Status from Claude Code hooks (not output heuristics)" data-testid="hooked">●</span>}

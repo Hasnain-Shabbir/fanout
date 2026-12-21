@@ -98,6 +98,8 @@ Renderer → main, request/response:
 | `servers:open` / `servers:stop` | projectId, worktree path, port / pid | `knownWorktree()` + a fresh scan: only a port/pid currently attributed to that worktree is opened (`http://localhost:<port>`) / sent SIGTERM |
 | `worktree:copyCandidates` | projectId → `{name, dir}[]` | read-only: top-level untracked/ignored names of the main checkout (suggestions for "copy into new worktrees") |
 | `git:addWorktree` | projectId, input → `{path, envCopied, envWarning?}` | optional copy of the project's `copyPaths` (default `.env*`) in main, list read from config; records the path as "created in this app" |
+| `git:checkWorktreeName` | projectId, name → NameConflict \| null | read-only: is the target folder taken (live worktree on which branch / folder gone but registered / other folder), plus a free `name-N` suggestion |
+| `git:pruneWorktrees` | projectId → void | `git worktree prune` after the renderer's confirm; drops only records whose folders are gone |
 | `git:removeWorktree` | projectId, `{path, force, deleteBranch}` | validated; kills that worktree's ptys |
 | `claude:sessions` | projectId, path → SessionMeta[] | read-only |
 | `claude:latestReply` | projectId, path → LatestReply \| null | read-only; newest reply (assistant text since the last prompt) from the tail of the newest session file, shown as markdown in the Reply tab |
@@ -108,6 +110,9 @@ Renderer → main, request/response:
 | `link:open` | projectId, path, `{path, line?, col?}` | re-validates containment, then `code -g real:line:col`; rejects with "not inside this worktree" |
 | `settings:save` | partial settings → full Settings | re-validated/clamped in main; any invalid field rejects the whole save (nothing written) |
 | `tools:check` | → ToolStatus[] | git, claude, editor via `$SHELL -l -i -c 'command -v "$1"'` (fixed script, command passed as `$1`) |
+| `notify:test` | → NotifyTestResult | shows a test notification; reports shown / failed (macOS's reason) / no answer within 4 s / unsupported |
+| `notify:lastError` | → string \| null | macOS's reason for the last refused notification (never terminal text) |
+| `notify:previewSound` | name → void | plays `/System/Library/Sounds/<name>.aiff` with `afplay` under `limited()`; name must be in the fixed list (`shared/notifications.ts`) |
 | `update:check` | → `{status:'available'|'current'|'error', latest?, error?}` | The app's only network request: one GET for the latest release tag (`main/update/check.ts`). Only on a user click here; the opt-in daily check is `app/updates.ts`. |
 | `update:openReleases` | → void | Opens the fixed releases URL (`shared/version.ts`) in the browser |
 | `hooks:preview` | projectId, mode (`install`\|`remove`) → `{scriptPath, scriptText, eventsPath, events, items[]}` | per non-prunable worktree (git's list): state, unified diff, digest of the file as read; nothing is written |
