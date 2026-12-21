@@ -39,8 +39,11 @@ try {
   check('the status bar lists the selected worktree’s server', (await page.textContent('[data-testid="srv-summary"]')).includes(`:${port}`))
 
   await page.click(`[data-testid="srv-open-${port}"]`)
-  await sleep(300)
-  const opened = await app.evaluate(() => globalThis.__opened)
+  let opened = []
+  for (let i = 0; i < 50 && opened.length === 0; i++) {
+    await sleep(100)
+    opened = await app.evaluate(() => globalThis.__opened)
+  }
   check('clicking the status-bar port opens http://localhost:<port>', opened.length === 1 && opened[0] === `http://localhost:${port}`, JSON.stringify(opened))
 
   // Stop from the worktree menu.
