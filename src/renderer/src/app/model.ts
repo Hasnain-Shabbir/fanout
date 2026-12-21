@@ -4,6 +4,8 @@ import { Bell, BellOff, BookOpenText, Code, Columns2, ExternalLink, GitCompare, 
 import { menuAt } from '../components/ui/primitives'
 import type { MenuItem } from '../components/ui/primitives'
 import type { RunningRow } from '../features/sidebar/RunningStrip'
+import { confirmPrune } from '../features/worktrees/prune'
+import { MODEL_ALIASES, modelLabel } from '@shared/models'
 import { worktreeLabel } from '../lib/names'
 import { computeLayout, leaves, paneOfTerm } from '../lib/panes'
 import { keyOf } from './helpers'
@@ -43,8 +45,13 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
     { sep: true },
     { label: 'Remove project', icon: Trash2, danger: true, onClick: () => void removeProject(p) }
   ]
+  const cleanUpMissing = (p: Project, wt: Worktree) => {
+    if (confirmPrune(wt.path)) void window.api.pruneWorktrees(p.id).then(() => refreshProject(p)).catch(showError)
+  }
+
   const worktreeMenu = (p: Project, wt: Worktree): MenuItem[] => [
-    { label: 'New Claude session', icon: Sparkles, onClick: () => void openTerminal(p, wt, 'claude', true, { mode: 'new' }) },
+    { label: 'New Claude session', icon: Sparkles, hint: p.model ? modelLabel(p.model) : undefined, onClick: () => void openTerminal(p, wt, 'claude', true, { mode: 'new' }) },
+    ...MODEL_ALIASES.filter((m) => m !== p.model).map((m): MenuItem => ({ label: `New session with ${modelLabel(m)}`, icon: Sparkles, testid: `wt-new-${m}`, onClick: () => void openTerminal(p, wt, 'claude', true, { mode: 'new' }, undefined, undefined, undefined, m) })),
     { label: 'New shell', icon: SquareTerminal, onClick: () => void openTerminal(p, wt, 'shell', true) },
     { label: 'Open beside current', icon: Columns2, testid: 'wt-split', onClick: () => void splitWithWorktree(p, wt) },
     { label: 'Rename…', icon: Pencil, testid: 'wt-rename', onClick: () => renameWorktree(p, wt) },
@@ -77,7 +84,7 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
   }
   const termPane = (id: string) => paneOfTerm(layout, id)
 
-  return { wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane }
+  return { cleanUpMissing, wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane }
 }
 
 export type AppModel = Omit<M6, 'config'> & { config: Config } & ReturnType<typeof buildModel>

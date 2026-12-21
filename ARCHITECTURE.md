@@ -72,7 +72,7 @@ Renderer → main, request/response:
 | `projects:initRepo` | → Project | no args: initialises only the folder `projects:add` just returned as `needsInit`, once, after the renderer confirmed (`git init -b main` + empty initial commit, no files added) |
 | `projects:remove` / `projects:setMuted` / `projects:setGroup` | | remove never touches files |
 | `projects:rename` / `projects:setWorktreeName` / `projects:setSessionName` | `(id, name)` / `(id, path, name\|null)` / `(id, sessionId, name\|null)` | display names only (single line, <= 60 chars); worktree path checked with `knownWorktree()`, session id must be a UUID; nothing on disk, in git or under `~/.claude` is renamed |
-| `projects:setSetup` | id, `{postCreateCommand, copyEnv, copyPaths?}` | post-create command validated (single line, no control chars) |
+| `projects:setSetup` | id, `{postCreateCommand, copyEnv, copyPaths?, model?}` | post-create command validated (single line, no control chars); `model` via `validateModel` (alias or id, never flag-like). `pty:create` also takes a one-off `model` (Claude tabs only, re-validated); either becomes `--model <name>` quoted by `buildClaudeCommand` |
 | `git:worktrees` / `git:statuses` / `git:branches` | projectId → … | statuses poll uses `--no-optional-locks` |
 | `groups:create` / `groups:update` | `{name, members[{projectId, worktreePath, role}]}` | 1-4 members, each checked with `knownWorktree()`; folder `<data>/groups/<slug>` derived in main from a validated slug and scaffolded (never overwrites) |
 | `groups:remove` | id, deleteFolder | forgets the group; the folder is deleted only when asked (never through a symlink) |
@@ -98,6 +98,8 @@ Renderer → main, request/response:
 | `servers:open` / `servers:stop` | projectId, worktree path, port / pid | `knownWorktree()` + a fresh scan: only a port/pid currently attributed to that worktree is opened (`http://localhost:<port>`) / sent SIGTERM |
 | `worktree:copyCandidates` | projectId → `{name, dir}[]` | read-only: top-level untracked/ignored names of the main checkout (suggestions for "copy into new worktrees") |
 | `git:addWorktree` | projectId, input → `{path, envCopied, envWarning?}` | optional copy of the project's `copyPaths` (default `.env*`) in main, list read from config; records the path as "created in this app" |
+| `git:checkWorktreeName` | projectId, name → NameConflict \| null | read-only: is the target folder taken (live worktree on which branch / folder gone but registered / other folder), plus a free `name-N` suggestion |
+| `git:pruneWorktrees` | projectId → void | `git worktree prune` after the renderer's confirm; drops only records whose folders are gone |
 | `git:removeWorktree` | projectId, `{path, force, deleteBranch}` | validated; kills that worktree's ptys |
 | `claude:sessions` | projectId, path → SessionMeta[] | read-only |
 | `claude:latestReply` | projectId, path → LatestReply \| null | read-only; newest reply (assistant text since the last prompt) from the tail of the newest session file, shown as markdown in the Reply tab |
@@ -106,8 +108,12 @@ Renderer → main, request/response:
 | `editor:openProject` | projectId | writes `<data>/workspaces/<project>-all-worktrees.code-workspace` (folders = git's worktree list; app-managed, rewritten atomically) and opens it with the editor; a single-worktree project just opens the folder |
 | `link:check` | projectId, path, candidates[] → boolean[] | which candidates are real files inside the worktree |
 | `link:open` | projectId, path, `{path, line?, col?}` | re-validates containment, then `code -g real:line:col`; rejects with "not inside this worktree" |
+| `link:resolve` | projectId, path, raw → string | same containment check; returns the worktree-relative path for the Files tab (the default click target, `Settings.fileLinks`) |
 | `settings:save` | partial settings → full Settings | re-validated/clamped in main; any invalid field rejects the whole save (nothing written) |
 | `tools:check` | → ToolStatus[] | git, claude, editor via `$SHELL -l -i -c 'command -v "$1"'` (fixed script, command passed as `$1`) |
+| `notify:test` | → NotifyTestResult | shows a test notification; reports shown / failed (macOS's reason) / no answer within 4 s / unsupported |
+| `notify:lastError` | → string \| null | macOS's reason for the last refused notification (never terminal text) |
+| `notify:previewSound` | name → void | plays `/System/Library/Sounds/<name>.aiff` with `afplay` under `limited()`; name must be in the fixed list (`shared/notifications.ts`) |
 | `update:check` | → `{status:'available'|'current'|'error', latest?, error?}` | The app's only network request: one GET for the latest release tag (`main/update/check.ts`). Only on a user click here; the opt-in daily check is `app/updates.ts`. |
 | `update:openReleases` | → void | Opens the fixed releases URL (`shared/version.ts`) in the browser |
 | `hooks:preview` | projectId, mode (`install`\|`remove`) → `{scriptPath, scriptText, eventsPath, events, items[]}` | per non-prunable worktree (git's list): state, unified diff, digest of the file as read; nothing is written |
@@ -164,7 +170,7 @@ Every `TerminalView` stays mounted for its whole life; the layout only changes i
 
 ## Clickable file links
 
-Parsing (`shared/links.ts`) is pure and only proposes candidates. xterm's link provider in `TerminalView` asks `link:check` which candidates exist; only those are underlined. Existence and containment are decided in main by `resolveInsideWorktree`: resolve against the worktree, `realpath` both, require the real target to be inside the real worktree root (so `..` and symlinks cannot escape) and to be a regular file. A click calls `link:open`, which repeats the check before running `code -g file:line:col`.
+Parsing (`shared/links.ts`) is pure and only proposes candidates. xterm's link provider in `TerminalView` asks `link:check` which candidates exist; only those are underlined. Existence and containment are decided in main by `resolveInsideWorktree`: resolve against the worktree, `realpath` both, require the real target to be inside the real worktree root (so `..` and symlinks cannot escape) and to be a regular file. A click (by default) calls `link:resolve`, which repeats the check and returns the worktree-relative path; the renderer opens it in the Files tab (`files:read`, checked again). ⇧-click, or `fileLinks: 'editor'`, calls `link:open`, which repeats the check before running `code -g file:line:col`.
 
 ## Security posture
 

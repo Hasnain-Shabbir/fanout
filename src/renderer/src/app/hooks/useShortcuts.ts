@@ -4,11 +4,10 @@ import { closePane, paneCount } from '../../lib/panes'
 import { keyToAction } from '../../lib/shortcuts'
 import { applyAppTheme } from '../../lib/theme'
 import { cycleIndex, visibleWorktrees } from '../../lib/tree'
-import { STATUS_LABEL } from '../helpers'
 import type { M5 } from './usePanesGroups'
 
 export function useShortcuts(m: M5) {
-  const { config, setConfig, worktrees, snap, setToast, createFor, setCreateFor, removeFor, groupFor, setupFor, settingsOpen, setSettingsOpen, switcher, setSwitcher, hooksFor, workspaceOpen, serversOpen, workspacesOpen, contextFor, setUsage, layoutRef, configRef, bindingsRef, updateLayout, activeTerm, sel, openTerminal, openDiff, openGroupFiles, closeTerm, openEditor, selProject, selWt, newInPane, splitPaneWith, jumpAttention } = m
+  const { config, setConfig, worktrees, snap, setToast, createFor, setCreateFor, removeFor, groupFor, setupFor, settingsOpen, setSettingsOpen, switcher, setSwitcher, setGoToFile, hooksFor, workspaceOpen, serversOpen, workspacesOpen, contextFor, setUsage, layoutRef, configRef, bindingsRef, updateLayout, activeTerm, sel, openTerminal, openDiff, openGroupFiles, requestCloseTerm, openEditor, selProject, selWt, newInPane, splitPaneWith, jumpAttention } = m
 
   // ---- keyboard shortcuts (spec 4.7a). `act` is refreshed every render so handlers never see stale state. ----
   const act = useRef<(a: string) => void>(() => undefined)
@@ -17,6 +16,7 @@ export function useShortcuts(m: M5) {
     if (!c) return
     const dialogOpen = serversOpen || workspacesOpen || !!contextFor || switcher || createFor || removeFor || groupFor || setupFor || hooksFor || workspaceOpen
     if (action === 'quick-switch') return setSwitcher((v) => !v)
+    if (action === 'go-to-file') return sel ? setGoToFile((v) => !v) : setToast('Open a worktree first: Go to file searches the focused worktree.')
     if (action === 'open-settings') {
       if (!dialogOpen) setSettingsOpen((v) => !v)
       return
@@ -46,11 +46,8 @@ export function useShortcuts(m: M5) {
         newInPane(layoutRef.current.focus, 'claude')
         return
       case 'close-tab': {
-        const t = activeTerm
-        if (!t) return
-        const st = snap.pty[t.id]
-        if (t.kind === 'claude' && (st === 'working' || st === 'needs-input') && !window.confirm(`"${t.title}" looks ${STATUS_LABEL[st]}. Close it and end the session?`)) return
-        return closeTerm(t.id)
+        if (activeTerm) requestCloseTerm(activeTerm.id)
+        return
       }
       case 'toggle-split':
         if (paneCount(layoutRef.current) > 1) return updateLayout((l) => closePane(l, l.focus))

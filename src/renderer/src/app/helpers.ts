@@ -1,4 +1,4 @@
-import type { PtyStatus, StatusSnapshot } from '@shared/types'
+import type { StatusSnapshot } from '@shared/types'
 import { BookOpenText, FileText, FolderTree, GitCompare, Sparkles, SquareTerminal } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { StatusMark } from '../components/ui/primitives'
@@ -11,7 +11,7 @@ export const keyOf = (s: Sel) => `${s.projectId}::${s.path}`
 
 export const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-export const STATUS_LABEL: Record<PtyStatus, string> = { working: 'working', 'needs-input': 'needs input', idle: 'idle', exited: 'exited' }
+export { STATUS_LABEL } from '@shared/statusRank'
 
 export const shortTitle = (t: string, n = 22) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t)
 

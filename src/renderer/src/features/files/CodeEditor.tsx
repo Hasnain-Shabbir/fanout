@@ -77,13 +77,15 @@ interface Props {
   readOnly?: boolean
   onChange: (value: string) => void
   onSave: () => void
+  /** Put the cursor on this 1-based line, centred. A new object = a new request. */
+  goto?: { line: number; n: number } | null
 }
 
 /**
  * CodeMirror 6 wrapper: one controlled document. `value` changes that did not come from typing (a reload from disk, another
  * file) replace the document; typing reports through `onChange`. Cmd/Ctrl+S calls `onSave`.
  */
-export function CodeEditor({ path, value, readOnly, onChange, onSave }: Props) {
+export function CodeEditor({ path, value, readOnly, onChange, onSave, goto }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const cb = useRef({ onChange, onSave })
@@ -125,6 +127,14 @@ export function CodeEditor({ path, value, readOnly, onChange, onSave }: Props) {
   useEffect(() => {
     view.current?.dispatch({ effects: [lang.current.reconfigure(languageExt(editorLangFor(path))), ro.current.reconfigure(EditorState.readOnly.of(!!readOnly))] })
   }, [path, readOnly])
+
+  useEffect(() => {
+    const v = view.current
+    if (!v || !goto) return
+    const line = v.state.doc.line(Math.min(Math.max(1, goto.line), v.state.doc.lines))
+    v.dispatch({ selection: { anchor: line.from }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) })
+    v.focus()
+  }, [goto, value])
 
   return <div ref={host} className="code-editor" data-testid="code-editor" />
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attribute, parseCwds, parseListeners } from './servers'
+import { attribute, parseCwds, parseListeners, parsePs } from './servers'
 
 const LSOF = ['p100', 'cnode', 'f20', 'n*:3000', 'f21', 'n[::1]:3000', 'p200', 'cvite', 'f9', 'n127.0.0.1:5173', 'p300', 'cCode Helper', 'f3', 'n127.0.0.1:41000', 'p400', 'credis-server', 'n127.0.0.1:6379', ''].join('\n')
 
@@ -48,5 +48,19 @@ describe('attribute', () => {
     const l = [{ pid: 1, command: 'a', port: 9000 }, { pid: 2, command: 'b', port: 3000 }, { pid: 3, command: 'c', port: 1 }]
     const r = attribute(l, new Map([[1, '/w'], [2, '/w']]), ['/w'])
     expect(r['/w'].map((s) => s.port)).toEqual([3000, 9000])
+  })
+})
+
+describe('parsePs', () => {
+  it('reads pid, rss (KB to MB) and cpu, skipping junk lines', () => {
+    expect(parsePs('  100 524288  12.5\nbad line\n  200  2048   0.0\n')).toEqual(
+      new Map([[100, { memMb: 512, cpu: 12.5 }], [200, { memMb: 2, cpu: 0 }]])
+    )
+    expect(parsePs('').size).toBe(0)
+  })
+  it('attaches usage to the attributed server', () => {
+    const l = parseListeners(LSOF).slice(0, 1)
+    const out = attribute(l, new Map([[100, '/r/wt-a']]), ['/r/wt-a'], (p) => p, new Map([[100, { memMb: 300, cpu: 4 }]]))
+    expect(out['/r/wt-a'][0]).toMatchObject({ pid: 100, memMb: 300, cpu: 4 })
   })
 })

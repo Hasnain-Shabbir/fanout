@@ -209,23 +209,29 @@ await scenario('links', async (sb, { page, app }) => {
       }
       return null
     }, needle)
-  const hoverClick = async (needle) => {
+  const hoverClick = async (needle, shift = false) => {
     const p = await center(needle)
     if (!p) throw new Error(`no text ${needle}`)
     await page.mouse.move(p.x - 30, p.y)
     await page.mouse.move(p.x, p.y, { steps: 4 })
     await sleep(500) // link provider asks main whether the file exists
+    if (shift) await page.keyboard.down('Shift')
     await page.mouse.click(p.x, p.y)
+    if (shift) await page.keyboard.up('Shift')
     await sleep(800)
   }
   await hoverClick('src/app.ts:2:5')
+  await page.waitForSelector('.fv-editor .cm-activeLine', { timeout: 10000 })
+  check('links: a click opens the file in the Files tab beside the terminal, at the line', (await page.textContent('.fv-editor .cm-activeLine')).includes('export const b = 2') && (await page.locator('.term[data-visible="true"]').count()) >= 1)
+  await page.click('.term[data-visible="true"]')
+  await hoverClick('src/app.ts:2:5', true)
   const readLog = () => (existsSync(sb.codeLog) ? readFileSync(sb.codeLog, 'utf8') : '')
   for (let i = 0; i < 20 && !readLog().includes(':2:5'); i++) await sleep(300) // the editor is resolved through a login shell: slow under load
   const log = readLog()
-  check('links: clicking path:line:col runs `code -g <realpath>:2:5` (fake code)', log.trim().split('\n').pop() === `-g ${wt}/src/app.ts:2:5`, JSON.stringify(log))
+  check('links: ⇧-click runs `code -g <realpath>:2:5` (fake code)', log.trim().split('\n').pop() === `-g ${wt}/src/app.ts:2:5`, JSON.stringify(log))
   const before = log
-  await hoverClick('../../outside.txt')
-  await hoverClick('nope/missing.ts:3')
+  await hoverClick('../../outside.txt', true)
+  await hoverClick('nope/missing.ts:3', true)
   const after = existsSync(sb.codeLog) ? readFileSync(sb.codeLog, 'utf8') : ''
   check('links: a path escaping the worktree or a missing file is not clickable', after === before, after)
   const esc = await page.evaluate(async () => {

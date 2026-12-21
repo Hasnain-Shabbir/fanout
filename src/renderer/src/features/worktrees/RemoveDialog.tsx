@@ -1,14 +1,15 @@
-import type { Project, Worktree } from '@shared/types'
+import type { Project, ServerInfo, Worktree } from '@shared/types'
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { errMsg } from '../../app/helpers'
 import type { Term } from '../../app/types'
 import { Ico } from '../../components/ui/primitives'
 
-export function RemoveDialog({ project, wt, liveTerminals, onClose, onRemoved }: {
+export function RemoveDialog({ project, wt, liveTerminals, servers, onClose, onRemoved }: {
   project: Project
   wt: Worktree
   liveTerminals: Term[]
+  servers: ServerInfo[]
   onClose: () => void
   onRemoved: (warning?: string) => void
 }) {
@@ -21,6 +22,8 @@ export function RemoveDialog({ project, wt, liveTerminals, onClose, onRemoved }:
     setBusy(true)
     setError(null)
     try {
+      // Servers must not keep running from a deleted folder. Main re-scans and stops only pids still attributed to this worktree.
+      for (const s of servers) await window.api.serverStop(project.id, wt.path, s.pid).catch(() => {})
       const r = await window.api.removeWorktree(project.id, { path: wt.path, force, deleteBranch })
       onRemoved(r.branchWarning)
     } catch (e) {
@@ -36,6 +39,7 @@ export function RemoveDialog({ project, wt, liveTerminals, onClose, onRemoved }:
         <h3>Remove worktree</h3>
         <p><b>{wt.branch ?? wt.path}</b><br /><span className="path">{wt.path}</span></p>
         {liveTerminals.length > 0 && <p className="warn">{liveTerminals.length} open terminal(s) here will be killed (a running Claude session will be lost).</p>}
+        {servers.length > 0 && <p className="warn" data-testid="remove-servers">{servers.length === 1 ? 'This server' : `These ${servers.length} servers`} will be stopped: {servers.map((s) => `:${s.port} ${s.command}`).join(', ')}.</p>}
         <label>
           <input type="checkbox" checked={deleteBranch} onChange={(e) => setDeleteBranch(e.target.checked)} /> Also delete branch (only if fully merged)
         </label>

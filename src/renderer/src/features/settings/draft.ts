@@ -1,6 +1,7 @@
 import type { AppThemeId } from '@shared/appThemes'
 import { decodeSend, encodeSend } from '@shared/keybindings'
 import type { TerminalThemeId } from '@shared/terminalThemes'
+import type { NotifySounds } from '@shared/notifications'
 import type { Settings } from '@shared/types'
 
 export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; updateCheck: string; cursorBlink: string; copyClean: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
@@ -28,6 +29,8 @@ export const toDraft = (s: Settings): Draft => ({
   statusMinWorkMs: String(s.statusMinWorkMs),
   statusEchoMs: String(s.statusEchoMs),
   notifyEnabled: String(s.notifyEnabled),
+  notifySounds: JSON.stringify(s.notifySounds),
+  fileLinks: s.fileLinks,
   updateCheck: String(s.updateCheck),
   gitPollMs: String(s.gitPollMs)
 })
@@ -78,6 +81,8 @@ export const fromDraft = (d: Draft) => ({
   statusQuietMs: num(d.statusQuietMs),
   statusMinWorkMs: num(d.statusMinWorkMs),
   statusEchoMs: num(d.statusEchoMs),
+  notifySounds: parseJsonObject(d.notifySounds) as unknown as NotifySounds, // validated for real by sanitizeSettings
+  fileLinks: d.fileLinks as Settings['fileLinks'],
   notifyEnabled: d.notifyEnabled === 'true',
   updateCheck: d.updateCheck === 'true',
   gitPollMs: num(d.gitPollMs)

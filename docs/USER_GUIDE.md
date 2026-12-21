@@ -76,7 +76,7 @@ Every worktree row has a dot that shows its most urgent Claude session:
 | Idle | Claude is at its prompt and quiet. |
 | Exited | The session ended. |
 
-Shell tabs (the `$` tabs) never change a worktree's status, so a dev server printing logs does not look like "work".
+Shell tabs (the `$` tabs) never change a worktree's status, so a dev server printing logs does not look like "work". A busy shell tab shows a steady dot instead of the spinner; the spinner always means Claude.
 
 Next to a worktree you also see `±N` (N changed or untracked files), `↑N` / `↓N` (commits ahead of / behind its upstream) and the ports of any dev servers running inside it.
 
@@ -102,6 +102,8 @@ Click **＋** next to a project (or press ⌘N).
 - **New branch** (default): give it a name and a base branch. The base defaults to `origin/HEAD`, else `main` / `master`, else the current branch.
 - **Existing branch**: pick a branch that is not already checked out in another worktree.
 
+The name can be anything: the dialog shows the folder name it will use (`provider and specialties` → `provider-and-specialties`). If that folder is already taken, the dialog says why as you type and offers a free name (`dev-2`): for example the old `dev` worktree is still there, now on another branch.
+
 The default location is a sibling folder: `../<repo>-worktrees/<name>`. You can change the base folder in Settings; it must be an absolute path and must not be inside the repo.
 
 The dialog also shows two optional helpers, exactly as they will run:
@@ -113,6 +115,8 @@ The dialog also shows two optional helpers, exactly as they will run:
 
 Worktrees you make from a terminal or from VS Code show up when the window regains focus, or when you press ↻.
 
+If a worktree's folder was deleted outside the app, git still lists it and refuses to reuse its name. The sidebar shows it as **missing**: click it (or **Clean up** in the create dialog) to run `git worktree prune` after you confirm. That only drops git's records of worktrees whose folders are gone; no files or branches are deleted.
+
 ### Remove a worktree
 
 Open the worktree's **⋯** menu → **Remove**.
@@ -121,6 +125,9 @@ Open the worktree's **⋯** menu → **Remove**.
 - **Delete branch too** is off by default and only deletes a branch that is fully merged.
 - The main checkout cannot be removed.
 - Terminals of that worktree are closed first. If Claude looks busy, you are asked to confirm.
+- Dev servers running in that worktree are listed in the dialog and stopped before it is removed, so nothing keeps running from a deleted folder.
+
+Closing a single tab asks first when Claude looks busy in it, or when a dev server is running in that worktree (a server started from that tab stops with it). The question names the server's port.
 
 ### Other worktree actions
 
@@ -142,6 +149,8 @@ Click a worktree. A terminal opens in that folder and runs `claude`. Click anoth
 
 Terminals live as long as the app does. Quitting the app ends all of them.
 
+
+**Choosing the model:** set a default per project in the project's **⋯ → Project settings** (an alias such as `opus`, `sonnet`, `haiku`, or a model id), or pick one for a single session from the worktree's **⋯** menu (**New session with Opus / Sonnet / Haiku**). The tab title shows the one-off choice. To switch the model of a session that is already running, use Claude's own `/model`.
 ### Tabs
 
 Each pane's tab strip has:
@@ -170,7 +179,7 @@ The tab does not close. A bar appears with the exit code and three buttons: **Re
 
 ### Clickable file links
 
-Text like `src/app.ts`, `src/app.ts:42` or `src/app.ts:42:7` in terminal output is clickable when that file exists inside the terminal's own worktree. Click to open it in your editor at that line. Paths that point outside the worktree (through `..` or symlinks) are never linked, and paths broken across two terminal rows are not linked.
+Text like `src/app.ts`, `src/app.ts:42` or `src/app.ts:42:7` in terminal output is clickable when that file exists inside the terminal's own worktree. Click to open it in Fanout's Files tab, beside the terminal, at that line (the terminal stays visible: an existing Files tab is used, else another pane, else the pane is split). ⇧-click opens it in your editor instead. **Settings → Editor and worktrees → Open file links** swaps the two. Paths that point outside the worktree (through `..` or symlinks) are never linked, and paths broken across two terminal rows are not linked.
 
 ### Dropping files and pasting
 
@@ -184,7 +193,7 @@ Drag a file onto a terminal to paste its path. Paste works as in any terminal, i
 
 By default the app reads *when* output arrives, never *what* it says (only the last ~800 characters are kept in memory to spot prompts like `Do you want to proceed?` or `(y/n)`, and they are never stored or logged):
 
-- **Working**: output within the last few seconds (default 3 s). Output right after your own keystroke or a window resize counts as echo, not work.
+- **Working**: visible output within the last few seconds (default 3 s). Output that is only terminal control codes (title or cursor updates) does not count, nor does output right after your own keystroke or within 1.5 s of a resize (redraws). A new tab starts Idle.
 - **Needs input**: quiet, and either a terminal bell arrived since you last typed, or the end of the output looks like a permission or yes/no prompt. Your next keystroke clears it.
 - **Idle**: quiet and neither of the above.
 
@@ -204,12 +213,15 @@ Good to know: hooks apply to sessions started **after** installing, and only aft
 
 With notifications on (Settings), macOS notifies you when a Claude session **needs your input**, and when one **finished** after working at least ~5 seconds on something you typed. Notifications say only `project / worktree`. Nothing fires for the worktree you are looking at in a focused window. Clicking a notification focuses that worktree. The dock badge counts worktrees needing input.
 
-If nothing appears, check **System Settings → Notifications** (unsigned builds are listed under Electron / Fanout).
+Fanout also plays a sound when Claude needs you (Glass by default; pick another or turn it off in **Settings → Status and notifications**, with a separate sound for "finished", off by default). The sound plays even when macOS blocks banners.
+
+If nothing appears, press **Send test notification** in the same Settings section: it tells you whether macOS showed the notification or refused it (and why). Then check **System Settings → Notifications → Fanout** and that Focus / Do Not Disturb is off.
 
 ### Jumping to the session that needs you
 
 - **⌘J** jumps to the next session that needs input.
-- **⌘P** opens the quick switcher: fuzzy search across every project and worktree, with "needs input" ones listed first.
+- **⌘⇧P** opens the quick switcher: fuzzy search across every project and worktree, with "needs input" ones listed first.
+- **⌘P** is **Go to file**: fuzzy search over the files of the worktree you are in (the Files tab's list: tracked and untracked, not ignored). `app.ts:42` opens at line 42. The file opens in that worktree's Files tab, in the current pane.
 - **⌘1 … ⌘9** jump to the Nth visible worktree; **⌘⇧[ / ⌘⇧]** go to the previous / next one.
 
 ---
@@ -438,7 +450,8 @@ Per-project settings live on the project row (⚙): the post-create command and 
 
 | Shortcut | Action |
 |---|---|
-| ⌘P | Quick switcher (fuzzy search, "needs input" first) |
+| ⌘P | Go to file in the current worktree (`name:line` jumps to the line) |
+| ⌘⇧P | Quick switcher (fuzzy search, "needs input" first) |
 | ⌘1 … ⌘9 | Jump to the Nth visible worktree |
 | ⌘⇧[ / ⌘⇧] | Previous / next worktree |
 | ⌘T | New shell tab |

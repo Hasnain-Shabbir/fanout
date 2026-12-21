@@ -1,6 +1,6 @@
 {
   "name": "fanout",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "One Claude Code CLI session per git worktree, with a sidebar and embedded terminals",
   "author": "Hasnain Shabbir",
   "license": "MIT",
@@ -38,16 +38,16 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.10",
-    "@types/react": "^19.3.1",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
-    "material-icon-theme": "^5.40.0",
-    "playwright-core": "^1.65.1",
+    "material-icon-theme": "^5.41.0",
+    "playwright-core": "^1.65.2",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vitest": "^5.1.1"
   },
   "dependencies": {
@@ -63,7 +63,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@fontsource/inter": "^5.3.0",
-    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@lezer/highlight": "^1.2.5",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-web-links": "^0.12.0",
@@ -105,7 +105,7 @@
         }
       ],
       "category": "public.app-category.developer-tools",
-      "identity": null,
+      "identity": "-",
       "hardenedRuntime": false,
       "artifactName": "Fanout-${version}-${arch}.${ext}"
     },

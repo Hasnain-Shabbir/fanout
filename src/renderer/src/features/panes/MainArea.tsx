@@ -14,7 +14,7 @@ import { TerminalView } from '../terminal/TerminalView'
 import { PaneHead } from './PaneHead'
 
 export function MainArea({ m }: { m: AppModel }) {
-  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, revealInTree, dirtyGfiles, closeTerm, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
 
   return (
       <main className="main">
@@ -91,12 +91,7 @@ export function MainArea({ m }: { m: AppModel }) {
                   exits={exits}
                   wtLabel={wtLabel}
                   onActivate={focusTerm}
-                  onClose={(id) => {
-                    const t = termById(id)
-                    const st = snap.pty[id]
-                    if (t?.kind === 'claude' && (st === 'working' || st === 'needs-input') && !window.confirm(`"${t.title}" looks ${STATUS_LABEL[st]}. Close it and end the session?`)) return
-                    closeTerm(id)
-                  }}
+                  onClose={requestCloseTerm}
                   onRename={renameTerm}
                   onNew={(k) => newInPane(pid, k)}
                   onDiff={() => { const c = contextOf(pid); if (c) openDiff(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
@@ -164,6 +159,10 @@ export function MainArea({ m }: { m: AppModel }) {
                 projectId={t.projectId}
                 worktreePath={t.worktreePath}
                 onError={showError}
+                onOpenLink={(ref, external) => {
+                  if (external === (config.settings.fileLinks === 'fanout')) return void window.api.openLink(t.projectId, t.worktreePath, ref).catch(showError)
+                  window.api.resolveLink(t.projectId, t.worktreePath, ref.path).then((rel) => openFileAt(t.projectId, t.worktreePath, rel, ref.line, { besideOf: t.id }), showError)
+                }}
                 visible={visible}
                 rect={pid ? body(rects[pid]) : {}}
                 layoutKey={`${pid}:${paneIds.length}`}

@@ -4,6 +4,8 @@ import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { UpdateResult } from '../main/update/check'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
+import type { NotifyTestResult } from '../shared/notifications'
+import type { NameConflict } from '../shared/worktreeName'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -44,6 +46,9 @@ const api = {
   listWorktrees: (projectId: string) => call<Worktree[]>('git:worktrees', projectId),
   listBranches: (projectId: string) => call<BranchInfo>('git:branches', projectId),
   addWorktree: (projectId: string, input: AddWorktreeInput) => call<AddWorktreeResult>('git:addWorktree', projectId, input),
+  resolveLink: (projectId: string, path: string, raw: string) => call<string>('link:resolve', projectId, path, raw),
+  checkWorktreeName: (projectId: string, name: string) => call<NameConflict | null>('git:checkWorktreeName', projectId, name),
+  pruneWorktrees: (projectId: string) => call<void>('git:pruneWorktrees', projectId),
   removeWorktree: (projectId: string, input: RemoveWorktreeInput) =>
     call<{ branchWarning?: string }>('git:removeWorktree', projectId, input),
   listSessions: (projectId: string, path: string) => call<SessionMeta[]>('claude:sessions', projectId, path),
@@ -52,8 +57,11 @@ const api = {
   latestReply: (projectId: string, path: string) => call<LatestReply | null>('claude:latestReply', projectId, path),
   openInEditor: (projectId: string, path: string) => call<void>('editor:open', projectId, path),
   openProjectInEditor: (projectId: string) => call<void>('editor:openProject', projectId),
+  notifyTest: () => call<NotifyTestResult>('notify:test'),
+  notifyLastError: () => call<string | null>('notify:lastError'),
+  previewSound: (name: string) => call<void>('notify:previewSound', name),
   saveSettings: (patch: Partial<Settings> & { worktreeBaseDir?: string | null }) => call<Settings>('settings:save', patch),
-  setProjectSetup: (id: string, input: { postCreateCommand: string | null; copyEnv: boolean; copyPaths?: string[] }) => call<void>('projects:setSetup', id, input),
+  setProjectSetup: (id: string, input: { postCreateCommand: string | null; copyEnv: boolean; copyPaths?: string[]; model?: string | null }) => call<void>('projects:setSetup', id, input),
   groupCreate: (input: { name: string; members: GroupMember[] }) => call<Group>('groups:create', input),
   groupUpdate: (id: string, input: { name: string; members: GroupMember[] }) => call<Group>('groups:update', id, input),
   groupRemove: (id: string, deleteFolder: boolean) => call<void>('groups:remove', id, deleteFolder),

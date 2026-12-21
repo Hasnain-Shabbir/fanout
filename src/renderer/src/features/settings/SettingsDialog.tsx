@@ -9,6 +9,7 @@ import { useRef, useState } from 'react'
 import { errMsg } from '../../app/helpers'
 import { Ico } from '../../components/ui/primitives'
 import { fromDraft, parseJsonObject, toDraft } from './draft'
+import { NotifyControls } from './NotifyControls'
 import type { Draft } from './draft'
 
 export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }: {
@@ -112,6 +113,13 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
             <input value={d.editorCmd} onChange={(e) => set('editorCmd', e.target.value)} placeholder="code" data-testid="set-editorCmd" />
             <small>{errors.editorCmd ?? 'code, code-insiders or cursor. Looked up in your login shell. Applies immediately.'}</small>
           </label>
+          <label>Open file links from the terminal in
+            <select value={d.fileLinks} onChange={(e) => set('fileLinks', e.target.value)} data-testid="set-fileLinks">
+              <option value="fanout">Fanout (Files tab beside the terminal)</option>
+              <option value="editor">The editor above</option>
+            </select>
+            <small>{errors.fileLinks ?? '⇧-click opens the other one. Applies live.'}</small>
+          </label>
           <label>Worktree folder
             <input value={d.worktreeBaseDir} onChange={(e) => set('worktreeBaseDir', e.target.value)} placeholder="(default: ../<repo>-worktrees)" data-testid="set-worktreeBaseDir" />
             <small>{errors.worktreeBaseDir ?? 'Absolute path, outside the repo. Applies to the next worktree you create.'}</small>
@@ -213,6 +221,7 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
             {numField('gitPollMs', 'Git refresh interval (ms)', 'Applies live. Never faster than 5 s.')}
           </div>
           <label><span className="inline">{bool('notifyEnabled')} macOS notifications</span><small>Applies live.</small></label>
+          <NotifyControls sounds={parseJsonObject(d.notifySounds)} onSounds={(v) => set('notifySounds', JSON.stringify(v))} error={errors.notifySounds} />
         </fieldset>
 
         <fieldset id="set-sec-tools" data-testid="tools-check">

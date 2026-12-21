@@ -80,7 +80,8 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 
 | Shortcut | Action |
 |---|---|
-| ⌘P | Quick switcher: fuzzy search across all projects (needs-input worktrees listed first) |
+| ⌘P | Go to file in the focused worktree (`name:line`), opens in its Files tab |
+| ⌘⇧P | Quick switcher: fuzzy search across all projects (needs-input worktrees listed first) |
 | ⌘1 … ⌘9 | Jump to the Nth visible worktree (collapsed projects/groups are skipped) |
 | ⌘⇧[ / ⌘⇧] | Previous / next visible worktree (wraps) |
 | ⌘T | New shell tab in the current worktree |
@@ -135,7 +136,7 @@ Each Claude terminal is **Working**, **Needs input**, **Idle** or **Exited**; a 
 - `FANOUT_DATA_DIR=/some/dir` overrides the config directory (used for testing so real config is never touched).
 - The app only **reads** `~/.claude/projects` (session titles, M3) and never writes, moves or deletes anything under `~/.claude`.
 - **Grouping** is flat-by-default: a project with no group sits at top level; the group is a free-text tag stored on the project (`group`), edited with ▤.
-- **Notifications on an unsigned/dev build** are attributed to Electron/Fanout; if none appear, check System Settings > Notifications.
+- **Notifications:** the packaged app is signed ad hoc with its real bundle id (`build.mac.identity: "-"`); a bundle without a valid signature has its notifications silently dropped by macOS. Settings > Status and notifications > **Send test notification** reports whether macOS showed or refused one (with macOS's reason). Sounds are macOS system alert sounds played by the app with `afplay` (`notifySounds`, default: Glass when Claude needs you, off when it finishes), so they play even when banners are blocked; never for the worktree you are looking at or a muted project.
 
 ## Not yet built
 

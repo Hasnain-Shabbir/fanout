@@ -2,7 +2,7 @@ import { shell } from 'electron'
 import { gotoArg } from '../../shared/links'
 import { ctx } from '../app/state'
 import { listWorktrees } from '../git/git'
-import { resolveInsideWorktree } from '../links/links'
+import { relativeInsideWorktree, resolveInsideWorktree } from '../links/links'
 import { resolveTool, run } from '../tools/resolve'
 import { syncProjectWorkspace } from '../workspace/projectWorkspace'
 import { knownWorktree, project } from './guards'
@@ -34,6 +34,14 @@ export function registerEditor(): void {
     const bin = await resolveTool(ctx.store.get().settings.editorCmd)
     if (bin) await run(bin, ['-g', target])
     else await run('open', ['-a', 'Visual Studio Code', real]) // fallback: opens the file (no line) when `code` isn't on PATH
+  })
+
+  // Click on path[:line] when links open in Fanout: the worktree-relative path of a real file inside the worktree (same check as link:open).
+  handle('link:resolve', async (projectId: string, path: string, raw: string): Promise<string> => {
+    const { wt } = await knownWorktree(projectId, path)
+    const rel = typeof raw === 'string' ? relativeInsideWorktree(wt.path, raw) : null
+    if (!rel) throw new Error('That file is not inside this worktree')
+    return rel
   })
 
   // "Open the whole project in VS Code": one window with every worktree of the project as a folder. The folder list

@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { ConfigStore } from '../config/store'
 import { EventsWatcher, hookPaths } from '../hooks/files'
 import { Notifier } from '../notify/notify'
+import { playSound } from '../notify/sound'
 import { TrayIcon } from '../notify/tray'
 import { PtyManager } from '../pty/PtyManager'
 import { createBatcher } from '../pty/batcher'
@@ -35,7 +36,11 @@ export function initServices(): void {
         const p = ctx.store.get().projects.find((x) => x.id === c.meta.projectId)
         if (!p) continue
         const key = worktreeKey(p.id, c.meta.worktreePath)
-        if (!shouldNotify({ enabled: ctx.store.get().settings.notifyEnabled, muted: !!p.muted, windowFocused: !!ctx.win?.isFocused(), activeKey: ctx.activeKey, key })) continue
+        const settings = ctx.store.get().settings
+        // Sound and banner share the muted / already-looking rules; the sound does not depend on banners being on.
+        if (!shouldNotify({ enabled: true, muted: !!p.muted, windowFocused: !!ctx.win?.isFocused(), activeKey: ctx.activeKey, key })) continue
+        void playSound(settings.notifySounds[c.notify])
+        if (!settings.notifyEnabled) continue
         const label = c.meta.worktreePath.split('/').pop() || c.meta.worktreePath
         ctx.notifier.notify(c.notify, p.id, c.meta.worktreePath, p.name, label)
       }
