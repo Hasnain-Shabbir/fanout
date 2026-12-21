@@ -1,9 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/renderer/src/assets/brand/horizontal-reversed.svg">
-  <img alt="Fanout" src="src/renderer/src/assets/brand/horizontal.svg" height="40">
-</picture>
+<img alt="Fanout logo" src="build/icon.png" width="96" height="96">
+
+# Fanout
 
 **Many sessions. One view.**
 
