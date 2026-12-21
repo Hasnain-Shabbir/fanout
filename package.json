@@ -44,7 +44,7 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
-    "material-icon-theme": "^5.40.0",
+    "material-icon-theme": "^5.41.0",
     "playwright-core": "^1.65.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
