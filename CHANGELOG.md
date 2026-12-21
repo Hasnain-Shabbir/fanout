@@ -4,9 +4,27 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+## [0.2.0]
+
+First public release (0.1.0 was only used internally and was never published).
+
+### Added
+- Go to file on Cmd+P (`name:line` jumps to the line); the worktree switcher moved to Cmd+Shift+P.
+- File links in a terminal open in the worktree's Files tab beside the terminal (Shift-click opens your editor); setting "Open file links from the terminal in".
+- Claude model choice per project and per new session (Opus, Sonnet, Haiku).
+- Settings: notification sounds (a sound when Claude needs you) and a "Send test notification" button.
+- Running strip shows memory per dev server, CPU on hover and a total.
+- A worktree whose folder was deleted shows as "missing" with a Clean up action.
+
+### Fixed
+- The spinner no longer keeps running while Claude is idle; a busy shell tab shows a steady dot.
+- Notifications: the app is now signed ad hoc so macOS accepts it as a notification sender.
+- A taken worktree name gets a free suggestion; typed names are turned into valid folder names.
+- Closing a tab or session asks first while Claude is busy or servers run; removing a worktree stops its servers.
+
 ## [0.1.0]
 
-First public release.
+Internal, never published.
 
 - One real `claude` CLI per git worktree, in embedded terminals, with a project and worktree sidebar.
 - Per-session status (working, needs input, idle), macOS notifications and a dock badge.

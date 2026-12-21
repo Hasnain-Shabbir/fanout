@@ -1,6 +1,6 @@
 {
   "name": "fanout",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "One Claude Code CLI session per git worktree, with a sidebar and embedded terminals",
   "author": "Hasnain Shabbir",
   "license": "MIT",
