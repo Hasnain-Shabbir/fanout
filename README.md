@@ -122,3 +122,7 @@ Pull requests go into `staging`. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the
 ## License
 
 [MIT](LICENSE) © Hasnain Shabbir
+
+## Trademarks and forks
+
+The code is MIT: fork it, change it, ship it. The name **Fanout** and the logo are not part of that licence. A fork must use its own name and logo and must not suggest it is the official app. Details: [TRADEMARK.md](TRADEMARK.md).
