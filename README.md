@@ -1,9 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/renderer/src/assets/brand/horizontal-reversed.svg">
-  <img alt="Fanout" src="src/renderer/src/assets/brand/horizontal.svg" height="40">
-</picture>
+<img alt="Fanout logo" src="build/icon.png" width="96" height="96">
+
+# Fanout
 
 **Many sessions. One view.**
 
@@ -123,3 +122,7 @@ Pull requests go into `staging`. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the
 ## License
 
 [MIT](LICENSE) © Hasnain Shabbir
+
+## Trademarks and forks
+
+The code is MIT: fork it, change it, ship it. The name **Fanout** and the logo are not part of that licence. A fork must use its own name and logo and must not suggest it is the official app. Details: [TRADEMARK.md](TRADEMARK.md).
