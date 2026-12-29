@@ -2,7 +2,18 @@
 
 All notable changes to Fanout. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+
 ## [Unreleased]
+
+### Added
+
+- Chat tabs: talk to Claude in a readable chat view (streaming replies, folded tool calls, Allow/Deny) instead of a terminal, using the same `claude` and project account.
+- A second (or third) Claude account: add it under Settings > Claude and pick it per project. Terminals, session history and the context view use that account's own config folder.
+- An activity rail with Explorer and Changes views for the current worktree.
+
+### Changed
+
+- The file tree moved from the Files tab into the sidebar; the Files tab is now the editor.
 
 ## [0.2.0]
 

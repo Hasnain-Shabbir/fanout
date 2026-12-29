@@ -2,7 +2,7 @@
 
 Fanout (repo `fanout`) is a Mac app for running many Claude Code sessions at the same time. Each session lives in its own **git worktree**, so several features, or the frontend and backend of one feature, can be worked on in parallel without the sessions stepping on each other.
 
-It runs the real `claude` command-line tool inside real terminals. It is not a chat window and it does not talk to any service itself: no accounts, no network calls, no telemetry. Your files stay in your editor (VS Code by default); this app is where the Claude sessions live.
+It runs the real `claude` command-line tool, in real terminals or, if you prefer, in a chat tab. The app does not talk to any service itself and has no telemetry; `claude` uses your own login. Your files stay in your editor (VS Code by default); this app is where the Claude sessions live.
 
 **Contents**
 
@@ -260,15 +260,42 @@ Open from the pane's diff button, **⇧⌘D**, or **View changes** in a worktree
 
 ![Diff, split](screenshots/07-diff-split.png)
 
-### Files tab
+### Explorer, Changes and the Files tab
 
-![Files](screenshots/08-files-tree-material-icons-and-reveal.png)
+The icon rail on the left switches the sidebar between **Projects**, **Explorer** and **Changes**. Explorer and Changes show the worktree of the terminal you are looking at, so click a worktree under Projects first.
 
-A read-only tree of the worktree's files (what git tracks plus untracked files, capped for size), with file-type icons. Toggle **changed only** to show just modified files.
+- **Explorer:** the worktree's files (what git tracks plus untracked files, capped for size). Toggle **changed only** to show just modified and new files.
+- **Changes:** the changed files, uncommitted or against the base branch. A click shows that file's diff.
 
-![Changed only](screenshots/09-files-changed-only.png)
+Opening a file or diff keeps your running terminal visible: it appears in a pane beside it. The **Files tab** is a small editor for existing text files; **⌘S** saves.
 
-Click a file to open it in your editor. Only files inside the worktree can be opened.
+![Explorer beside a running session](screenshots/18-explorer.png)
+
+![Changes beside a running session](screenshots/19-changes.png)
+
+## Chat instead of a terminal
+
+The speech-bubble button in a pane's header (or **New chat** in a worktree's menu) opens a chat with Claude for that worktree. It runs your installed `claude` with the same settings, memory files, connectors and project account as a terminal.
+
+- **Enter** sends, **Shift+Enter** adds a line, **Esc** or the stop button interrupts.
+- Each tool call is one line; click it to see the command or edit and its output.
+- When Claude needs permission you get **Allow**, **Deny** and, where Claude suggests a rule, **Allow for this session**. Its questions appear as buttons with an "Other" box.
+- The selector picks **Ask before edits**, **Edit automatically** or **Plan mode**.
+- The terminal button at the top right continues the same conversation in a terminal.
+
+Not there yet: slash commands, `@` file mentions, a model picker, and reopening an earlier chat (use a terminal's History for that). Chats are not saved in workspaces, extra `claude` arguments from Settings apply to terminals only, and `/login` has to be done in a terminal.
+
+## Two Claude accounts
+
+Keep, say, a company login and a personal one, each with its own connectors and history.
+
+1. **Settings → Claude → Other Claude accounts:** add a line such as `Personal = ~/.claude-personal`. Name your default login (`~/.claude`) in the field above it.
+2. On a project: **⋯ → Project settings → Claude account**.
+3. The first terminal in a new account folder asks you to `/login`. Fanout never sees or stores your credentials.
+
+Badges on the project, tab and status bar show which account you are in. Changing a project's account affects new terminals only. To rename an account, assign it again in the projects that used it.
+
+![Account badges on the project and tabs](screenshots/16-account-badges.png)
 
 ### Reply tab
 
@@ -481,7 +508,7 @@ All app shortcuts can be changed in Settings → Keyboard. The app menu always s
 
 | It does | It never does |
 |---|---|
-| Runs `git`, `claude` and your shell on your machine | Make network calls, send telemetry, or call any Claude API itself |
+| Runs `git`, `claude` and your shell on your machine | Make network calls of its own (beyond the optional update check), send telemetry, or call any Claude API itself |
 | Read `~/.claude/projects` (session titles, counts, latest reply) | Write, move or delete anything under `~/.claude` |
 | Store its own settings in `~/Library/Application Support/Fanout/` (written atomically) | Change your repos except through worktree add/remove that you ask for |
 | Write status hooks to a worktree's `.claude/settings.local.json`, after showing you the diff | Log or store terminal contents or prompts |
