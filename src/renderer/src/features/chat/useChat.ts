@@ -1,0 +1,42 @@
+import { EMPTY_CHAT, applyChatEvent, type ChatAnswer, type ChatMode, type ChatRequest } from '@shared/chat'
+import { useEffect, useReducer, useRef, useState } from 'react'
+
+/** The state and actions of one chat tab. Nothing is sent by main before the first message, so subscribing on mount is enough. */
+export function useChat(chatId: string, onError: (e: unknown) => void, onTurnEnd: () => void) {
+  const [chat, dispatch] = useReducer(applyChatEvent, EMPTY_CHAT)
+  const [mode, setMode] = useState<ChatMode>('default')
+  const turnEnd = useRef(onTurnEnd)
+  turnEnd.current = onTurnEnd
+  useEffect(
+    () =>
+      window.api.chat.onEvent((id, event) => {
+        if (id !== chatId) return
+        dispatch(event)
+        if (event.type === 'state' && event.state !== 'working') turnEnd.current()
+      }),
+    [chatId]
+  )
+
+  const changeMode = (next: ChatMode) => {
+    setMode(next)
+    window.api.chat.setMode(chatId, next).catch((e) => {
+      setMode(mode)
+      onError(e)
+    })
+  }
+  const send = (text: string) =>
+    window.api.chat.send(chatId, text).then(
+      () => true,
+      (e) => {
+        onError(e)
+        return false
+      }
+    )
+  const stop = () => void window.api.chat.interrupt(chatId).catch(onError)
+  const answer = (request: ChatRequest, a: ChatAnswer) => {
+    // Approving a plan takes Claude out of plan mode; keep the selector truthful.
+    if (request.toolName === 'ExitPlanMode' && a.behavior !== 'deny') setMode('default')
+    window.api.chat.answer(chatId, request.id, a).catch(onError)
+  }
+  return { chat, mode, changeMode, send, stop, answer }
+}

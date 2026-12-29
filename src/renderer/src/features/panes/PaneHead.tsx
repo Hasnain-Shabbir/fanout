@@ -1,5 +1,5 @@
 import type { Settings, StatusSnapshot } from '@shared/types'
-import { BookOpenText, Columns2, Ellipsis, FolderTree, GitCompare, Rows2, Sparkles, SquareTerminal, X } from 'lucide-react'
+import { BookOpenText, Columns2, Ellipsis, FolderTree, GitCompare, MessagesSquare, Rows2, Sparkles, SquareTerminal, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { COMPACT_PANE_PX, DRAG_MIME, Dot, KIND_LABEL, kindIcon } from '../../app/helpers'
 import type { Term } from '../../app/types'
@@ -9,7 +9,7 @@ import type { MenuItem } from '../../components/ui/primitives'
 import type { Dir } from '../../lib/panes'
 
 /** One pane's strip: a horizontally scrollable row of tabs (Claude sessions and shells) plus the pane's own actions. */
-export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settings, snap, exits, wtLabel, onActivate, onClose, onRename, onNew, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
+export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settings, snap, exits, wtLabel, onActivate, onClose, onRename, onNew, onChat, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
   paneId: string
   tabs: Term[]
   activeId: string | undefined
@@ -24,6 +24,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
   onClose: (id: string) => void
   onRename: (id: string) => void
   onNew: (kind: 'claude' | 'shell') => void
+  onChat: () => void
   onDiff: () => void
   onReply: () => void
   onFiles: () => void
@@ -113,7 +114,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
               {ts && <Dot status={ts} shell={t.kind === 'shell'} />}
               {mixed && <span className="tab-wt">{wtLabel(t)}</span>}
               <span className="tab-title">{t.title}</span>
-              {(t.kind === 'claude' || t.kind === 'shell') && <AccountBadge settings={settings} account={t.account} />}
+              {(t.kind === 'claude' || t.kind === 'shell' || t.kind === 'chat') && <AccountBadge settings={settings} account={t.account} />}
               {snap.hooked?.[t.id] && <span className="hk" title="Status from Claude Code hooks (not output heuristics)" data-testid="hooked">●</span>}
               <button type="button" className="tab-x" title="Close tab" aria-label="Close tab" onClick={(e) => { e.stopPropagation(); onClose(t.id) }}>
                 <Ico as={X} size={12} strokeWidth={2.2} />
@@ -127,9 +128,10 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
         {compact ? (
           <IconButton
             icon={Ellipsis}
-            title="More: shell, changes, reply, files, split"
+            title="More: chat, shell, changes, reply, files, split"
             testid="pane-more"
             onClick={(e) => popup(e, [
+              { label: 'New chat', icon: MessagesSquare, testid: 'pm-chat', onClick: onChat },
               { label: 'New shell', icon: SquareTerminal, hint: '⌘T', testid: 'pm-shell', onClick: () => onNew('shell') },
               { label: 'View changes', icon: GitCompare, hint: '⇧⌘D', testid: 'pm-diff', onClick: onDiff },
               { label: 'Latest reply', icon: BookOpenText, testid: 'pm-reply', onClick: onReply },
@@ -141,6 +143,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
           />
         ) : (
           <>
+        <IconButton icon={MessagesSquare} title="New chat with Claude in this pane" testid="new-chat" onClick={onChat} />
         <IconButton icon={SquareTerminal} title="New shell in this pane (⌘T)" testid="new-shell" onClick={() => onNew('shell')} />
         <IconButton icon={GitCompare} title="View this worktree's changes (⇧⌘D)" testid="open-diff" onClick={onDiff} />
         <IconButton icon={BookOpenText} title="Read the latest Claude reply as formatted text" testid="open-reply" onClick={onReply} />

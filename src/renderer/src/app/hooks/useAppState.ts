@@ -1,6 +1,7 @@
 import type { ToolStatus } from '@shared/tools'
-import type { Config, Project, ServerInfo, SessionMeta, SessionUsage, StatusSnapshot, Worktree, WorktreeGitStatus } from '@shared/types'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { withChatStatus } from '../../lib/chatStatus'
+import type { Config, Project, ServerInfo, SessionMeta, SessionUsage, StatusSnapshot, Worktree, WorktreeGitStatus, PtyStatus } from '@shared/types'
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import type { MenuState } from '../../components/ui/primitives'
 import type { PromptReq } from '../../features/groups/GroupPromptDialog'
 import { focusedTerm, initialLayout } from '../../lib/panes'
@@ -13,7 +14,8 @@ export function useAppState() {
   const [worktrees, setWorktrees] = useState<Record<string, Worktree[]>>({})
   const [gitStatus, setGitStatus] = useState<Record<string, Record<string, WorktreeGitStatus>>>({})
   const [servers, setServers] = useState<Record<string, Record<string, ServerInfo[]>>>({}) // project -> worktree path -> listening servers
-  const [snap, setSnap] = useState<StatusSnapshot>(EMPTY_SNAP)
+  const [ptySnap, setSnap] = useState<StatusSnapshot>(EMPTY_SNAP)
+  const [chatStatus, setChatStatus] = useState<Record<string, PtyStatus>>({})
   const [terms, setTerms] = useState<Term[]>([])
   const [layout, setLayout] = useState<Layout>(initialLayout)
   const [toast, setToast] = useState<string | null>(null)
@@ -81,6 +83,7 @@ export function useAppState() {
   const [drag, setDrag] = useState<Drag | null>(null)
   const [dropHint, setDropHint] = useState<{ paneId: string; zone: Zone } | null>(null)
   const [resizing, setResizing] = useState(false)
+  const snap = useMemo(() => withChatStatus(ptySnap, chatStatus, terms), [ptySnap, chatStatus, terms])
   const termsRef = useRef(terms)
   termsRef.current = terms
   const layoutRef = useRef(layout)
@@ -113,7 +116,7 @@ export function useAppState() {
   const activeTerm = terms.find((t) => t.id === activeId)
   const sel: Sel | null = activeTerm ? { projectId: activeTerm.projectId, path: activeTerm.worktreePath } : null
 
-  return { sideView, setSideView, activeFile, setActiveFile, saveTick, setSaveTick, config, setConfig, worktrees, setWorktrees, gitStatus, setGitStatus, servers, setServers, snap, setSnap, terms, setTerms, layout, setLayout, toast, setToast, sidebarW, setSidebarW, startSidebarResize, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, setTools, toolsDismissed, setToolsDismissed, switcher, setSwitcher, goToFile, setGoToFile, exits, setExits, sessions, setSessions, sessionErr, setSessionErr, sessionsOpen, setSessionsOpen, wtClosed, setWtClosed, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, usage, setUsage, menu, setMenu, drag, setDrag, dropHint, setDropHint, resizing, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, sessionsOpenRef, areaRef, bindingsRef, showError, updateLayout, activeId, activeTerm, sel }
+  return { sideView, setSideView, activeFile, setActiveFile, saveTick, setSaveTick, config, setConfig, worktrees, setWorktrees, gitStatus, setGitStatus, servers, setServers, snap, setSnap, setChatStatus, terms, setTerms, layout, setLayout, toast, setToast, sidebarW, setSidebarW, startSidebarResize, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, setTools, toolsDismissed, setToolsDismissed, switcher, setSwitcher, goToFile, setGoToFile, exits, setExits, sessions, setSessions, sessionErr, setSessionErr, sessionsOpen, setSessionsOpen, wtClosed, setWtClosed, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, usage, setUsage, menu, setMenu, drag, setDrag, dropHint, setDropHint, resizing, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, sessionsOpenRef, areaRef, bindingsRef, showError, updateLayout, activeId, activeTerm, sel }
 }
 
 export type M1 = ReturnType<typeof useAppState>

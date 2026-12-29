@@ -4,8 +4,8 @@ export interface Term {
   id: string
   projectId: string
   worktreePath: string
-  /** 'diff' and 'reply' tabs have no pty: a read-only diff (ChangesView) / markdown view of the latest Claude reply (ReplyView). */
-  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files' | 'gfiles'
+  /** 'chat' tabs run Claude through the Agent SDK (ChatView), with no pty. 'diff' and 'reply' tabs have no pty: a read-only diff (ChangesView) / markdown view of the latest Claude reply (ReplyView). */
+  kind: 'claude' | 'shell' | 'chat' | 'diff' | 'reply' | 'files' | 'gfiles'
   title: string
   /** Set for a Claude session started as a member of a group (its folder and role pointer were passed at launch). */
   groupId?: string

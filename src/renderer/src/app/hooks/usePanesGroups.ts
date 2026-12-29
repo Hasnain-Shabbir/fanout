@@ -9,7 +9,7 @@ import type { Drag, Zone } from '../types'
 import type { M4 } from './useProjectActions'
 
 export function usePanesGroups(m: M4) {
-  const { config, setLayout, setToast, setGroupsOpen, setPromptFor, exits, setDrag, setDropHint, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, areaRef, showError, updateLayout, activeId, openTerminal, openGroupFiles, wtOf } = m
+  const { config, setLayout, setToast, setGroupsOpen, setPromptFor, exits, setDrag, setDropHint, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, areaRef, showError, updateLayout, activeId, openTerminal, openChat, openGroupFiles, wtOf } = m
 
   // ---- panes ----
 
@@ -56,6 +56,12 @@ export function usePanesGroups(m: M4) {
     if (!c) return setToast('Click a worktree in the sidebar first.')
     updateLayout((l) => focusPane(l, paneId))
     void openTerminal(c.p, c.wt, kind, true, kind === 'claude' ? { mode: 'new' } : undefined, undefined, paneId)
+  }
+  const newChatInPane = (paneId: string) => {
+    const c = contextOf(paneId)
+    if (!c) return setToast('Click a worktree in the sidebar first.')
+    updateLayout((l) => focusPane(l, paneId))
+    void openChat(c.p, c.wt, paneId)
   }
   /** Split a pane and start a fresh Claude session of the same worktree in the new half. */
   const splitPaneWith = (paneId: string, dir: Dir) => {
@@ -206,7 +212,7 @@ export function usePanesGroups(m: M4) {
     focusTerm(waiting[(i + 1) % waiting.length].id)
   }
 
-  return { focusTerm, contextOf, newInPane, splitPaneWith, openGroup, askGroupPrompt, groupMenu, splitWithWorktree, dropOn, zoneAt, endDrag, startResize, jumpAttention }
+  return { focusTerm, contextOf, newInPane, newChatInPane, splitPaneWith, openGroup, askGroupPrompt, groupMenu, splitWithWorktree, dropOn, zoneAt, endDrag, startResize, jumpAttention }
 }
 
 export type M5 = M4 & ReturnType<typeof usePanesGroups>

@@ -1,5 +1,5 @@
 import type { StatusSnapshot } from '@shared/types'
-import { BookOpenText, FileText, FolderTree, GitCompare, Sparkles, SquareTerminal } from 'lucide-react'
+import { BookOpenText, FileText, FolderTree, GitCompare, MessagesSquare, Sparkles, SquareTerminal } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { StatusMark } from '../components/ui/primitives'
 import type { Rect } from '../lib/panes'
@@ -22,9 +22,9 @@ export const Dot = StatusMark
 /** Pane header width below which the secondary actions move into a ⋯ menu. */
 export const COMPACT_PANE_PX = 480
 
-export const kindIcon = (k: Term['kind']) => (k === 'shell' ? SquareTerminal : k === 'diff' ? GitCompare : k === 'reply' ? BookOpenText : k === 'files' ? FolderTree : k === 'gfiles' ? FileText : Sparkles)
+export const kindIcon = (k: Term['kind']) => (k === 'shell' ? SquareTerminal : k === 'chat' ? MessagesSquare : k === 'diff' ? GitCompare : k === 'reply' ? BookOpenText : k === 'files' ? FolderTree : k === 'gfiles' ? FileText : Sparkles)
 
-export const KIND_LABEL = { claude: 'Claude session', shell: 'Shell', diff: 'Changes (diff)', reply: 'Latest reply (markdown)', files: 'Files', gfiles: 'Group files' } as const
+export const KIND_LABEL = { claude: 'Claude session', shell: 'Shell', chat: 'Chat with Claude', diff: 'Changes (diff)', reply: 'Latest reply (markdown)', files: 'Files', gfiles: 'Group files' } as const
 
 /** Height of a pane's tab strip. Terminals sit below it (CSS calc), so panes can be any size. */
 export const HEAD = 36

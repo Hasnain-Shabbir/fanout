@@ -138,6 +138,7 @@ export function registerProjects(): void {
   handle('projects:remove', (id: string) => {
     const p = project(id)
     ctx.ptys.killForWorktree(p.repoPath)
+    ctx.chats.closeFor(p.repoPath)
     ctx.store.update((c) => {
       c.projects = c.projects.filter((x) => x.id !== id)
       delete c.ui.collapsed[id]
