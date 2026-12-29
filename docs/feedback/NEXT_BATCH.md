@@ -10,12 +10,45 @@ More, the same day:
 3. I use shared skills in my repos. The app should have a "home skills" place, drawn like a graph, where I give a project access, and all its worktrees then inherit the same skills.
 4. A new worktree doesn't get the Claude skills.
 
+Chat issues, the same day:
+
+5. No mic in the chat.
+6. Images can't be added.
+7. Slash commands don't work.
+
+A new feature, the same day:
+
+8. I don't know which file to review first. I want to review a change flow by flow, later with the UI beside the code. Full note: [FLOW_REVIEW.md](FLOW_REVIEW.md).
+
 All feedback stays in this file until it is built. More chat UI feedback will follow after more use.
 
 ## Already there
 ⌘⇧P quick switcher, ⌘J next session that needs input, ⌘1–9, status dots, saved workspaces (by hand), History per worktree, the Changes view with a whole-branch mode.
 
 ## Plan, in build order
+
+Order: C1, C2, S1, F1, C3, N1, F2, S2, N2, N3, then F3 and F4. F1 to F4 are the stages in [FLOW_REVIEW.md](FLOW_REVIEW.md).
+
+### C1. Slash commands in chat (item 7)
+Checked 2026-12-29 with the real CLI (2.1.325) through the SDK, without a login: it lists 48 commands for an empty account, and `/context` and `/usage` return output. `/help` answers "isn't available in this environment". Not yet reproduced in the app's own chat view.
+Gaps: no `/` menu in the composer; some command messages are dropped by `chat/normalize.ts`; terminal-only commands have no chat equivalent.
+- A `/` menu from the SDK's command list (with project and user commands and skills), filtered as you type.
+- Show command output, including `/compact`.
+- The app handles `/clear` (new chat) and `/model` (picker) itself; for terminal-only ones such as `/login`, offer "open in a terminal".
+- Done when: typing `/` lists commands and each listed one visibly does something.
+
+### C2. Images in chat (item 6)
+- Paste, drop or pick PNG, JPEG, GIF or WebP; thumbnails with remove; sent as image blocks through the SDK.
+- Type, size and count checked in main; never logged or stored.
+- Done when: a pasted screenshot gets an answer about its contents.
+
+### C3. Voice input (item 5)
+- The VS Code extension's dictation needs a claude.ai login and is part of Anthropic's own clients. No way for an SDK app to use it was found in the SDK types.
+- The browser speech API is reported not to work in Electron.
+- Today: macOS Dictation in the message box (not yet tried in Fanout).
+- Build: a mic button backed by a small native helper using Apple's on-device speech recognition. To check first: languages available on device, permissions, packaging and signing.
+- Rules touched: microphone permission for the app; audio never stored or sent anywhere by the app.
+- Done when: click the mic, speak, and the text appears in the box without being sent.
 
 ### S1. New worktrees get the project's skills (item 4)
 Cause (checked 2026-12-29 on both configured projects): `.claude/skills` and `.agents/skills` are git-ignored, so a worktree does not get them, and "Copy into new worktrees" defaults to `.env*` only.
@@ -44,11 +77,10 @@ A rail view listing every open session in all projects, grouped Needs you / Work
 - Done when: "what is running and where was I?" is answered on one screen.
 
 ### N4. Understand what was done
-A summary page per worktree: what I asked, the commits on the branch, the files changed against the base branch, each opening its diff. File edits in chat shown as real diffs.
-- Built from git and the session files, so it costs no usage. An "Explain these changes" button that asks Claude (uses the account's limits) can follow if the page is not enough.
-- Done when: a day later I can see what a feature changed and why without scrolling a terminal.
+Replaced by flow review, stages F1 and F2 in [FLOW_REVIEW.md](FLOW_REVIEW.md).
 
 ## To decide before building
+- C3: a built-in mic button (recommended: Apple on-device), or is macOS Dictation enough?
 - S2: connect single skills, or groups of skills (recommended: single, with "select all")?
 - S2: is the home a plain folder or a git repo the app can pull (recommended: a folder first, no network)?
 - N1: restore automatically on launch (recommended), or ask each time?
