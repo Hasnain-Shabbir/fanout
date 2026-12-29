@@ -20,6 +20,10 @@ describe('applyChatEvent', () => {
     ])
     expect(s.items).toEqual([{ kind: 'tool', id: 't', name: 'Bash', summary: 'ls', status: 'error', output: 'nope' }])
   })
+  it('empties the conversation on reset', () => {
+    const s = run([{ type: 'item', item: { kind: 'user', id: 'u', text: '/clear' } }, { type: 'reset' }])
+    expect(s.items.map((i) => i.kind)).toEqual(['notice'])
+  })
   it('drops pending requests when the session ends', () => {
     const s = run([{ type: 'request', request: { id: 'r', toolName: 'Bash', summary: 'ls', canAlways: false } }, { type: 'state', state: 'ended' }])
     expect(s.requests).toEqual([])

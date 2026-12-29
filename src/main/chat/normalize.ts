@@ -31,6 +31,12 @@ export function createNormalizer(cwd: string): (message: unknown) => ChatEvent[]
     const m = (message ?? {}) as Record<string, any>
     if (m.parent_tool_use_id) return []
     if (m.type === 'system' && m.subtype === 'init') return [{ type: 'session', sessionId: String(m.session_id), model: String(m.model ?? '') }]
+    if (m.type === 'conversation_reset') return [{ type: 'reset' }]
+    if (m.type === 'system' && m.subtype === 'compact_boundary') {
+      const before = Number(m.compact_metadata?.pre_tokens)
+      return [{ type: 'item', item: { kind: 'notice', id: `notice-${notices++}`, text: before > 0 ? `Conversation compacted (it was ${before.toLocaleString('en-US')} tokens).` : 'Conversation compacted.' } }]
+    }
+    if (m.type === 'system' && m.subtype === 'local_command_output' && typeof m.content === 'string') return [{ type: 'item', item: { kind: 'assistant', id: `local-${String(m.uuid)}`, text: cap(m.content, MAX_OUTPUT) } }]
     if (m.type === 'stream_event') {
       const e = m.event
       if (e?.type === 'message_start') messageId = String(e.message?.id ?? '')

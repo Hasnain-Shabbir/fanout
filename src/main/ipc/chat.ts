@@ -1,4 +1,5 @@
 import { CHAT_MODES, MAX_PROMPT_CHARS, type ChatAnswer, type ChatMode } from '../../shared/chat'
+import { validateImages, type ChatImage } from '../../shared/chatImages'
 import { validateModel } from '../../shared/models'
 import { ctx } from '../app/state'
 import { configDirFor } from '../claude/accounts'
@@ -31,10 +32,12 @@ export function registerChat(): void {
     if (configDir) env.CLAUDE_CONFIG_DIR = configDir
     return ctx.chats.start({ projectId: p.id, cwd: wt.path, binary, env, model: one.value ?? (fallback.ok ? fallback.value : undefined) })
   })
-  handle('chat:send', (id: string, prompt: string) => {
-    if (!text(prompt, MAX_PROMPT_CHARS) || !prompt.trim()) throw new Error(`Write a message of at most ${MAX_PROMPT_CHARS} characters`)
-    ctx.chats.send(id, prompt)
+  handle('chat:send', (id: string, prompt: string, images?: ChatImage[]) => {
+    const attached = validateImages(images)
+    if (!text(prompt, MAX_PROMPT_CHARS) || (!prompt.trim() && !attached.length)) throw new Error(`Write a message of at most ${MAX_PROMPT_CHARS} characters`)
+    ctx.chats.send(id, prompt, attached)
   })
+  handle('chat:commands', (id: string) => ctx.chats.menu(id))
   handle('chat:answer', (id: string, requestId: string, answer: ChatAnswer) => ctx.chats.answer(id, requestId, validAnswer(answer)))
   handle('chat:interrupt', (id: string) => ctx.chats.interrupt(id))
   handle('chat:setMode', (id: string, mode: ChatMode) => {

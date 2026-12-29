@@ -39,3 +39,12 @@ describe('error results', () => {
     expect(out.map((e) => (e.type === 'item' && e.item.kind === 'notice' ? e.item.text.slice(0, 9) : e.type))).toEqual(['To log in', 'state'])
   })
 })
+
+describe('command messages', () => {
+  it('maps /clear, /compact and local command output', () => {
+    const n = createNormalizer('/w')
+    expect(n({ type: 'conversation_reset', trigger: 'clear' })).toEqual([{ type: 'reset' }])
+    expect(n({ type: 'system', subtype: 'compact_boundary', compact_metadata: { pre_tokens: 1200 } })).toMatchObject([{ item: { kind: 'notice', text: 'Conversation compacted (it was 1,200 tokens).' } }])
+    expect(n({ type: 'system', subtype: 'local_command_output', content: 'done', uuid: 'x' })).toMatchObject([{ item: { kind: 'assistant', id: 'local-x', text: 'done' } }])
+  })
+})

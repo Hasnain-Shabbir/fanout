@@ -6,6 +6,7 @@ import { chatStatusOf } from '../../lib/chatStatus'
 import { ChatEntry } from './ChatItems'
 import { ChatRequestCard } from './ChatRequestCard'
 import { Composer } from './Composer'
+import { useAttachments } from './useAttachments'
 import { useChat } from './useChat'
 
 interface Props {
@@ -24,7 +25,8 @@ interface Props {
 
 /** A Claude conversation run through the Agent SDK. Kept mounted while its tab exists: the messages live here. */
 export function ChatView({ chatId, account, visible, focused, rect, onFocusPane, onError, onStatus, onTurnEnd, onContinueInTerminal }: Props) {
-  const { chat, mode, changeMode, send, stop, answer } = useChat(chatId, onError, onTurnEnd)
+  const { chat, mode, changeMode, loadMenu, send, stop, answer } = useChat(chatId, onError, onTurnEnd)
+  const attachments = useAttachments(onError)
   const status = chatStatusOf(chat)
   useEffect(() => onStatus(status), [status]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -37,7 +39,16 @@ export function ChatView({ chatId, account, visible, focused, rect, onFocusPane,
 
   const working = chat.state === 'working'
   return (
-    <div className="chatview" data-testid="chat-view" style={{ ...rect, display: visible ? 'flex' : 'none' }} onMouseDown={onFocusPane}>
+    <div className="chatview" data-testid="chat-view" style={{ ...rect, display: visible ? 'flex' : 'none' }} onMouseDown={onFocusPane}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        if (chat.state !== 'ended') void attachments.add(e.dataTransfer.files)
+      }}
+    >
       <div className="diff-bar">
         <span className="diff-sum">{chat.model ?? 'Chat with Claude'}</span>
         <span className="diff-bar-actions">
@@ -70,9 +81,11 @@ export function ChatView({ chatId, account, visible, focused, rect, onFocusPane,
         ended={chat.state === 'ended'}
         focused={focused && visible}
         onMode={changeMode}
-        onSend={(text) => {
+        attachments={attachments}
+        loadMenu={loadMenu}
+        onSend={(text, images) => {
           follow.current = true
-          return send(text)
+          return send(text, images)
         }}
         onStop={stop}
       />

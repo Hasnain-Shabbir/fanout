@@ -1,23 +1,35 @@
-import { MAX_PROMPT_CHARS, type ChatMode } from '@shared/chat'
-import { ArrowUp, Square } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { MAX_PROMPT_CHARS, type ChatMenu, type ChatMode } from '@shared/chat'
+import { IMAGE_TYPES, imageSrc, type ChatImage } from '@shared/chatImages'
+import { ArrowUp, ImagePlus, Square, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Ico } from '../../components/ui/primitives'
+import { suggestions, type Suggestion } from '../../lib/slashMenu'
+import { SlashMenu } from './SlashMenu'
+import type { useAttachments } from './useAttachments'
 
 const MODE_LABEL: Record<ChatMode, string> = { default: 'Ask before edits', acceptEdits: 'Edit automatically', plan: 'Plan mode' }
+const NO_MENU: ChatMenu = { commands: [], models: [] }
 
-export function Composer({ account, mode, working, ended, focused, onMode, onSend, onStop }: {
+export function Composer({ account, mode, working, ended, focused, attachments, loadMenu, onMode, onSend, onStop }: {
   account: ReactNode
   mode: ChatMode
   working: boolean
   ended: boolean
   focused: boolean
+  attachments: ReturnType<typeof useAttachments>
+  loadMenu: () => Promise<ChatMenu>
   onMode: (m: ChatMode) => void
   /** Resolves false when the message was not accepted, so the draft stays. */
-  onSend: (text: string) => Promise<boolean>
+  onSend: (text: string, images: ChatImage[]) => Promise<boolean>
   onStop: () => void
 }) {
+  const { images, setImages, add, remove } = attachments
   const [draft, setDraft] = useState('')
+  const [menu, setMenu] = useState(NO_MENU)
+  const [active, setActive] = useState(0)
+  const [dismissed, setDismissed] = useState(false)
   const box = useRef<HTMLTextAreaElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (focused) box.current?.focus()
   }, [focused])
@@ -27,14 +39,45 @@ export function Composer({ account, mode, working, ended, focused, onMode, onSen
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight + 2}px`
   }, [draft])
-  const send = async () => {
-    const text = draft.trim()
-    if (!text || ended) return
-    setDraft('')
-    if (!(await onSend(text))) setDraft((d) => d || text)
+
+  const slash = draft.startsWith('/')
+  useEffect(() => {
+    if (slash && !ended) loadMenu().then(setMenu, () => setMenu(NO_MENU))
+  }, [slash]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => (ended || dismissed ? [] : suggestions(draft, menu)), [draft, menu, ended, dismissed])
+
+  const edit = (text: string) => {
+    setDraft(text)
+    setActive(0)
+    setDismissed(false)
   }
+  const send = async (value = draft) => {
+    const text = value.trim()
+    if ((!text && !images.length) || ended) return
+    const sent = images
+    setDraft('')
+    setImages([])
+    if (await onSend(text, sent)) return
+    setDraft((d) => d || text)
+    setImages((now) => (now.length ? now : sent))
+  }
+  const pick = (s: Suggestion) => (s.insert.trim() === draft.trim() ? void send(s.insert) : edit(s.insert))
+
   return (
     <div className="chat-composer">
+      {rows.length > 0 && <SlashMenu rows={rows} active={active} onHover={setActive} onPick={pick} />}
+      {images.length > 0 && (
+        <div className="chat-thumbs">
+          {images.map((image, i) => (
+            <span key={i} className="chat-thumb" data-testid="chat-thumb">
+              <img src={imageSrc(image)} alt={`Attachment ${i + 1}`} />
+              <button type="button" title="Remove image" aria-label="Remove image" onClick={() => remove(i)}>
+                <Ico as={X} size={11} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <textarea
         ref={box}
         rows={1}
@@ -43,16 +86,54 @@ export function Composer({ account, mode, working, ended, focused, onMode, onSen
         maxLength={MAX_PROMPT_CHARS}
         data-testid="chat-input"
         aria-label="Message Claude"
-        placeholder={ended ? 'This chat has ended.' : 'Message Claude (Enter to send, Shift+Enter for a new line)'}
-        onChange={(e) => setDraft(e.target.value)}
+        placeholder={ended ? 'This chat has ended.' : 'Message Claude (/ for commands, paste or drop images)'}
+        onChange={(e) => edit(e.target.value)}
+        onPaste={(e) => {
+          const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'))
+          if (!files.length) return
+          e.preventDefault()
+          void add(files)
+        }}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          if (rows.length) {
+            const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
+            if (step) {
+              e.preventDefault()
+              return setActive((i) => (i + step + rows.length) % rows.length)
+            }
+            if (e.key === 'Escape') return setDismissed(true)
+            if (e.key === 'Tab' && !e.shiftKey) {
+              e.preventDefault()
+              return edit(rows[active].insert)
+            }
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              return pick(rows[active])
+            }
+          }
           if (e.key === 'Escape' && working) onStop()
-          if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+          if (e.key !== 'Enter' || e.shiftKey) return
           e.preventDefault()
           void send()
         }}
       />
       <div className="chat-composer-row">
+        <button type="button" className="ibtn" title="Attach images" aria-label="Attach images" data-testid="chat-attach" disabled={ended} onClick={() => picker.current?.click()}>
+          <Ico as={ImagePlus} size={14} />
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          multiple
+          accept={IMAGE_TYPES.join(',')}
+          data-testid="chat-file"
+          onChange={(e) => {
+            if (e.target.files) void add(e.target.files)
+            e.target.value = ''
+          }}
+        />
         <select value={mode} disabled={ended} aria-label="Permission mode" data-testid="chat-mode" onChange={(e) => onMode(e.target.value as ChatMode)}>
           {Object.entries(MODE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
@@ -63,7 +144,7 @@ export function Composer({ account, mode, working, ended, focused, onMode, onSen
             <Ico as={Square} size={12} />
           </button>
         )}
-        <button type="button" className="chat-send primary" title="Send (Enter)" aria-label="Send" data-testid="chat-send" disabled={ended || !draft.trim()} onClick={() => void send()}>
+        <button type="button" className="chat-send primary" title="Send (Enter)" aria-label="Send" data-testid="chat-send" disabled={ended || (!draft.trim() && !images.length)} onClick={() => void send()}>
           <Ico as={ArrowUp} size={14} />
         </button>
       </div>

@@ -1,4 +1,5 @@
 import { EMPTY_CHAT, applyChatEvent, type ChatAnswer, type ChatMode, type ChatRequest } from '@shared/chat'
+import type { ChatImage } from '@shared/chatImages'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
 /** The state and actions of one chat tab. Nothing is sent by main before the first message, so subscribing on mount is enough. */
@@ -24,8 +25,9 @@ export function useChat(chatId: string, onError: (e: unknown) => void, onTurnEnd
       onError(e)
     })
   }
-  const send = (text: string) =>
-    window.api.chat.send(chatId, text).then(
+  const loadMenu = () => window.api.chat.commands(chatId)
+  const send = (text: string, images: ChatImage[]) =>
+    window.api.chat.send(chatId, text, images).then(
       () => true,
       (e) => {
         onError(e)
@@ -38,5 +40,5 @@ export function useChat(chatId: string, onError: (e: unknown) => void, onTurnEnd
     if (request.toolName === 'ExitPlanMode' && a.behavior !== 'deny') setMode('default')
     window.api.chat.answer(chatId, request.id, a).catch(onError)
   }
-  return { chat, mode, changeMode, send, stop, answer }
+  return { chat, mode, changeMode, loadMenu, send, stop, answer }
 }

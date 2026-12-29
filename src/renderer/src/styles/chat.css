@@ -36,7 +36,7 @@ button.chat-tool-line:disabled { opacity: 1; }
 button.chat-option { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 button.chat-option span { font-size: 12px; color: var(--dim); }
 button.chat-option.on { border-color: var(--accent); background: var(--accent-bg); }
-.chat-composer { width: calc(100% - 40px); max-width: 80ch; margin: 0 auto 14px; flex: none; border: 1px solid var(--line-2); border-radius: 12px; background: var(--field); padding: 8px 10px; }
+.chat-composer { position: relative; width: calc(100% - 40px); max-width: 80ch; margin: 0 auto 14px; flex: none; border: 1px solid var(--line-2); border-radius: 12px; background: var(--field); padding: 8px 10px; }
 .chat-composer:focus-within { border-color: var(--accent); }
 .chat-composer textarea { display: block; width: 100%; max-height: 220px; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 14px/1.5 var(--sans); padding: 2px; }
 .chat-composer textarea:focus { outline: 0; }
@@ -44,3 +44,12 @@ button.chat-option.on { border-color: var(--accent); background: var(--accent-bg
 .chat-composer-row select { width: auto; padding: 3px 8px; font-size: 12px; }
 .chat-composer-row .spacer { flex: 1; }
 button.chat-send { width: 28px; height: 28px; padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.chat-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.chat-thumb { position: relative; display: inline-block; }
+.chat-thumb img { display: block; height: 56px; max-width: 160px; object-fit: cover; border: 1px solid var(--line-2); border-radius: 6px; }
+.chat-thumb button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.chat-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); max-height: 260px; overflow: auto; padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; }
+.chat-menu-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--text); }
+.chat-menu-row.on { background: var(--accent-bg); }
+.chat-menu-row b { flex: none; font-family: var(--mono); font-weight: 500; }
+.chat-menu-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--dim); }

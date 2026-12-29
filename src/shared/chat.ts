@@ -1,12 +1,20 @@
 /** The chat view's model, shared by main (which builds it from Agent SDK messages) and the renderer (which shows it). */
 
+import type { ChatImage } from './chatImages'
+
 export type ChatDetail = { kind: 'text'; text: string } | { kind: 'edit'; removed: string; added: string }
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; images?: ChatImage[] }
   | { kind: 'assistant'; id: string; text: string }
   | { kind: 'tool'; id: string; name: string; summary: string; detail?: ChatDetail; status: 'running' | 'done' | 'error'; output?: string }
   | { kind: 'notice'; id: string; text: string; error?: boolean }
+
+/** What the composer's `/` menu offers, as this session reports it. */
+export interface ChatMenu {
+  commands: { name: string; description: string; argumentHint: string }[]
+  models: { value: string; label: string; description: string }[]
+}
 
 export interface ChatQuestion {
   question: string
@@ -44,6 +52,8 @@ export type ChatEvent =
   | { type: 'requestDone'; id: string }
   | { type: 'state'; state: ChatRunState }
   | { type: 'session'; sessionId: string; model: string }
+  /** `/clear`: the conversation was discarded. */
+  | { type: 'reset' }
 
 export type ChatRunState = 'idle' | 'working' | 'ended'
 
@@ -86,6 +96,8 @@ export function applyChatEvent(s: ChatState, e: ChatEvent): ChatState {
       return { ...s, requests: s.requests.filter((r) => r.id !== e.id) }
     case 'state':
       return { ...s, state: e.state, requests: e.state === 'ended' ? [] : s.requests }
+    case 'reset':
+      return { ...s, items: [{ kind: 'notice', id: 'cleared', text: 'Conversation cleared.' }], requests: [], sessionId: undefined }
     case 'session':
       return { ...s, sessionId: e.sessionId, model: e.model }
   }

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
-import type { ChatAnswer, ChatEvent, ChatMode } from '../shared/chat'
+import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode } from '../shared/chat'
+import type { ChatImage } from '../shared/chatImages'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { UpdateResult } from '../main/update/check'
@@ -125,7 +126,8 @@ const api = {
   },
   chat: {
     start: (projectId: string, path: string, model?: string) => call<string>('chat:start', projectId, path, model),
-    send: (id: string, text: string) => call<void>('chat:send', id, text),
+    send: (id: string, text: string, images?: ChatImage[]) => call<void>('chat:send', id, text, images),
+    commands: (id: string) => call<ChatMenu>('chat:commands', id),
     answer: (id: string, requestId: string, answer: ChatAnswer) => call<void>('chat:answer', id, requestId, answer),
     interrupt: (id: string) => call<void>('chat:interrupt', id),
     setMode: (id: string, mode: ChatMode) => call<void>('chat:setMode', id, mode),

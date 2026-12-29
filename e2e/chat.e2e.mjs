@@ -53,6 +53,35 @@ try {
   await page.click('.tab[data-kind="chat"]')
   check('messages survive switching tabs', (await page.locator('[data-testid="chat-user"]').count()) === 3)
 
+  const input = '[data-testid="chat-input"]'
+  // A real PNG, made large enough that it has to be scaled down.
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 3000
+    c.height = 40
+    c.getContext('2d').fillRect(0, 0, 100, 40)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  await page.setInputFiles('[data-testid="chat-file"]', { name: 'shot.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await page.waitForSelector('[data-testid="chat-thumb"]')
+  await page.press(input, 'Enter')
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="chat-assistant"]')].some((e) => e.textContent.includes('Got 1 image(s): image/png')))
+  const width = await page.locator('[data-testid="chat-user"] img').evaluate((i) => i.naturalWidth)
+  check('an image can be attached and sent without text, scaled down', width === 2000, String(width))
+
+  await page.fill(input, '/')
+  await page.waitForSelector('[data-testid="chat-menu"]')
+  check('typing / lists the commands', (await page.locator('.chat-menu-row').count()) === 2)
+  await page.fill(input, '/mo')
+  await page.press(input, 'Enter')
+  await page.waitForSelector('.chat-menu-row >> text=Opus')
+  check('/model offers the models', (await page.inputValue(input)) === '/model ')
+  await page.fill(input, '/cle')
+  await page.press(input, 'Enter')
+  await page.press(input, 'Enter')
+  await page.waitForSelector('[data-testid="chat-notice"] >> text=Conversation cleared.')
+  check('/clear empties the conversation', (await page.locator('[data-testid="chat-user"]').count()) === 0)
+
   await page.click('.tab[data-kind="chat"] .tab-x')
   await page.waitForSelector(view, { state: 'detached' })
   check('closing the tab removes the chat', true)

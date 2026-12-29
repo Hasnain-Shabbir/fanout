@@ -19,7 +19,12 @@ const done = () => out({ type: 'result', subtype: 'success', is_error: false, re
 
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const m = JSON.parse(line)
-  if (m.type === 'control_request') return out({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response: {} } })
+  if (m.type === 'control_request') {
+    const response = m.request.subtype === 'initialize'
+      ? { commands: [{ name: 'clear', description: 'Start over', argumentHint: '' }, { name: 'model', description: 'Set the model', argumentHint: '<model>' }], models: [{ value: 'opus', displayName: 'Opus', description: 'Big' }] }
+      : {}
+    return out({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response } })
+  }
   if (m.type === 'control_response') {
     const allowed = m.response.response.behavior === 'allow'
     if (allowed) writeFileSync('chat-made.txt', 'made by chat\n')
@@ -28,8 +33,18 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     return done()
   }
   if (m.type !== 'user') return
-  const text = typeof m.message.content === 'string' ? m.message.content : m.message.content.map((b) => b.text).join('')
+  const blocks = typeof m.message.content === 'string' ? [{ type: 'text', text: m.message.content }] : m.message.content
+  const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('')
+  const images = blocks.filter((b) => b.type === 'image')
+  if (text === '/clear') {
+    out({ type: 'conversation_reset', trigger: 'clear', new_conversation_id: base.session_id, ...base })
+    return done()
+  }
   out({ type: 'system', subtype: 'init', ...base, model: 'fake-model' })
+  if (images.length) {
+    say(`Got ${images.length} image(s): ${images.map((b) => b.source.media_type).join(', ')}.`)
+    return done()
+  }
   if (text !== 'make a file') {
     say(`**Hello** from account-dir: ${account}.`)
     return done()

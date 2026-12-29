@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { CanUseTool, Options, PermissionResult, PermissionUpdate, SDKUserMessage, query } from '@anthropic-ai/claude-agent-sdk'
-import type { ChatAnswer, ChatEvent, ChatMode } from '../../shared/chat'
+import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode } from '../../shared/chat'
+import type { ChatImage } from '../../shared/chatImages'
 import { describeTool, questionsOf } from './describe'
 import { createNormalizer } from './normalize'
 
@@ -133,13 +134,26 @@ export class ChatManager {
     return chat
   }
 
-  send(id: string, text: string): void {
+  send(id: string, text: string, images: ChatImage[] = []): void {
     const chat = this.get(id)
     const uuid = randomUUID()
     chat.turns++
-    this.onEvent(id, { type: 'item', item: { kind: 'user', id: uuid, text } })
+    this.onEvent(id, { type: 'item', item: { kind: 'user', id: uuid, text, ...(images.length ? { images } : {}) } })
     this.onEvent(id, { type: 'state', state: 'working' })
-    chat.push({ type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null, uuid, origin: { kind: 'human' } })
+    const content = images.length
+      ? [...images.map((i) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: i.mediaType, data: i.data } })), ...(text ? [{ type: 'text' as const, text }] : [])]
+      : text
+    chat.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid, origin: { kind: 'human' } })
+  }
+
+  /** Asked each time the menu opens: skills can appear during a session. */
+  async menu(id: string): Promise<ChatMenu> {
+    const { query } = this.get(id)
+    const [commands, models] = await Promise.all([query.supportedCommands(), query.supportedModels()])
+    return {
+      commands: commands.filter((c) => !c.name.startsWith('__')).map((c) => ({ name: c.name, description: c.description, argumentHint: c.argumentHint })),
+      models: models.map((m) => ({ value: m.value, label: m.displayName, description: m.description }))
+    }
   }
 
   answer(id: string, requestId: string, a: ChatAnswer): void {
