@@ -107,7 +107,8 @@ Renderer → main, request/response:
 | `claude:latestReply` | projectId, path → LatestReply \| null | read-only; newest reply (assistant text since the last prompt) from the tail of the newest session file, shown as markdown in the Reply tab |
 | `pty:create` | `{projectId, worktreePath, kind, cols, rows, session?, postCreate?}` → ptyId | `postCreate` only for shell tabs, only for a worktree created in this app this session, one-shot; the command is read from config in main, never taken from the renderer |
 | `chat:start` | projectId, path, model? → chat id | `knownWorktree()`; account and binary decided in main; nothing runs a turn until the first message |
-| `chat:send` / `chat:answer` / `chat:interrupt` / `chat:setMode` / `chat:close` | chat id, … | prompt length, answer shape and mode validated; events come back on `chat:event` (id, `ChatEvent`) |
+| `chat:commands` | chat id → commands and models | what the live session reports; feeds the composer's `/` menu |
+| `chat:send` / `chat:answer` / `chat:interrupt` / `chat:setMode` / `chat:close` | chat id, … | prompt length, images (`shared/chatImages.ts`: type, magic bytes, size, count), answer shape and mode validated; events come back on `chat:event` (id, `ChatEvent`) |
 | `editor:open` | projectId, path | `editorCmd` resolved through the login shell; falls back to `open -a "Visual Studio Code"` |
 | `editor:openProject` | projectId | writes `<data>/workspaces/<project>-all-worktrees.code-workspace` (folders = git's worktree list; app-managed, rewritten atomically) and opens it with the editor; a single-worktree project just opens the folder |
 | `link:check` | projectId, path, candidates[] → boolean[] | which candidates are real files inside the worktree |

@@ -278,12 +278,16 @@ Opening a file or diff keeps your running terminal visible: it appears in a pane
 The speech-bubble button in a pane's header (or **New chat** in a worktree's menu) opens a chat with Claude for that worktree. It runs your installed `claude` with the same settings, memory files, connectors and project account as a terminal.
 
 - **Enter** sends, **Shift+Enter** adds a line, **Esc** or the stop button interrupts.
+- Type **/** for Claude's commands, including your project's own commands and skills. Arrows move, **Tab** completes, **Enter** picks. `/model ` lists the models, `/clear` empties the conversation.
+- Paste, drop or pick images (the picture button). Up to five per message; large ones are scaled down.
 - Each tool call is one line; click it to see the command or edit and its output.
 - When Claude needs permission you get **Allow**, **Deny** and, where Claude suggests a rule, **Allow for this session**. Its questions appear as buttons with an "Other" box.
 - The selector picks **Ask before edits**, **Edit automatically** or **Plan mode**.
 - The terminal button at the top right continues the same conversation in a terminal.
 
-Not there yet: slash commands, `@` file mentions, a model picker, and reopening an earlier chat (use a terminal's History for that). Chats are not saved in workspaces, extra `claude` arguments from Settings apply to terminals only, and `/login` has to be done in a terminal.
+Commands that need a terminal, such as `/resume` or `/login`, answer that they are not available here.
+
+Not there yet: `@` file mentions, a mic, and reopening an earlier chat (use a terminal's History for that). Chats are not saved in workspaces, extra `claude` arguments from Settings apply to terminals only, and `/login` has to be done in a terminal.
 
 ## Two Claude accounts
 
