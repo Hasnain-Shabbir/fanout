@@ -36,7 +36,7 @@ export function useTerminals(m: M2) {
         const n = existing.filter((t) => t.kind === kind && (!t.launch || t.launch.mode === 'new')).length
         const title =
           launch?.mode === 'resume' ? `resume: ${shortTitle(label ?? launch.id.slice(0, 8))}` : launch?.mode === 'continue' ? 'continue' : kind === 'claude' ? (n ? `claude ${n + 1}` : 'claude') : n ? `shell ${n + 1}` : 'shell'
-        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? (model ? `${title} · ${modelLabel(model)}` : title), launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId, model }
+        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? (model ? `${title} · ${modelLabel(model)}` : title), launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId, model, account: p.account }
         termsRef.current = [...termsRef.current, term]
         setTerms(termsRef.current)
         updateLayout((l) => addTab(l, id, paneId))
@@ -55,7 +55,7 @@ export function useTerminals(m: M2) {
     async (p: Project, wt: Worktree) => {
       try {
         const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind: 'shell', cols: 100, rows: 30, postCreate: true })
-        termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'shell', title: 'setup' }]
+        termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'shell', title: 'setup', account: p.account }]
         setTerms(termsRef.current)
         updateLayout((l) => addTab(l, id))
       } catch (e) {
@@ -73,7 +73,7 @@ export function useTerminals(m: M2) {
       window.api.pty.kill(t.id) // already dead; makes main forget its status entry
       const title = launch?.mode === 'continue' ? 'continue' : t.title
       const sessionId = launch?.mode === 'resume' ? launch.id : newSessionId
-      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title, sessionId } : x)))
+      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title, sessionId, account: configRef.current?.projects.find((q) => q.id === t.projectId)?.account } : x)))
       updateLayout((l) => replaceTerm(l, t.id, id))
       setTimeout(() => void refreshSessions(t.projectId, t.worktreePath), 3000)
     } catch (e) {

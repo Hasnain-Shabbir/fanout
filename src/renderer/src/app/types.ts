@@ -13,6 +13,8 @@ export interface Term {
   launch?: SessionLaunch
   /** Claude tabs: the conversation id this tab started under (`--session-id`) or resumed; lets a saved workspace resume it. */
   sessionId?: string
+  /** The project's account when this terminal started (absent = default login). */
+  account?: string
   /** Claude tabs: one-off `--model` chosen when starting this tab (kept on Restart). */
   model?: string
 }
