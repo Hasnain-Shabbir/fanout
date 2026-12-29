@@ -16,6 +16,7 @@
 .diff-file { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; cursor: pointer; border-left: 2px solid transparent; }
 .diff-file:hover { background: var(--hover); }
 .diff-file.sel { background: var(--active); border-left-color: var(--accent); color: var(--text-hi); }
+.diff-files[hidden] { display: none; }
 .dname { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; }
 .dbase { white-space: nowrap; }
 .ddir { color: var(--faint); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }

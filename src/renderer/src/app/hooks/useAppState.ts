@@ -6,7 +6,7 @@ import type { PromptReq } from '../../features/groups/GroupPromptDialog'
 import { focusedTerm, initialLayout } from '../../lib/panes'
 import type { Layout } from '../../lib/panes'
 import { EMPTY_SNAP, errMsg } from '../helpers'
-import type { Drag, RenameReq, Sel, Term, Zone } from '../types'
+import type { Drag, RenameReq, Sel, SideView, Term, Zone } from '../types'
 
 export function useAppState() {
   const [config, setConfig] = useState<Config | null>(null)
@@ -51,6 +51,9 @@ export function useAppState() {
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
   }
+  const [sideView, setSideView] = useState<SideView>('projects')
+  const [activeFile, setActiveFile] = useState<Record<string, string | null>>({}) // files tab id -> file shown in its editor
+  const [saveTick, setSaveTick] = useState(0)
   const [createFor, setCreateFor] = useState<Project | null>(null)
   const [removeFor, setRemoveFor] = useState<{ p: Project; wt: Worktree } | null>(null)
   const [groupFor, setGroupFor] = useState<Project | null>(null)
@@ -110,7 +113,7 @@ export function useAppState() {
   const activeTerm = terms.find((t) => t.id === activeId)
   const sel: Sel | null = activeTerm ? { projectId: activeTerm.projectId, path: activeTerm.worktreePath } : null
 
-  return { config, setConfig, worktrees, setWorktrees, gitStatus, setGitStatus, servers, setServers, snap, setSnap, terms, setTerms, layout, setLayout, toast, setToast, sidebarW, setSidebarW, startSidebarResize, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, setTools, toolsDismissed, setToolsDismissed, switcher, setSwitcher, goToFile, setGoToFile, exits, setExits, sessions, setSessions, sessionErr, setSessionErr, sessionsOpen, setSessionsOpen, wtClosed, setWtClosed, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, usage, setUsage, menu, setMenu, drag, setDrag, dropHint, setDropHint, resizing, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, sessionsOpenRef, areaRef, bindingsRef, showError, updateLayout, activeId, activeTerm, sel }
+  return { sideView, setSideView, activeFile, setActiveFile, saveTick, setSaveTick, config, setConfig, worktrees, setWorktrees, gitStatus, setGitStatus, servers, setServers, snap, setSnap, terms, setTerms, layout, setLayout, toast, setToast, sidebarW, setSidebarW, startSidebarResize, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, setTools, toolsDismissed, setToolsDismissed, switcher, setSwitcher, goToFile, setGoToFile, exits, setExits, sessions, setSessions, sessionErr, setSessionErr, sessionsOpen, setSessionsOpen, wtClosed, setWtClosed, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, usage, setUsage, menu, setMenu, drag, setDrag, dropHint, setDropHint, resizing, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, sessionsOpenRef, areaRef, bindingsRef, showError, updateLayout, activeId, activeTerm, sel }
 }
 
 export type M1 = ReturnType<typeof useAppState>
