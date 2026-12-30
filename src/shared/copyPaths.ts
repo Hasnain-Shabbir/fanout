@@ -4,7 +4,9 @@
  * or `.env*` (a single `*` wildcard is allowed in the LAST segment only). Never absolute, never `..`, never inside `.git`.
  */
 
-export const DEFAULT_COPY_PATHS: readonly string[] = ['.env*']
+export const DEFAULT_COPY_PATHS: readonly string[] = ['.env*', '.claude', '.agents', 'CLAUDE.local.md']
+/** Copying is on until the user turns it off: without it a new worktree has no local config or skills. */
+export const copiesLocalFiles = (p: { copyEnv?: boolean }): boolean => p.copyEnv !== false
 export const MAX_COPY_PATTERNS = 30
 export const MAX_PATTERN_LEN = 200
 

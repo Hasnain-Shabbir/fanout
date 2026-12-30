@@ -88,6 +88,7 @@ const api = {
   serversList: (projectId: string, fresh?: boolean) => call<Record<string, ServerInfo[]>>('servers:list', projectId, fresh),
   serverOpen: (projectId: string, path: string, port: number) => call<void>('servers:open', projectId, path, port),
   serverStop: (projectId: string, path: string, pid: number) => call<void>('servers:stop', projectId, path, pid),
+  copyLocalFiles: (projectId: string, path: string) => call<{ count: number; truncated: boolean }>('worktree:copyLocal', projectId, path),
   copyCandidates: (projectId: string) => call<{ name: string; dir: boolean }[]>('worktree:copyCandidates', projectId),
   checkTools: () => call<ToolStatus[]>('tools:check'),
   updateCheck: () => call<UpdateResult>('update:check'),

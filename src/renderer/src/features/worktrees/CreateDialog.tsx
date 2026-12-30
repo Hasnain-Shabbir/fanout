@@ -1,4 +1,4 @@
-import { DEFAULT_COPY_PATHS } from '@shared/copyPaths'
+import { copiesLocalFiles, DEFAULT_COPY_PATHS } from '@shared/copyPaths'
 import type { AddWorktreeResult, BranchInfo, Project } from '@shared/types'
 import { toFolderName } from '@shared/worktreeName'
 import { useEffect, useState } from 'react'
@@ -19,7 +19,7 @@ export function CreateDialog({ project, onClose, onCreated }: { project: Project
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [runPost, setRunPost] = useState(true)
-  const [copyEnv, setCopyEnv] = useState(project.copyEnv === true)
+  const [copyEnv, setCopyEnv] = useState(copiesLocalFiles(project))
   const folder = toFolderName(name)
   const check = useNameCheck(project.id, folder)
 
