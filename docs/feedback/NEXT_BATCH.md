@@ -52,6 +52,10 @@ From reading the code (not reproduced yet):
 
 22. Gradients and effects for the chat, the app and the landing page: [DESIGN_INSPIRATION.md](DESIGN_INSPIRATION.md).
 
+## Spaces for separate accounts (2026-12-30)
+
+23. The biggest problem: keep personal and company accounts organised and switchable, both running at once. [SPACES.md](SPACES.md). Ahead of the order below.
+
 ## Already there
 ⌘⇧P quick switcher, ⌘J next session that needs input, ⌘1–9, status dots, saved workspaces (by hand), History per worktree, the Changes view with a whole-branch mode.
 
