@@ -4,6 +4,10 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Fixed
+
+- New worktrees now get your local files by default, including `.claude` and `.agents` skills and `.env*`. **Copy local files from main** in a worktree's menu does it for existing ones.
+
 ## [0.2.0]
 
 First public release (0.1.0 was only used internally and was never published).

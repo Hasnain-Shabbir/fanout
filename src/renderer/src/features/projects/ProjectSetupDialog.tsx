@@ -1,4 +1,4 @@
-import { DEFAULT_COPY_PATHS, validateCopyPatterns } from '@shared/copyPaths'
+import { copiesLocalFiles, DEFAULT_COPY_PATHS, validateCopyPatterns } from '@shared/copyPaths'
 import { MODEL_ALIASES, validateModel } from '@shared/models'
 import { validatePostCreateCommand } from '@shared/settingsValidation'
 import type { Project } from '@shared/types'
@@ -9,7 +9,7 @@ export function ProjectSetupDialog({ project, onClose, onSave }: { project: Proj
   const [cmd, setCmd] = useState(project.postCreateCommand ?? '')
   const [model, setModel] = useState(project.model ?? '')
   const mv = validateModel(model)
-  const [copyEnv, setCopyEnv] = useState(project.copyEnv === true)
+  const [copyEnv, setCopyEnv] = useState(copiesLocalFiles(project))
   const [paths, setPaths] = useState((project.copyPaths ?? [...DEFAULT_COPY_PATHS]).join('\n'))
   const [found, setFound] = useState<{ name: string; dir: boolean }[] | null>(null)
   const [foundErr, setFoundErr] = useState<string | null>(null)

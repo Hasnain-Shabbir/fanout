@@ -156,8 +156,7 @@ export function registerProjects(): void {
       const p = c.projects.find((x) => x.id === id)!
       if (v.value) p.postCreateCommand = v.value
       else delete p.postCreateCommand
-      if (input.copyEnv === true) p.copyEnv = true
-      else delete p.copyEnv
+      p.copyEnv = input.copyEnv === true
       if (mv?.ok) {
         if (mv.value) p.model = mv.value
         else delete p.model

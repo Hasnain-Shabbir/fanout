@@ -97,7 +97,8 @@ Renderer → main, request/response:
 | `pty:create` `newSessionId?` | uuid | Claude tabs only, not with resume/continue: starts the conversation under that id (`claude --session-id`) so a saved workspace can `--resume` it |
 | `servers:open` / `servers:stop` | projectId, worktree path, port / pid | `knownWorktree()` + a fresh scan: only a port/pid currently attributed to that worktree is opened (`http://localhost:<port>`) / sent SIGTERM |
 | `worktree:copyCandidates` | projectId → `{name, dir}[]` | read-only: top-level untracked/ignored names of the main checkout (suggestions for "copy into new worktrees") |
-| `git:addWorktree` | projectId, input → `{path, envCopied, envWarning?}` | optional copy of the project's `copyPaths` (default `.env*`) in main, list read from config; records the path as "created in this app" |
+| `worktree:copyLocal` | projectId, path → `{count, truncated}` | the same copy into an existing linked worktree (`knownWorktree()`), never overwrites |
+| `git:addWorktree` | projectId, input → `{path, envCopied, envWarning?}` | optional copy of the project's `copyPaths` (default `.env*`, `.claude`, `.agents`, `CLAUDE.local.md`) in main, list read from config; records the path as "created in this app" |
 | `git:checkWorktreeName` | projectId, name → NameConflict \| null | read-only: is the target folder taken (live worktree on which branch / folder gone but registered / other folder), plus a free `name-N` suggestion |
 | `git:pruneWorktrees` | projectId → void | `git worktree prune` after the renderer's confirm; drops only records whose folders are gone |
 | `git:removeWorktree` | projectId, `{path, force, deleteBranch}` | validated; kills that worktree's ptys |

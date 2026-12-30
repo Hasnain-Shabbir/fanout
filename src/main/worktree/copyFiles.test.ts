@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { copiesLocalFiles, DEFAULT_COPY_PATHS } from '../../shared/copyPaths'
 import { copyIntoWorktree } from './copyFiles'
 
 let root: string, a: string, b: string
@@ -90,5 +91,21 @@ describe('copyIntoWorktree', () => {
     const r = copyIntoWorktree(a, b, ['big'], { files: 100, bytes: 1000 })
     expect(r.copied).toEqual(['big/a.bin'])
     expect(r.truncated).toBe(true)
+  })
+})
+
+describe('default copy list', () => {
+  it('brings env files, skills and local instructions, but not Claude Code worktrees', () => {
+    put(a, '.env')
+    put(a, '.claude/skills/review/SKILL.md')
+    put(a, '.claude/settings.local.json')
+    put(a, '.claude/worktrees/other/src/big.ts')
+    put(a, '.agents/skills/x/SKILL.md')
+    put(a, 'CLAUDE.local.md')
+    expect(copyIntoWorktree(a, b, DEFAULT_COPY_PATHS).copied.sort()).toEqual(['.agents/skills/x/SKILL.md', '.claude/settings.local.json', '.claude/skills/review/SKILL.md', '.env', 'CLAUDE.local.md'])
+    expect(existsSync(join(b, '.claude/worktrees'))).toBe(false)
+  })
+  it('is on until the user turns it off', () => {
+    expect([copiesLocalFiles({}), copiesLocalFiles({ copyEnv: true }), copiesLocalFiles({ copyEnv: false })]).toEqual([true, true, false])
   })
 })
