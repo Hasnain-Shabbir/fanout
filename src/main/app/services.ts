@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { join } from 'node:path'
 import { ConfigStore } from '../config/store'
 import { EventsWatcher, hookPaths } from '../hooks/files'
 import { Notifier } from '../notify/notify'
@@ -8,6 +9,7 @@ import { createBatcher } from '../pty/batcher'
 import { StatusService } from '../status/service'
 import { allowMemory } from '../chat/allowStore'
 import { ChatManager } from '../chat/ChatManager'
+import { Dictation } from '../speech/Dictation'
 import { updateBadge } from './badge'
 import { notifyAttention } from './notifyAttention'
 import { onHookEvents } from './hookEvents'
@@ -42,6 +44,9 @@ export function initServices(): void {
     notifyAttention,
     allowMemory
   )
+  // FANOUT_SPEECH_BIN is test-only (a fake helper, so tests never open the microphone).
+  const helper = app.isPackaged ? join(process.resourcesPath, 'speech/fanout-speech') : process.env.FANOUT_SPEECH_BIN || join(app.getAppPath(), 'build/speech/fanout-speech')
+  ctx.dictation = new Dictation(helper, (id, e) => send('speech:event', id, e))
   // One IPC message per terminal per ~8ms instead of one per pty read (smoother under heavy output).
   const batcher = createBatcher((id, data) => send('pty:data', id, data))
   ctx.ptys = new PtyManager(

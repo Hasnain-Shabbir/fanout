@@ -5,6 +5,7 @@ import type { ToolStatus } from '../shared/tools'
 import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode, ChatResumed } from '../shared/chat'
 import type { ChatAllow, ChatAllowKind } from '../shared/chatAllow'
 import type { ChatImage } from '../shared/chatImages'
+import type { SpeechEvent } from '../shared/speech'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { UpdateResult } from '../main/update/check'
@@ -162,6 +163,13 @@ const api = {
         ipcRenderer.removeListener('chat:event', h)
       }
     }
+  },
+  speech: {
+    available: () => call<boolean>('speech:available'),
+    start: (chatId: string) => call<void>('speech:start', chatId),
+    stop: (chatId: string) => call<void>('speech:stop', chatId),
+    cancel: (chatId: string) => call<void>('speech:cancel', chatId),
+    onEvent: (cb: (chatId: string, event: SpeechEvent) => void) => on('speech:event', cb)
   },
   onFocus: (cb: () => void) => {
     const h = () => cb()

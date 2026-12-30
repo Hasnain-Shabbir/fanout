@@ -4,6 +4,7 @@ import type { Notifier } from '../notify/notify'
 import type { TrayIcon } from '../notify/tray'
 import type { PtyManager } from '../pty/PtyManager'
 import type { ChatManager } from '../chat/ChatManager'
+import type { Dictation } from '../speech/Dictation'
 import type { StatusService } from '../status/service'
 import type { EventsWatcher } from '../hooks/files'
 import type { PtyStatus } from '../../shared/types'
@@ -18,6 +19,7 @@ export const ctx = {
   ptys: undefined as unknown as PtyManager,
   status: undefined as unknown as StatusService,
   chats: undefined as unknown as ChatManager,
+  dictation: undefined as unknown as Dictation,
   notifier: undefined as unknown as Notifier,
   tray: undefined as unknown as TrayIcon,
   hookWatcher: null as EventsWatcher | null,

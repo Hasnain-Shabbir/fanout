@@ -245,6 +245,10 @@ export class ChatManager {
     delete chat.announce
   }
 
+  has(id: string): boolean {
+    return this.chats.has(id)
+  }
+
   close(id: string): void {
     const chat = this.chats.get(id)
     if (!chat) return
