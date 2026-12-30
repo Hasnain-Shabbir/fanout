@@ -28,7 +28,7 @@ export interface RenameReq {
   save: (v: string | null) => Promise<void>
 }
 
-export type SideView = 'projects' | 'explorer' | 'changes'
+export type SideView = 'projects' | 'explorer' | 'changes' | 'search'
 
 export interface Sel {
   projectId: string

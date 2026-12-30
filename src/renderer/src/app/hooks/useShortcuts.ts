@@ -7,7 +7,7 @@ import { cycleIndex, visibleWorktrees } from '../../lib/tree'
 import type { M5 } from './usePanesGroups'
 
 export function useShortcuts(m: M5) {
-  const { config, setConfig, worktrees, snap, setToast, createFor, setCreateFor, removeFor, groupFor, setupFor, settingsOpen, setSettingsOpen, switcher, setSwitcher, setGoToFile, hooksFor, workspaceOpen, serversOpen, workspacesOpen, contextFor, setUsage, layoutRef, configRef, bindingsRef, updateLayout, activeTerm, sel, openTerminal, openDiff, openGroupFiles, requestCloseTerm, openEditor, selProject, selWt, newInPane, splitPaneWith, jumpAttention } = m
+  const { config, setConfig, worktrees, snap, setToast, createFor, setCreateFor, removeFor, groupFor, setupFor, settingsOpen, setSettingsOpen, switcher, setSwitcher, setGoToFile, setSideView, setSearchFocus, hooksFor, workspaceOpen, serversOpen, workspacesOpen, contextFor, setUsage, layoutRef, configRef, bindingsRef, updateLayout, activeTerm, sel, openTerminal, openDiff, openGroupFiles, requestCloseTerm, openEditor, selProject, selWt, newInPane, splitPaneWith, jumpAttention } = m
 
   // ---- keyboard shortcuts (spec 4.7a). `act` is refreshed every render so handlers never see stale state. ----
   const act = useRef<(a: string) => void>(() => undefined)
@@ -26,6 +26,12 @@ export function useShortcuts(m: M5) {
     const goto = (v?: { p: Project; wt: Worktree }) => v && void openTerminal(v.p, v.wt, 'claude')
     if (action.startsWith('jump:')) return goto(visible[Number(action.slice(5)) - 1])
     switch (action) {
+      case 'search-files':
+        if (!sel) return setToast('Open a worktree first: search looks through the focused worktree.')
+        if (c.ui.sidebarHidden) act.current('toggle-sidebar')
+        setSideView('search')
+        setSearchFocus((n) => n + 1)
+        return
       case 'prev-worktree':
       case 'next-worktree': {
         const cur = visible.findIndex((v) => sel && v.p.id === sel.projectId && v.wt.path === sel.path)

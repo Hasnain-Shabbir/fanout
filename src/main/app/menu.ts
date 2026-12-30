@@ -42,6 +42,7 @@ export function buildMenu(): void {
           item('New Shell Tab', 'new-shell', 'CmdOrCtrl+T'),
           item('New Claude Session', 'new-claude', 'CmdOrCtrl+Shift+T'),
           item('Edit Group Files', 'group-files', 'CmdOrCtrl+Shift+G'),
+          item('Search in Files', 'search-files', 'CmdOrCtrl+Shift+F'),
           item('Close Tab', 'close-tab', 'CmdOrCtrl+W'),
           { type: 'separator' },
           item('Open in VS Code', 'open-editor', 'CmdOrCtrl+Shift+O')
