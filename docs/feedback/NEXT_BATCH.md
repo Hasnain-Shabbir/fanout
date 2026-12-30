@@ -56,6 +56,10 @@ From reading the code (not reproduced yet):
 
 23. The biggest problem: keep personal and company accounts organised and switchable, both running at once. [SPACES.md](SPACES.md). Ahead of the order below.
 
+## Battery use (2026-12-30)
+
+24. The app uses a lot of battery; find and fix the performance bottlenecks. [PERFORMANCE.md](PERFORMANCE.md)
+
 ## Already there
 ⌘⇧P quick switcher, ⌘J next session that needs input, ⌘1–9, status dots, saved workspaces (by hand), History per worktree, the Changes view with a whole-branch mode.
 
