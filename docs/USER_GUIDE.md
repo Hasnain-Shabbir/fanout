@@ -270,6 +270,22 @@ A read-only tree of the worktree's files (what git tracks plus untracked files, 
 
 Click a file to open it in your editor. Only files inside the worktree can be opened.
 
+### Editing
+
+The Files tab is for quick edits. **⌘S** saves.
+
+| Keys | What it does |
+|---|---|
+| ⌥-click, ⌥⌘↑ / ↓ | Add a cursor |
+| ⇧⌥-drag | Select a column |
+| ⌘D, ⇧⌘L | Also select the next match, or all matches |
+| ⌘/ | Comment or uncomment |
+| ⌃G | Go to a line |
+| ⌥Z | Word wrap on or off |
+| ⌘F | Find and replace in the file |
+
+Brackets and quotes close themselves. The buttons above the file turn on **word wrap** and **auto save**, which saves a second after you stop typing. Both are also in Settings and are off at first. Auto save never overwrites a file that changed on disk: you get the usual choice to reload or overwrite.
+
 ### Reply tab
 
 A readable, formatted view of Claude's **latest reply** (headings, lists, bold, code blocks, coloured diffs). It is not a chat: there is no input, and nothing you do here is sent to Claude. Every code block has its own **copy** button, handy for a PR title or description, plus **Copy as markdown** for the whole reply. Links and images are shown as plain text. It refreshes when you open it or press the button.
