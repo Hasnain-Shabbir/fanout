@@ -5,6 +5,7 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 ## [Unreleased]
 
 ### Added
+- Search across the files of a worktree (⇧⌘F): match case, whole word, regular expressions, include and exclude, and replace all with a preview.
 - Explorer file operations: new file and folder, rename, move by dragging, duplicate, move to Trash, copy path, reveal in Finder, and a right-click menu. Open editor tabs and unsaved edits follow a rename or move, and are kept when a file is trashed.
 
 ### Fixed
