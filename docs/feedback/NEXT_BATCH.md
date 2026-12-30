@@ -48,6 +48,10 @@ From reading the code (not reproduced yet):
 
 21. Adding files, editing and the other editor features. List and order (E1 to E7): [VSCODE_FEATURES.md](VSCODE_FEATURES.md).
 
+## Look and effects (2026-12-30)
+
+22. Gradients and effects for the chat, the app and the landing page: [DESIGN_INSPIRATION.md](DESIGN_INSPIRATION.md).
+
 ## Already there
 ⌘⇧P quick switcher, ⌘J next session that needs input, ⌘1–9, status dots, saved workspaces (by hand), History per worktree, the Changes view with a whole-branch mode.
 
