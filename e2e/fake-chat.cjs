@@ -90,6 +90,10 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     say(`Resumed ${resumed}.`)
     return done()
   }
+  if (text === 'show code') {
+    say('## The fix\n\nRead the **file** first, then run `npm test`.\n\n```ts\nconst answer: number = 42\n```\n\n| File | Change |\n| --- | --- |\n| a.ts | new |\n\n' + Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of a long reply.`).join('\n\n'))
+    return done()
+  }
   if (text !== 'make a file') {
     say(`**Hello** from account-dir: ${account}.`)
     return done()

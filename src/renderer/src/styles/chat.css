@@ -3,8 +3,14 @@
 .chat-log { flex: 1; min-height: 0; overflow: auto; padding: 18px 20px 24px; }
 .chat-column { max-width: 80ch; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; font: 14px/1.6 var(--sans); user-select: text; -webkit-user-select: text; }
 .chat-column > * { flex-shrink: 0; }
-.chat-column .md { max-width: none; margin: 0; font-size: 14px; min-width: 0; }
+.chat-column .md { max-width: none; margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; overflow-wrap: anywhere; }
 .chat-column .md > :last-child { margin-bottom: 0; }
+.chat-column .md h1 { font-size: 1.3em; } .chat-column .md h2 { font-size: 1.18em; } .chat-column .md h3, .chat-column .md h4 { font-size: 1.05em; }
+.chat-column .md strong { color: var(--text-hi); }
+.chat-column .md code { font-size: 13px; }
+.chat-reply { flex: 1; min-width: 0; }
+.chat-reply > .copy-btn { margin-top: 4px; opacity: 0; }
+.chat-assistant:hover .chat-reply > .copy-btn, .chat-reply > .copy-btn:focus-visible { opacity: 1; }
 .chat-empty, .chat-working { margin: 0; color: var(--dim); }
 .chat-working { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .chat-activity, .chat-task { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
