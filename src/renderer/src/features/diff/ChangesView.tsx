@@ -2,11 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import type { DiffFile, DiffMode, DiffSummary, FileDiff } from '@shared/types'
 import { Ico, StatusBadge } from '../../components/ui/primitives'
 import { FileTypeIcon } from '../../components/ui/MaterialIcon'
-import { RefreshCw, Copy, Columns2, Rows2, FolderTree } from 'lucide-react'
+import { RefreshCw, Copy, Columns2, Rows2, FolderTree, PanelLeft } from 'lucide-react'
 import { annotateWordDiff, parsePatch, toSplit, type DiffLine } from '../../lib/diff'
 import { applyRanges, highlightLine, languageFor } from '../../lib/syntax'
 
+export interface DiffRequest {
+  path: string
+  mode: DiffMode
+  n: number
+}
+
 interface Props {
+  /** Show this file (asked from the sidebar, which already lists the files). A new object = a new request. */
+  request?: DiffRequest
   projectId: string
   worktreePath: string
   visible: boolean
@@ -24,8 +32,9 @@ const STATUS_TITLE: Record<DiffFile['status'], string> = { A: 'Added', M: 'Modif
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** Read-only diff of one worktree: changed-file list on the left, the selected file's patch on the right (unified or split). */
-export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, onReveal, fontFamily, fontSize }: Props) {
-  const [mode, setMode] = useState<DiffMode>('changes')
+export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, request, onReveal, fontFamily, fontSize }: Props) {
+  const [mode, setMode] = useState<DiffMode>(request?.mode ?? 'changes')
+  const [hideList, setHideList] = useState(!!request)
   const [view, setView] = useState<'unified' | 'split'>('unified')
   const [summary, setSummary] = useState<DiffSummary | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -78,6 +87,15 @@ export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPan
     [projectId, worktreePath, loadFile, onError]
   )
 
+  useEffect(() => {
+    if (!request) return
+    selRef.current = request.path
+    setSelected(request.path)
+    setHideList(true)
+    if (request.mode !== mode) setMode(request.mode)
+    else if (visible) void load(mode)
+  }, [request?.n]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Refresh when the tab is shown, when the mode changes, and when the app window regains focus (no timers).
   useEffect(() => {
     if (visible) void load(mode)
@@ -126,6 +144,9 @@ export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPan
   return (
     <div className="diffview" data-testid="diff-view" data-visible={visible} style={style} onMouseDown={onFocusPane}>
       <div className="diff-bar">
+        <button type="button" className={`ibtn ${hideList ? '' : 'on'}`} title={hideList ? 'Show the file list' : 'Hide the file list'} aria-pressed={!hideList} data-testid="diff-list-toggle" onClick={() => setHideList((h) => !h)}>
+          <Ico as={PanelLeft} size={14} />
+        </button>
         <div className="seg" role="group" aria-label="What to compare">
           <button type="button" className={mode === 'changes' ? 'on' : ''} data-testid="diff-mode-changes" title="Working tree against HEAD: staged, unstaged and untracked files" onClick={() => setMode('changes')}>
             Uncommitted
@@ -170,7 +191,7 @@ export function ChangesView({ projectId, worktreePath, visible, rect, onFocusPan
       </div>
 
       <div className="diff-body">
-        <div className="diff-files" tabIndex={0} onKeyDown={onListKey} data-testid="diff-files">
+        <div className="diff-files" hidden={hideList} tabIndex={0} onKeyDown={onListKey} data-testid="diff-files">
           <input className="diff-filter" placeholder="Filter files…" value={filter} onChange={(e) => setFilter(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
           {summary && summary.files.length === 0 && <div className="hint indent" data-testid="diff-empty">{mode === 'changes' ? 'No uncommitted changes.' : 'Nothing differs from the base branch.'}</div>}
           {files.map((f) => (
