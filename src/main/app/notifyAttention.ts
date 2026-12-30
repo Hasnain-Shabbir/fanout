@@ -1,3 +1,4 @@
+import { projectLabel } from '../../shared/spaces'
 import { playSound } from '../notify/sound'
 import { shouldNotify, worktreeKey, type NotifyKind } from '../status/status'
 import { ctx } from './state'
@@ -10,5 +11,5 @@ export function notifyAttention(projectId: string, worktreePath: string, kind: N
   if (!shouldNotify({ enabled: true, muted: !!p.muted, windowFocused: !!ctx.win?.isFocused(), activeKey: ctx.activeKey, key: worktreeKey(p.id, worktreePath) })) return
   void playSound(settings.notifySounds[kind])
   if (!settings.notifyEnabled) return
-  ctx.notifier.notify(kind, p.id, worktreePath, p.name, worktreePath.split('/').pop() || worktreePath)
+  ctx.notifier.notify(kind, p.id, worktreePath, projectLabel(ctx.store.get().spaces, p), worktreePath.split('/').pop() || worktreePath)
 }

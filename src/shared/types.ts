@@ -1,7 +1,10 @@
+import type { ChatAllow } from './chatAllow'
 import { DEFAULT_NOTIFY_SOUNDS, type NotifySounds } from './notifications'
 import { DEFAULT_TERMINAL_KEYS } from './keybindings'
 import type { AppThemeId } from './appThemes'
 import type { TerminalThemeId } from './terminalThemes'
+import type { Space } from './spaces'
+import type { Group } from './groupTypes'
 
 export interface Project {
   id: string
@@ -17,8 +20,12 @@ export interface Project {
   /** What to copy: paths relative to the main checkout (`.claude`, `.agents`, `.env*`). Absent = [`.env*`]. */
   copyPaths?: string[]
   muted?: boolean
+  /** What "Always allow" in a chat remembered; used by every chat of the project. */
+  chatAllow?: ChatAllow
   /** Name of the `Settings.claudeAccounts` entry its terminals sign in as. Absent = the default login (~/.claude). */
   account?: string
+  /** The space this project is in; the space then decides the account. */
+  spaceId?: string
   /** Display-only names, keyed by worktree path. The real branch/folder is never renamed. */
   worktreeNames?: Record<string, string>
   /** Display-only names for Claude sessions, keyed by session id (kept here: we never write under ~/.claude). */
@@ -84,66 +91,16 @@ export interface Settings {
   minimumContrastRatio: number
   /** Colour raw markdown in Claude's output (headings, **bold**, `code`, diff blocks) and add a copy button on code fences. Colour only; no text changes. Claude terminals only. Applies live. */
   markdownStyling: boolean
+  /** The Files editor. Both apply live. */
+  editorWordWrap: boolean
+  editorAutoSave: boolean
   /** App shortcut overrides: action id -> combo like "Cmd+Shift+P" (defaults in shared/keybindings.ts). Applies live. */
   keybindings: Record<string, string>
   /** Keys typed into the terminal: combo -> text (e.g. "Shift+Enter" -> ESC CR). Applies live. */
   terminalKeys: Record<string, string>
 }
 
-/** One worktree taking part in a group, with the role it plays ("Frontend", "Backend"). */
-export interface GroupMember {
-  projectId: string
-  worktreePath: string
-  role: string
-}
-
-/**
- * A group: one feature worked on in several repos at once. It owns a folder in the app's data dir (never in a repo) that
- * holds the shared memory (scope copy, brief, contract, ADRs). Claude sessions only ever get that folder.
- */
-export interface Group {
-  id: string
-  name: string
-  /** Folder name under <data>/groups/. */
-  slug: string
-  members: GroupMember[]
-  /** Folder the scope is imported from. Read by the app only, never given to a session. */
-  referenceDir?: string
-  /** Files inside referenceDir (relative, posix) the import starts from. */
-  scopeEntries?: string[]
-  createdAt: number
-}
-
-/** A prompt for a group session. Never sent for the user: the renderer puts it in the session's input box. */
-export interface GroupPromptResult {
-  text: string
-  /** The member the text is for. */
-  target: GroupMember
-}
-
-export interface ScopeUnresolved {
-  from: string
-  raw: string
-  reason: string
-  severity: 'missed' | 'skipped'
-}
-export interface ScopeImportResult {
-  importedAt: string
-  entries: number
-  slices: number
-  /** Approximate tokens if every copied file were read (characters / 4). */
-  tokens: number
-  unresolved: ScopeUnresolved[]
-  truncated: boolean
-}
-export interface ScopeStatusInfo {
-  importedAt: string
-  referenceName: string
-  entries: string[]
-  items: { file: string; kind: 'entry' | 'slice'; source: string; section?: string; lines?: [number, number]; tokens: number; state: 'same' | 'changed' | 'missing' }[]
-  unresolved: ScopeUnresolved[]
-  truncated: boolean
-}
+export type { GroupMember, Group, GroupPromptResult, ScopeUnresolved, ScopeImportResult, ScopeStatusInfo } from './groupTypes'
 
 /** One tab of a saved workspace. Claude tabs carry the id of the session to resume (when it had one). */
 /** Result of choosing a project folder: added, or a folder that is not a repository yet (main remembers it for `projects:initRepo`). */
@@ -177,10 +134,11 @@ export interface SavedWorkspace {
 export interface Config {
   schemaVersion: 1
   projects: Project[]
+  spaces: Space[]
   groups: Group[]
   workspaces: SavedWorkspace[]
   /** collapsed: project ids and `group:<name>` keys. */
-  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
+  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; activeSpace?: string; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
   settings: Settings
 }
 
@@ -364,6 +322,8 @@ export const DEFAULT_SETTINGS: Settings = {
   readingWidthCols: 110,
   minimumContrastRatio: 4.5,
   markdownStyling: true,
+  editorWordWrap: false,
+  editorAutoSave: false,
   keybindings: {},
   terminalKeys: { ...DEFAULT_TERMINAL_KEYS }
 }

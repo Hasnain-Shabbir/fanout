@@ -6,6 +6,7 @@ import { TrayIcon } from '../notify/tray'
 import { PtyManager } from '../pty/PtyManager'
 import { createBatcher } from '../pty/batcher'
 import { StatusService } from '../status/service'
+import { allowMemory } from '../chat/allowStore'
 import { ChatManager } from '../chat/ChatManager'
 import { updateBadge } from './badge'
 import { notifyAttention } from './notifyAttention'
@@ -38,7 +39,8 @@ export function initServices(): void {
   ctx.chats = new ChatManager(
     async () => (await import('@anthropic-ai/claude-agent-sdk')).query,
     (id, e) => send('chat:event', id, e),
-    notifyAttention
+    notifyAttention,
+    allowMemory
   )
   // One IPC message per terminal per ~8ms instead of one per pty read (smoother under heavy output).
   const batcher = createBatcher((id, data) => send('pty:data', id, data))

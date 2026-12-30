@@ -9,7 +9,7 @@ import type { Drag, Zone } from '../types'
 import type { M4 } from './useProjectActions'
 
 export function usePanesGroups(m: M4) {
-  const { config, setLayout, setToast, setGroupsOpen, setPromptFor, exits, setDrag, setDropHint, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, areaRef, showError, updateLayout, activeId, openTerminal, openChat, openGroupFiles, wtOf } = m
+  const { screenRef, screenOf, showScreenOf, config, setLayout, setToast, setGroupsOpen, setPromptFor, exits, setDrag, setDropHint, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, areaRef, showError, updateLayout, activeId, openTerminal, openChat, openGroupFiles, wtOf } = m
 
   // ---- panes ----
 
@@ -42,7 +42,11 @@ export function usePanesGroups(m: M4) {
     return () => area.removeEventListener('wheel', onWheel, { capture: true })
   }, [updateLayout, config !== null])
 
-  const focusTerm = (id: string) => updateLayout((l) => (focusedTerm(l) === id ? l : activateTerm(l, id)))
+  const focusTerm = (id: string) => {
+    const t = termsRef.current.find((x) => x.id === id)
+    if (t) showScreenOf(t.projectId)
+    updateLayout((l) => (focusedTerm(l) === id ? l : activateTerm(l, id)))
+  }
 
   /** Context for "new tab here": the pane's own active terminal, else whatever is current. */
   const contextOf = (paneId: string) => {
@@ -84,9 +88,14 @@ export function usePanesGroups(m: M4) {
       const wt = worktreesRef.current[m.projectId]?.find((w) => w.path === m.worktreePath)
       return p && wt ? { m, p, wt } : null
     })
-    const ok = resolved.filter((x): x is NonNullable<typeof x> => !!x)
-    if (ok.length === 0) return setToast('None of this group’s worktrees exist any more. Edit the group.')
-    if (ok.length < g.members.length) setToast(`${g.members.length - ok.length} worktree(s) of this group no longer exist; opening the rest.`)
+    const found = resolved.filter((x): x is NonNullable<typeof x> => !!x)
+    if (found.length === 0) return setToast('None of this group’s worktrees exist any more. Edit the group.')
+    if (found.length < g.members.length) setToast(`${g.members.length - found.length} worktree(s) of this group no longer exist; opening the rest.`)
+    // One screen belongs to one space: open the members of this one, or of the first member's.
+    const first = found.find((r) => screenOf(r.p.id) === screenRef.current) ?? found[0]
+    showScreenOf(first.p.id)
+    const ok = found.filter((r) => screenOf(r.p.id) === screenRef.current)
+    if (ok.length < found.length) setToast(`${found.length - ok.length} member(s) of this group are in another space: switch to it and open the group there.`)
     let pane: string | undefined
     for (const [i, r] of ok.entries()) {
       const live = termsRef.current.find((t) => t.groupId === g.id && t.projectId === r.p.id && t.worktreePath === r.wt.path && t.kind === 'claude' && exits[t.id] === undefined)
@@ -141,6 +150,7 @@ export function usePanesGroups(m: M4) {
   ]
 
   const splitWithWorktree = async (p: Project, wt: Worktree) => {
+    showScreenOf(p.id)
     const r = splitPane(layoutRef.current, layoutRef.current.focus, 'row')
     if (!r) return setToast(`At most ${MAX_PANES} panes.`)
     layoutRef.current = r.layout
@@ -151,6 +161,15 @@ export function usePanesGroups(m: M4) {
   }
 
   const dropOn = async (paneId: string, zone: Zone, d: Drag) => {
+    // Something from another space cannot join this screen: go to its own instead.
+    const owner = d.kind === 'term' ? termsRef.current.find((t) => t.id === d.id)?.projectId : d.projectId
+    if (owner && screenOf(owner) !== screenRef.current) {
+      if (d.kind === 'term') return focusTerm(d.id)
+      const p = configRef.current?.projects.find((x) => x.id === d.projectId)
+      const wt = worktreesRef.current[d.projectId]?.find((w) => w.path === d.path)
+      if (p && wt) await openTerminal(p, wt, 'claude')
+      return
+    }
     let target = paneId
     if (zone !== 'center') {
       const r = splitPane(layoutRef.current, paneId, zone === 'left' || zone === 'right' ? 'row' : 'col', zone === 'left' || zone === 'top')

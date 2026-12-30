@@ -3,6 +3,8 @@ export interface OpenEditors {
   unsavedUnder: (path: string) => string[]
   moved: (from: string, to: string) => void
   removed: (path: string) => void
+  /** Files were rewritten behind the editor's back. */
+  reload: (paths: string[]) => void
 }
 
 const editors = new Map<string, OpenEditors>()

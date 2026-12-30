@@ -129,6 +129,12 @@ Open the worktree's **⋯** menu → **Remove**.
 
 Closing a single tab asks first when Claude looks busy in it, or when a dev server is running in that worktree (a server started from that tab stops with it). The question names the server's port.
 
+### Clean up several at once
+
+The trash-can button at the bottom of the sidebar's icon column lists the worktrees of **every** project: changed, untracked and ignored files, commits not pushed (or not in main, without a remote), open sessions, running servers and when each was last used. Main checkouts are not listed, and locked worktrees cannot be picked.
+
+Pick some and press **Remove…**. The next screen names the files that will be lost, **including ignored ones such as `.env`**. The folders are deleted for good, not moved to the Trash. Commits stay on their branches unless you also delete the branch (only fully merged ones). A worktree whose files or commits changed since the list was read is kept.
+
 ### Other worktree actions
 
 Open terminal, Open in VS Code, Reveal in Finder, Copy path, Copy branch, View changes, rename (display only), and the dev-server actions (Open / Stop) when a server is running there.
@@ -280,10 +286,12 @@ The speech-bubble button in a pane's header (or **New chat** in a worktree's men
 - **Enter** sends, **Shift+Enter** adds a line, **Esc** or the stop button interrupts.
 - Type **/** for Claude's commands, including your project's own commands and skills. Arrows move, **Tab** completes, **Enter** picks. `/model ` lists the models, `/clear` empties the conversation.
 - Paste, drop or pick images (the picture button). Up to five per message; large ones are scaled down.
+- Click an image, sent or not, to see it over the whole window. Click it again for its full size; **Esc** closes it.
 - Each tool call is one line; click it to see the command or edit and its output.
-- When Claude needs permission you get **Allow**, **Deny** and, where Claude suggests a rule, **Allow for this session**. Its questions appear as buttons with an "Other" box.
+- When Claude needs permission you get **Allow**, **Deny** and usually **Always allow …**, which says what it will cover (for example `npm test …`, this exact command, or all file edits). It is remembered for every chat of the project, also after you quit; see and remove the entries under the project's settings, **Always allowed in chat**. Terminal sessions do not use this list. Its questions appear as buttons with an "Other" box.
 - The selector picks **Ask before edits**, **Edit automatically** or **Plan mode**.
 - The terminal button at the top right continues the same conversation in a terminal.
+- The clock button lists this worktree's past sessions, from chats and terminals; pick one to read it and carry on. In the sidebar's **History**, the chat button on a row (or right-click) does the same.
 
 Commands that need a terminal, such as `/resume` or `/login`, answer that they are not available here.
 
@@ -302,6 +310,32 @@ Keep, say, a company login and a personal one, each with its own connectors and 
 Badges on the project, tab and status bar show which account you are in. Changing a project's account affects new terminals only. To rename an account, assign it again in the projects that used it.
 
 ![Account badges on the project and tabs](screenshots/16-account-badges.png)
+
+### Search (⇧⌘F)
+
+The magnifier in the sidebar's icon column searches every file of the current worktree that git tracks or would track.
+
+- The buttons in the box are **match case**, **whole word** and **regular expression**. The **⋯** button adds files to include and exclude: `src`, `*.ts`, `src/**/*.{ts,tsx}`, separated by commas.
+- Click a result to open the file at that line, beside your terminal. **×** on a file leaves it out.
+- The arrow on the left opens **Replace**. Each result shows the old and new text; with a regular expression `$1` and `$&` work. **Replace all** asks first, saves the listed files right away and cannot be undone from Fanout.
+- A file that changed since the search, or has unsaved edits in the editor, is not written.
+- Binary files, files over 1 MB and symbolic links are not searched. A search stops after about 2000 matches and says so.
+
+### Editing
+
+The Files tab is for quick edits. **⌘S** saves.
+
+| Keys | What it does |
+|---|---|
+| ⌥-click, ⌥⌘↑ / ↓ | Add a cursor |
+| ⇧⌥-drag | Select a column |
+| ⌘D, ⇧⌘L | Also select the next match, or all matches |
+| ⌘/ | Comment or uncomment |
+| ⌃G | Go to a line |
+| ⌥Z | Word wrap on or off |
+| ⌘F | Find and replace in the file |
+
+Brackets and quotes close themselves. The buttons above the file turn on **word wrap** and **auto save**, which saves a second after you stop typing. Both are also in Settings and are off at first. Auto save never overwrites a file that changed on disk: you get the usual choice to reload or overwrite.
 
 ### Reply tab
 
@@ -490,6 +524,7 @@ Per-project settings live on the project row (⚙): the post-create command and 
 | ⌘T | New shell tab |
 | ⇧⌘T | New Claude session in the current worktree |
 | ⇧⌘G | Edit the files of the current worktree's group |
+| ⇧⌘F | Search in the files of the current worktree |
 | ⌥⇧←/→ | In Claude's prompt: select by word (then Backspace, ⌘X, ⌘C or type to replace) |
 | ⌘⇧←/→ | In Claude's prompt: select to the line start / end |
 | ⌘A | In Claude's prompt: select the whole prompt line |

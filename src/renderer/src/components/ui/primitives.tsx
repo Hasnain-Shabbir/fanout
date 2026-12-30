@@ -121,6 +121,10 @@ const TINTS: [string, string][] = [
   ['#7CC4FF', 'rgba(79,179,255,.16)'],
   ['#C6A0FF', 'rgba(176,130,255,.16)']
 ]
+export function tintAt(i: number): { fg: string; bg: string } {
+  const [fg, bg] = TINTS[i % TINTS.length]
+  return { fg, bg }
+}
 export function tintFor(id: string): { fg: string; bg: string } {
   let h = 0
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0

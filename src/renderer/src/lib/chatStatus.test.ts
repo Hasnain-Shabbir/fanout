@@ -8,7 +8,7 @@ describe('chat status', () => {
   it('ranks a pending request above a running turn', () => {
     expect(chatStatusOf(EMPTY_CHAT)).toBe('idle')
     expect(chatStatusOf({ ...EMPTY_CHAT, state: 'working' })).toBe('working')
-    expect(chatStatusOf({ ...EMPTY_CHAT, state: 'working', requests: [{ id: 'r', toolName: 'Bash', summary: 'ls', canAlways: false }] })).toBe('needs-input')
+    expect(chatStatusOf({ ...EMPTY_CHAT, state: 'working', requests: [{ id: 'r', toolName: 'Bash', summary: 'ls', always: undefined }] })).toBe('needs-input')
     expect(chatStatusOf({ ...EMPTY_CHAT, state: 'ended' })).toBe('exited')
   })
 

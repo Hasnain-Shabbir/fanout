@@ -1,6 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ReplaceResult, SearchQuery, SearchResult } from '../shared/search'
+import type { CleanupList, CleanupOutcome, CleanupTarget } from '../shared/cleanup'
 import type { ToolStatus } from '../shared/tools'
-import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode } from '../shared/chat'
+import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode, ChatResumed } from '../shared/chat'
+import type { ChatAllow, ChatAllowKind } from '../shared/chatAllow'
 import type { ChatImage } from '../shared/chatImages'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
@@ -8,6 +11,7 @@ import type { UpdateResult } from '../main/update/check'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
 import type { NotifyTestResult } from '../shared/notifications'
 import type { NameConflict } from '../shared/worktreeName'
+import type { SpaceInput } from '../shared/spaces'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -32,6 +36,11 @@ const api = {
   setCollapsed: (id: string, collapsed: boolean) => call<void>('ui:setCollapsed', id, collapsed),
   addProject: () => call<AddProjectResult>('projects:add'),
   initRepo: () => call<Project>('projects:initRepo'),
+  saveSpace: (id: string | null, input: SpaceInput, projectIds: string[]) => call<string>('spaces:save', id, input, projectIds),
+  removeSpace: (id: string) => call<void>('spaces:remove', id),
+  assignSpace: (projectId: string, spaceId: string | null) => call<void>('spaces:assign', projectId, spaceId),
+  pickSpacePicture: () => call<string | null>('spaces:pickPicture'),
+  setSpace: (id: string | null) => call<void>('ui:setSpace', id),
   setSidebarHidden: (hidden: boolean) => call<void>('ui:setSidebarHidden', hidden),
   setActive: (projectId: string | null, path: string | null) => call<void>('ui:setActive', projectId, path),
   setMuted: (id: string, muted: boolean) => call<void>('projects:setMuted', id, muted),
@@ -53,6 +62,8 @@ const api = {
   pruneWorktrees: (projectId: string) => call<void>('git:pruneWorktrees', projectId),
   removeWorktree: (projectId: string, input: RemoveWorktreeInput) =>
     call<{ branchWarning?: string }>('git:removeWorktree', projectId, input),
+  cleanupList: () => call<CleanupList>('cleanup:list'),
+  cleanupRemove: (targets: CleanupTarget[], deleteBranch: boolean) => call<CleanupOutcome[]>('cleanup:remove', targets, deleteBranch),
   listSessions: (projectId: string, path: string) => call<SessionMeta[]>('claude:sessions', projectId, path),
   claudeContext: (projectId: string, path: string, sessionId: string) => call<ContextReport>('claude:context', projectId, path, sessionId),
   sessionUsage: (projectId: string, path: string) => call<SessionUsage | null>('claude:usage', projectId, path),
@@ -82,6 +93,8 @@ const api = {
   groupOpen: (id: string, target: 'finder' | 'editor') => call<void>('groups:open', id, target),
   saveWorkspace: (input: Omit<SavedWorkspace, 'id' | 'savedAt'>) => call<SavedWorkspace>('workspaces:save', input),
   deleteWorkspace: (id: string) => call<void>('workspaces:delete', id),
+  search: (projectId: string, path: string, query: SearchQuery, replacement?: string) => call<SearchResult>('search:find', projectId, path, query, replacement),
+  replace: (projectId: string, path: string, query: SearchQuery, replacement: string, targets: { path: string; mtimeMs: number }[]) => call<ReplaceResult>('search:replace', projectId, path, query, replacement, targets),
   listFiles: (projectId: string, path: string) => call<FileList>('files:list', projectId, path),
   readFile: (projectId: string, path: string, rel: string) => call<{ content: string; mtimeMs: number }>('files:read', projectId, path, rel),
   writeFile: (projectId: string, path: string, rel: string, content: string, mtimeMs: number, force?: boolean) => call<number>('files:write', projectId, path, rel, content, mtimeMs, force),
@@ -133,12 +146,15 @@ const api = {
   },
   chat: {
     start: (projectId: string, path: string, model?: string) => call<string>('chat:start', projectId, path, model),
+    resume: (projectId: string, path: string, sessionId: string) => call<ChatResumed>('chat:resume', projectId, path, sessionId),
     send: (id: string, text: string, images?: ChatImage[]) => call<void>('chat:send', id, text, images),
     commands: (id: string) => call<ChatMenu>('chat:commands', id),
     answer: (id: string, requestId: string, answer: ChatAnswer) => call<void>('chat:answer', id, requestId, answer),
     interrupt: (id: string) => call<void>('chat:interrupt', id),
     setMode: (id: string, mode: ChatMode) => call<void>('chat:setMode', id, mode),
     close: (id: string) => call<void>('chat:close', id),
+    allowed: (projectId: string) => call<ChatAllow>('chat:allowed', projectId),
+    forget: (projectId: string, kind: ChatAllowKind, value: string) => call<ChatAllow>('chat:forget', projectId, kind, value),
     onEvent: (cb: (id: string, event: ChatEvent) => void) => {
       const h = (_: unknown, id: string, event: ChatEvent) => cb(id, event)
       ipcRenderer.on('chat:event', h)

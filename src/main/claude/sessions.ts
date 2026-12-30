@@ -61,7 +61,7 @@ async function readHeadLines(path: string, size: number, maxBytes: number): Prom
 }
 
 /** Text of a user entry's content (string, or the text blocks of an array). */
-function userText(content: unknown): string {
+export function userText(content: unknown): string {
   if (typeof content === 'string') return content
   if (Array.isArray(content)) {
     return content
@@ -73,7 +73,7 @@ function userText(content: unknown): string {
 }
 
 /** Wrapper noise Claude Code injects as "user" entries; not something the person typed. */
-function isNoise(t: string): boolean {
+export function isNoise(t: string): boolean {
   const s = t.trimStart()
   return s === '' || s.startsWith('<') || s.startsWith('Caveat:') || s.startsWith('[Request interrupted')
 }
@@ -250,6 +250,27 @@ export function clearSessionCache(): void {
   cache.clear()
 }
 
+/** Complete lines from the end of a file, reading at most `maxBytes`. */
+async function readTailLines(path: string, size: number, maxBytes: number): Promise<string[]> {
+  const fh = await open(path, 'r')
+  try {
+    const start = Math.max(0, size - maxBytes)
+    const buf = Buffer.alloc(size - start)
+    const { bytesRead } = await fh.read(buf, 0, buf.length, start)
+    const lines = buf.subarray(0, bytesRead).toString('utf8').split('\n')
+    if (start > 0) lines.shift() // first piece is cut mid-line
+    return lines.filter((l) => l.length > 0)
+  } finally {
+    await fh.close()
+  }
+}
+
+/** The newest lines of one session of this worktree, or null. `truncated`: the file is longer than what was read. */
+export async function sessionLines(worktreePath: string, baseDir: string, id: string, maxBytes: number): Promise<{ lines: string[]; truncated: boolean } | null> {
+  const f = (await collectSessionFiles(worktreePath, baseDir)).find((x) => x.id === id)
+  return f ? { lines: await readTailLines(f.file, f.size, maxBytes), truncated: f.size > maxBytes } : null
+}
+
 // ---- latest reply (read-only, bounded tail read) ----
 
 const TAIL_BYTES = 2 * 1024 * 1024 // newest part of the file we look at
@@ -306,18 +327,7 @@ export async function latestReply(worktreePath: string, baseDir: string): Promis
     files.sort((a, b) => b.mtimeMs - a.mtimeMs)
     for (const f of files.slice(0, 5)) {
       if (f.size === 0) continue
-      const fh = await open(f.file, 'r')
-      let lines: string[]
-      try {
-        const start = Math.max(0, f.size - TAIL_BYTES)
-        const buf = Buffer.alloc(f.size - start)
-        const { bytesRead } = await fh.read(buf, 0, buf.length, start)
-        lines = buf.subarray(0, bytesRead).toString('utf8').split('\n')
-        if (start > 0) lines.shift() // first piece is cut mid-line
-      } finally {
-        await fh.close()
-      }
-      const r = parseLatestReply(lines.filter((l) => l.length > 0))
+      const r = parseLatestReply(await readTailLines(f.file, f.size, TAIL_BYTES))
       if (!r) continue
       const tooLong = r.text.length > REPLY_MAX_CHARS
       return {
@@ -374,18 +384,7 @@ export async function latestUsage(worktreePath: string, baseDir: string): Promis
     files.sort((a, b) => b.mtimeMs - a.mtimeMs)
     for (const f of files.slice(0, 3)) {
       if (f.size === 0) continue
-      const fh = await open(f.file, 'r')
-      let lines: string[]
-      try {
-        const start = Math.max(0, f.size - USAGE_TAIL_BYTES)
-        const buf = Buffer.alloc(f.size - start)
-        const { bytesRead } = await fh.read(buf, 0, buf.length, start)
-        lines = buf.subarray(0, bytesRead).toString('utf8').split('\n')
-        if (start > 0) lines.shift()
-      } finally {
-        await fh.close()
-      }
-      const u = parseLatestUsage(lines.filter((l) => l.length > 0))
+      const u = parseLatestUsage(await readTailLines(f.file, f.size, USAGE_TAIL_BYTES))
       if (u) return { sessionId: f.id, updatedAt: f.mtimeMs, ...u }
     }
   } catch {

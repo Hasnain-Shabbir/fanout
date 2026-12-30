@@ -3,10 +3,14 @@ const { writeFileSync } = require('node:fs')
 const readline = require('node:readline')
 
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\n')
-const base = { session_id: '11111111-2222-4333-8444-555555555555', parent_tool_use_id: null }
+const resumed = process.argv.join(' ').match(/--resume[= ](\S+)/)?.[1]
+// The real CLI keeps the id of the session it resumes.
+const base = { session_id: resumed ?? '11111111-2222-4333-8444-555555555555', parent_tool_use_id: null }
 const account = (process.env.CLAUDE_CONFIG_DIR || '').split('/').pop()
 let turn = 0
 let tool = ''
+let asked = ''
+let rules = []
 let busy = false
 const queued = []
 const state = (value) => out({ type: 'system', subtype: 'session_state_changed', state: value, ...base })
@@ -27,6 +31,7 @@ const done = () => {
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const m = JSON.parse(line)
   if (m.type === 'control_request') {
+    if (m.request.subtype === 'apply_flag_settings') rules = m.request.settings.permissions.allow
     const response = m.request.subtype === 'initialize'
       ? { commands: [{ name: 'clear', description: 'Start over', argumentHint: '' }, { name: 'model', description: 'Set the model', argumentHint: '<model>' }], models: [{ value: 'opus', displayName: 'Opus', description: 'Big' }] }
       : {}
@@ -41,6 +46,11 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   }
   if (m.type === 'control_response') {
     const allowed = m.response.response.behavior === 'allow'
+    if (asked === 'Bash') {
+      out({ type: 'user', ...base, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: tool, content: allowed ? 'ok' : 'Denied', is_error: !allowed }] } })
+      say(`Tests ran. Saved rules here: ${rules.join(', ') || 'none'}.`)
+      return done()
+    }
     if (allowed) writeFileSync('chat-made.txt', 'made by chat\n')
     out({ type: 'user', ...base, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: tool, content: allowed ? 'File written' : 'Denied', is_error: !allowed }] } })
     say(allowed ? 'I made the file.' : 'I left it alone.')
@@ -68,11 +78,24 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     say(`Got ${images.length} image(s): ${images.map((b) => b.source.media_type).join(', ')}.`)
     return done()
   }
+  if (text === 'run the tests') {
+    tool = `toolu_${turn + 1}`
+    asked = 'Bash'
+    const command = { command: 'npm test' }
+    out({ type: 'assistant', ...base, message: { id: `msg_${++turn}`, role: 'assistant', content: [{ type: 'tool_use', id: tool, name: 'Bash', input: command }] } })
+    const suggestion = { type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [{ toolName: 'Bash', ruleContent: 'npm test *' }] }
+    return out({ type: 'control_request', request_id: `perm_${turn}`, request: { subtype: 'can_use_tool', tool_name: 'Bash', input: command, tool_use_id: tool, permission_suggestions: [suggestion] } })
+  }
+  if (text === 'where were we') {
+    say(`Resumed ${resumed}.`)
+    return done()
+  }
   if (text !== 'make a file') {
     say(`**Hello** from account-dir: ${account}.`)
     return done()
   }
   tool = `toolu_${turn + 1}`
+  asked = 'Write'
   const input = { file_path: `${process.cwd()}/chat-made.txt`, content: 'made by chat\n' }
   out({ type: 'assistant', ...base, message: { id: `msg_${++turn}`, role: 'assistant', content: [{ type: 'tool_use', id: tool, name: 'Write', input }] } })
   out({ type: 'control_request', request_id: `perm_${turn}`, request: { subtype: 'can_use_tool', tool_name: 'Write', input, tool_use_id: tool } })

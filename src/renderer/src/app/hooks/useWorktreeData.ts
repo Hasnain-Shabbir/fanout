@@ -5,7 +5,7 @@ import { errMsg, keyOf } from '../helpers'
 import type { M1 } from './useAppState'
 
 export function useWorktreeData(m: M1) {
-  const { config, setConfig, setWorktrees, setGitStatus, setServers, setSnap, setToast, setTools, setToolsDismissed, setExits, setSessions, setSessionErr, termsRef, configRef, snapRef, sessionsOpenRef, showError, sel } = m
+  const { screenRef, config, setConfig, setWorktrees, setGitStatus, setServers, setSnap, setToast, setTools, setToolsDismissed, setExits, setSessions, setSessionErr, termsRef, configRef, snapRef, sessionsOpenRef, showError, sel } = m
 
 
   const refreshGit = useCallback(async (projectId: string) => {
@@ -43,6 +43,7 @@ export function useWorktreeData(m: M1) {
   useEffect(() => {
     void window.api.getConfig().then(({ config: c, warning }) => {
       configRef.current = c
+      screenRef.current = c.ui.activeSpace ?? ''
       setConfig(c)
       if (warning) setToast(warning)
       c.projects.forEach((p) => void refreshProject(p))

@@ -6,11 +6,12 @@ import { AccountBadge } from '../../components/ui/AccountBadge'
 import { worktreeLabel } from '../../lib/names'
 import { ChangesPanel } from '../diff/ChangesPanel'
 import { FileTree } from '../files/FileTree'
+import { SearchPanel } from '../search/SearchPanel'
 
-/** Explorer or Changes for the current worktree (the one that owns the terminal in the focused pane). */
+/** Explorer, Search or Changes for the current worktree (the one that owns the terminal in the focused pane). */
 export function WorktreePanel({ m }: { m: AppModel }) {
-  const { config, sideView, selProject, selWt, selGit, terms, filesReveal, activeFile, saveTick, activeTerm, openFileAt, openDiffAt, showError } = m
-  const title = sideView === 'explorer' ? 'Explorer' : 'Changes'
+  const { config, sideView, selProject, selWt, selGit, terms, filesReveal, activeFile, saveTick, activeTerm, openFileAt, openDiffAt, showError, searchFocus, setSaveTick } = m
+  const title = sideView === 'explorer' ? 'Explorer' : sideView === 'search' ? 'Search' : 'Changes'
   if (!selProject || !selWt) {
     return (
       <div className="side-panel">
@@ -31,7 +32,7 @@ export function WorktreePanel({ m }: { m: AppModel }) {
         <b>{selProject.name}</b>
         <Ico as={ChevronRight} size={11} />
         <span>{worktreeLabel(selProject, selWt)}</span>
-        <AccountBadge settings={config.settings} account={selProject.account} />
+        <AccountBadge settings={config.settings} account={m.accountOf(selProject)} />
       </div>
       {sideView === 'explorer' ? (
         <FileTree
@@ -42,6 +43,17 @@ export function WorktreePanel({ m }: { m: AppModel }) {
           reveal={filesTab ? (filesReveal[filesTab.id] ?? null) : null}
           refreshKey={refreshKey}
           onOpen={(path) => openFileAt(selProject.id, selWt.path, path, undefined, { besideOf })}
+          onError={showError}
+        />
+      ) : sideView === 'search' ? (
+        <SearchPanel
+          key={key}
+          projectId={selProject.id}
+          worktreePath={selWt.path}
+          refreshKey={refreshKey}
+          focusTick={searchFocus}
+          onOpen={(path, line) => openFileAt(selProject.id, selWt.path, path, line, { besideOf })}
+          onReplaced={() => setSaveTick((n) => n + 1)}
           onError={showError}
         />
       ) : (

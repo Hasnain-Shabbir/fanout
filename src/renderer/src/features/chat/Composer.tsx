@@ -10,7 +10,7 @@ import type { useAttachments } from './useAttachments'
 const MODE_LABEL: Record<ChatMode, string> = { default: 'Ask before edits', acceptEdits: 'Edit automatically', plan: 'Plan mode' }
 const NO_MENU: ChatMenu = { commands: [], models: [] }
 
-export function Composer({ account, mode, working, ended, focused, attachments, loadMenu, onMode, onSend, onStop }: {
+export function Composer({ account, mode, working, ended, focused, attachments, loadMenu, onZoom, onMode, onSend, onStop }: {
   account: ReactNode
   mode: ChatMode
   working: boolean
@@ -18,6 +18,7 @@ export function Composer({ account, mode, working, ended, focused, attachments, 
   focused: boolean
   attachments: ReturnType<typeof useAttachments>
   loadMenu: () => Promise<ChatMenu>
+  onZoom: (image: ChatImage) => void
   onMode: (m: ChatMode) => void
   /** Resolves false when the message was not accepted, so the draft stays. */
   onSend: (text: string, images: ChatImage[]) => Promise<boolean>
@@ -70,8 +71,10 @@ export function Composer({ account, mode, working, ended, focused, attachments, 
         <div className="chat-thumbs">
           {images.map((image, i) => (
             <span key={i} className="chat-thumb" data-testid="chat-thumb">
-              <img src={imageSrc(image)} alt={`Attachment ${i + 1}`} />
-              <button type="button" title="Remove image" aria-label="Remove image" onClick={() => remove(i)}>
+              <button type="button" className="chat-zoom" title="View image" onClick={() => onZoom(image)}>
+                <img src={imageSrc(image)} alt={`Attachment ${i + 1}`} />
+              </button>
+              <button type="button" className="chat-thumb-x" title="Remove image" aria-label="Remove image" onClick={() => remove(i)}>
                 <Ico as={X} size={11} />
               </button>
             </span>
