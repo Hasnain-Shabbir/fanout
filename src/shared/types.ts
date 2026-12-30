@@ -258,6 +258,8 @@ export interface LatestReply {
 /** Files of a worktree for the Files tab: tracked + untracked-not-ignored paths (relative), with git status per changed path. */
 export interface FileList {
   paths: string[]
+  /** Folders with no listed files in them (git does not know them). */
+  dirs: string[]
   truncated: boolean
   status: Record<string, DiffStatus>
 }
