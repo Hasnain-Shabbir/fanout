@@ -47,6 +47,8 @@ button.chat-option.on { border-color: var(--accent); background: var(--accent-bg
 .chat-composer-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
 .chat-composer-row select { width: auto; padding: 3px 8px; font-size: 12px; }
 .chat-composer-row .spacer { flex: 1; }
+.chat-composer-row button.ibtn[aria-pressed='true'] { background: var(--accent-bg); color: var(--accent); }
+.chat-composer-row button.ibtn[aria-busy='true'] { opacity: 0.5; }
 button.chat-send { width: 28px; height: 28px; padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center; }
 .chat-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .chat-thumb { position: relative; display: inline-block; }

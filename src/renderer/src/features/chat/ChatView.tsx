@@ -93,6 +93,9 @@ export function ChatView({ chatId, past, sessionId, onSession, onHistory, accoun
         </div>
       </div>
       <Composer
+        chatId={chatId}
+        visible={visible}
+        onError={onError}
         account={account}
         mode={mode}
         working={working}

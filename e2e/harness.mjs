@@ -123,6 +123,8 @@ export async function launch(sb, { packaged = !!process.env.FANOUT_E2E_PACKAGED,
     ZDOTDIR: sb.zdot,
     FANOUT_DATA_DIR: sb.data,
     FANOUT_SESSIONS_DIR: sb.sessions,
+    // Never the real speech helper: tests must not open the microphone.
+    FANOUT_SPEECH_BIN: join(sb.root, 'fake-speech'),
     // Background by default: the app window is never shown or focused. FANOUT_E2E_VISIBLE=1 shows it (to watch a run).
     FANOUT_E2E_BG: process.env.FANOUT_E2E_VISIBLE ? '' : '1',
     ...extraEnv

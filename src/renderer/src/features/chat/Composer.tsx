@@ -1,16 +1,21 @@
 import { MAX_PROMPT_CHARS, type ChatMenu, type ChatMode } from '@shared/chat'
 import { IMAGE_TYPES, imageSrc, type ChatImage } from '@shared/chatImages'
-import { ArrowUp, ImagePlus, Square, X } from 'lucide-react'
+import { ArrowUp, ImagePlus, Mic, Square, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Ico } from '../../components/ui/primitives'
 import { suggestions, type Suggestion } from '../../lib/slashMenu'
 import { SlashMenu } from './SlashMenu'
 import type { useAttachments } from './useAttachments'
+import { useDictation, type Voice } from './useDictation'
 
 const MODE_LABEL: Record<ChatMode, string> = { default: 'Ask before edits', acceptEdits: 'Edit automatically', plan: 'Plan mode' }
+const MIC_TITLE: Record<Voice, string> = { off: 'Voice input', starting: 'Starting the microphone…', listening: 'Listening (click or Esc to stop)', stopping: 'Finishing…' }
 const NO_MENU: ChatMenu = { commands: [], models: [] }
 
-export function Composer({ account, mode, working, ended, focused, attachments, loadMenu, onZoom, onMode, onSend, onStop }: {
+export function Composer({ chatId, visible, onError, account, mode, working, ended, focused, attachments, loadMenu, onZoom, onMode, onSend, onStop }: {
+  chatId: string
+  visible: boolean
+  onError: (e: unknown) => void
   account: ReactNode
   mode: ChatMode
   working: boolean
@@ -47,7 +52,10 @@ export function Composer({ account, mode, working, ended, focused, attachments, 
   }, [slash]) // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => (ended || dismissed ? [] : suggestions(draft, menu)), [draft, menu, ended, dismissed])
 
+  const voice = useDictation(chatId, visible && !ended, draft, setDraft, onError)
+
   const edit = (text: string) => {
+    voice.cancel()
     setDraft(text)
     setActive(0)
     setDismissed(false)
@@ -56,6 +64,7 @@ export function Composer({ account, mode, working, ended, focused, attachments, 
     const text = value.trim()
     if ((!text && !images.length) || ended) return
     const sent = images
+    voice.cancel()
     setDraft('')
     setImages([])
     if (await onSend(text, sent)) return
@@ -115,6 +124,7 @@ export function Composer({ account, mode, working, ended, focused, attachments, 
               return pick(rows[active])
             }
           }
+          if (e.key === 'Escape' && (voice.state === 'starting' || voice.state === 'listening')) return voice.toggle()
           if (e.key === 'Escape' && working) onStop()
           if (e.key !== 'Enter' || e.shiftKey) return
           e.preventDefault()
@@ -137,6 +147,11 @@ export function Composer({ account, mode, working, ended, focused, attachments, 
             e.target.value = ''
           }}
         />
+        {voice.available && (
+          <button type="button" className={`ibtn${voice.state === 'listening' ? ' on' : ''}`} title={MIC_TITLE[voice.state]} aria-label="Voice input" aria-pressed={voice.state === 'listening'} aria-busy={voice.state === 'starting' || voice.state === 'stopping'} data-testid="chat-mic" disabled={ended} onClick={voice.toggle}>
+            <Ico as={Mic} size={14} />
+          </button>
+        )}
         <select value={mode} disabled={ended} aria-label="Permission mode" data-testid="chat-mode" onChange={(e) => onMode(e.target.value as ChatMode)}>
           {Object.entries(MODE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
