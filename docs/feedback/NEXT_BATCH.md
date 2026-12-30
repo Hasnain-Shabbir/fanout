@@ -44,12 +44,16 @@ From reading the code (not reproduced yet):
 - 15: built in C2 (picture button under the message box); confirm it shows in the installed app.
 - 10: needs an example or a screenshot.
 
+## Editor features from VS Code (2026-12-30)
+
+21. Adding files, editing and the other editor features. List and order (E1 to E7): [VSCODE_FEATURES.md](VSCODE_FEATURES.md).
+
 ## Already there
 ⌘⇧P quick switcher, ⌘J next session that needs input, ⌘1–9, status dots, saved workspaces (by hand), History per worktree, the Changes view with a whole-branch mode.
 
 ## Plan, in build order
 
-Order: R1, R2, R3, H1, S1, W1, C3, F1, N1, A1, F2, S2, N2, N3, then F3 and F4. F1 to F4 are the stages in [FLOW_REVIEW.md](FLOW_REVIEW.md).
+Order: R1, S1, E1, R2, R3, H1, E2, E3, W1, C3, F1, N1, A1, F2, S2, N2, N3, then F3 and F4. F1 to F4 are the stages in [FLOW_REVIEW.md](FLOW_REVIEW.md).
 
 ### C1. Slash commands in chat (item 7): built 2026-12-29, awaiting a real-use try
 Checked 2026-12-29 with the real CLI (2.1.325) through the SDK, without a login: it lists 48 commands for an empty account, and `/context` and `/usage` return output. `/help` answers "isn't available in this environment". Not yet reproduced in the app's own chat view.
@@ -97,7 +101,8 @@ Cause, reproduced with the real CLI (2.1.325) and a fake model server: queued me
 - Rules touched: microphone permission for the app; audio never stored or sent anywhere by the app.
 - Done when: click the mic, speak, and the text appears in the box without being sent.
 
-### S1. New worktrees get the project's skills (item 4)
+### S1. New worktrees get the project's skills (item 4): built 2026-12-30, in its own pull request
+Copying is now on by default and covers `.env*`, `.claude`, `.agents` and `CLAUDE.local.md`; a worktree menu action fills existing ones.
 Cause (checked 2026-12-29 on both configured projects): `.claude/skills` and `.agents/skills` are git-ignored, so a worktree does not get them, and "Copy into new worktrees" defaults to `.env*` only.
 Also seen: user-level skills live in the default account folder; the second account has none, so its sessions do not see them.
 - Workaround now: add `.claude/skills` (and `.agents/skills`) to the project's copy list.
