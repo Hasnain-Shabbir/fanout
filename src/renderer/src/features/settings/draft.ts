@@ -4,7 +4,7 @@ import type { TerminalThemeId } from '@shared/terminalThemes'
 import type { NotifySounds } from '@shared/notifications'
 import type { Settings } from '@shared/types'
 
-export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; updateCheck: string; cursorBlink: string; copyClean: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
+export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; updateCheck: string; cursorBlink: string; copyClean: string; editorWordWrap: string; editorAutoSave: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
 
 export const toDraft = (s: Settings): Draft => ({
   autoStartClaude: String(s.autoStartClaude),
@@ -25,6 +25,8 @@ export const toDraft = (s: Settings): Draft => ({
   readingWidthCols: String(s.readingWidthCols),
   minimumContrastRatio: String(s.minimumContrastRatio),
   markdownStyling: String(s.markdownStyling),
+  editorWordWrap: String(s.editorWordWrap),
+  editorAutoSave: String(s.editorAutoSave),
   keybindings: JSON.stringify(s.keybindings),
   terminalKeys: Object.entries(s.terminalKeys).map(([k, v]) => `${k} = ${encodeSend(v)}`).join('\n'),
   statusQuietMs: String(s.statusQuietMs),
@@ -81,6 +83,8 @@ export const fromDraft = (d: Draft) => ({
   readingWidthCols: num(d.readingWidthCols),
   minimumContrastRatio: num(d.minimumContrastRatio),
   markdownStyling: d.markdownStyling === 'true',
+  editorWordWrap: d.editorWordWrap === 'true',
+  editorAutoSave: d.editorAutoSave === 'true',
   keybindings: parseJsonObject(d.keybindings),
   terminalKeys: parseKeyLines(d.terminalKeys),
   appTheme: d.appTheme as AppThemeId,

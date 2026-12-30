@@ -34,6 +34,7 @@
 .gf-editor { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; border-radius: 0; outline: 0; padding: 14px 18px; background: var(--bg); color: var(--text); font: 13px/1.55 var(--mono); }
 .gf-md { padding: 14px 22px; max-width: 820px; line-height: 1.6; color: var(--text-2); }
 .gf-btn { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; font-size: 12px; }
+button.gf-btn.on { background: var(--accent-bg); border-color: var(--accent); }
 .gf-conflict { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--accent-bg); border-bottom: 1px solid var(--amber); color: var(--text); font-size: 12px; }
 .gf-conflict span { flex: 1; }
 

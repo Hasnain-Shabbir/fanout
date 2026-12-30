@@ -9,6 +9,15 @@ describe('editorLangFor', () => {
     expect(editorLangFor('README.md')).toBe('markdown')
     expect(editorLangFor('x.py')).toBe('python')
   })
+  it('knows Ruby, shell and config files, by extension or by name', () => {
+    expect(editorLangFor('app/models/user.rb')).toBe('ruby')
+    expect(editorLangFor('Gemfile')).toBe('ruby')
+    expect(editorLangFor('views/show.html.erb')).toBe('html')
+    expect(editorLangFor('bin/dev.sh')).toBe('shell')
+    expect(editorLangFor('ci.yml')).toBe('yaml')
+    expect(editorLangFor('Dockerfile')).toBe('dockerfile')
+    expect(editorLangFor('src/main.rs')).toBe('rust')
+  })
   it('returns null for unknown files and dotfiles without extension', () => {
     expect(editorLangFor('Makefile')).toBeNull()
     expect(editorLangFor('.env')).toBeNull()

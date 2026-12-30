@@ -1,4 +1,4 @@
-import type { Project, SavedWorkspace, SessionLaunch, SessionMeta, Worktree } from '@shared/types'
+import type { Project, SavedWorkspace, SessionLaunch, SessionMeta, Worktree, Settings } from '@shared/types'
 import { worktreeLabel } from '../../lib/names'
 import { isProjectVisible } from '../../lib/tree'
 import { restoreLayout, snapshotWorkspace } from '../../lib/workspaces'
@@ -56,6 +56,17 @@ export function useProjectActions(m: M3) {
       await window.api.setMuted(p.id, !p.muted)
       const { config: c } = await window.api.getConfig()
       setConfig({ ...c })
+    } catch (e) {
+      showError(e)
+    }
+  }
+
+  const saveEditorSettings = async (patch: Partial<Pick<Settings, 'editorWordWrap' | 'editorAutoSave'>>) => {
+    try {
+      const settings = await window.api.saveSettings(patch)
+      const next = { ...configRef.current!, settings }
+      configRef.current = next
+      setConfig(next)
     } catch (e) {
       showError(e)
     }
@@ -227,7 +238,7 @@ export function useProjectActions(m: M3) {
     return p && wt ? { p, wt } : undefined
   }
 
-  return { addProject, removeProject, setCollapsed, toggleMute, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, reloadConfig, saveWorkspace, openWorkspace, askRename, renameProject, renameWorktree, renameSession, renameTerm, wtOf }
+  return { addProject, removeProject, setCollapsed, toggleMute, saveEditorSettings, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, reloadConfig, saveWorkspace, openWorkspace, askRename, renameProject, renameWorktree, renameSession, renameTerm, wtOf }
 }
 
 export type M4 = M3 & ReturnType<typeof useProjectActions>
