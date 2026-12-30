@@ -3,7 +3,9 @@ const { writeFileSync } = require('node:fs')
 const readline = require('node:readline')
 
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\n')
-const base = { session_id: '11111111-2222-4333-8444-555555555555', parent_tool_use_id: null }
+const resumed = process.argv.join(' ').match(/--resume[= ](\S+)/)?.[1]
+// The real CLI keeps the id of the session it resumes.
+const base = { session_id: resumed ?? '11111111-2222-4333-8444-555555555555', parent_tool_use_id: null }
 const account = (process.env.CLAUDE_CONFIG_DIR || '').split('/').pop()
 let turn = 0
 let tool = ''
@@ -66,6 +68,10 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   }
   if (images.length) {
     say(`Got ${images.length} image(s): ${images.map((b) => b.source.media_type).join(', ')}.`)
+    return done()
+  }
+  if (text === 'where were we') {
+    say(`Resumed ${resumed}.`)
     return done()
   }
   if (text !== 'make a file') {
