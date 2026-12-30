@@ -1,15 +1,16 @@
-import type { Group, Project, SessionLaunch, Worktree } from '@shared/types'
+import type { DiffMode, Group, Project, SessionLaunch, Worktree } from '@shared/types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { activateTerm, addTab, collapseEmpty, leaves, paneOfTerm, removeTerm, replaceTerm, splitPane } from '../../lib/panes'
 import { modelLabel } from '@shared/models'
 import { closeWarning } from '../../lib/closeWarning'
 import { keyOf, shortTitle } from '../helpers'
 import type { FilesReveal } from '../../features/files/FilesView'
+import type { DiffRequest } from '../../features/diff/ChangesView'
 import type { Term } from '../types'
 import type { M2 } from './useWorktreeData'
 
 export function useTerminals(m: M2) {
-  const { config, worktrees, servers, setTerms, setToast, sessionsOpen, setSessionsOpen, termsRef, layoutRef, configRef, worktreesRef, snapRef, showError, updateLayout, refreshSessions } = m
+  const { config, worktrees, servers, setSideView, setTerms, setToast, sessionsOpen, setSessionsOpen, termsRef, layoutRef, configRef, worktreesRef, snapRef, showError, updateLayout, refreshSessions } = m
 
   /**
    * Shows (or starts) a terminal for the worktree and makes it current. It opens as a tab in `paneId` (default: the
@@ -36,7 +37,7 @@ export function useTerminals(m: M2) {
         const n = existing.filter((t) => t.kind === kind && (!t.launch || t.launch.mode === 'new')).length
         const title =
           launch?.mode === 'resume' ? `resume: ${shortTitle(label ?? launch.id.slice(0, 8))}` : launch?.mode === 'continue' ? 'continue' : kind === 'claude' ? (n ? `claude ${n + 1}` : 'claude') : n ? `shell ${n + 1}` : 'shell'
-        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? (model ? `${title} · ${modelLabel(model)}` : title), launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId, model }
+        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? (model ? `${title} · ${modelLabel(model)}` : title), launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId, model, account: p.account }
         termsRef.current = [...termsRef.current, term]
         setTerms(termsRef.current)
         updateLayout((l) => addTab(l, id, paneId))
@@ -55,7 +56,7 @@ export function useTerminals(m: M2) {
     async (p: Project, wt: Worktree) => {
       try {
         const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind: 'shell', cols: 100, rows: 30, postCreate: true })
-        termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'shell', title: 'setup' }]
+        termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'shell', title: 'setup', account: p.account }]
         setTerms(termsRef.current)
         updateLayout((l) => addTab(l, id))
       } catch (e) {
@@ -73,7 +74,7 @@ export function useTerminals(m: M2) {
       window.api.pty.kill(t.id) // already dead; makes main forget its status entry
       const title = launch?.mode === 'continue' ? 'continue' : t.title
       const sessionId = launch?.mode === 'resume' ? launch.id : newSessionId
-      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title, sessionId } : x)))
+      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title, sessionId, account: configRef.current?.projects.find((q) => q.id === t.projectId)?.account } : x)))
       updateLayout((l) => replaceTerm(l, t.id, id))
       setTimeout(() => void refreshSessions(t.projectId, t.worktreePath), 3000)
     } catch (e) {
@@ -135,35 +136,53 @@ export function useTerminals(m: M2) {
     const p = config?.projects.find((x) => x.id === projectId)
     const wt = worktrees[projectId]?.find((w) => w.path === worktreePath)
     if (!p || !wt) return
+    setSideView('explorer')
     openFiles(p, wt, paneOfTerm(layoutRef.current, fromTermId) ?? undefined)
     const t = termsRef.current.find((x) => x.kind === 'files' && x.projectId === projectId && x.worktreePath === worktreePath)
     if (t) setFilesReveal((m) => ({ ...m, [t.id]: { path, n: (m[t.id]?.n ?? 0) + 1 } }))
   }
 
-  /**
-   * Open a worktree-relative file in that worktree's Files tab, at `line`. `besideOf`: keep that terminal visible: use the pane
-   * already showing the Files tab, else another pane, else split the terminal's pane to the right. Otherwise `paneId` / focused pane.
-   */
-  const openFileAt = (projectId: string, worktreePath: string, path: string, line?: number, opts: { paneId?: string; besideOf?: string } = {}) => {
+  /** The pane to show something in without covering `from`: the one already showing it, else another, else a new split. */
+  const paneBeside = (from: string, existing: Term | undefined): string | undefined => {
+    const current = existing ? paneOfTerm(layoutRef.current, existing.id) : undefined
+    let paneId = current && current !== from ? current : leaves(layoutRef.current.tree).find((id) => id !== from)
+    if (!paneId) {
+      const r = splitPane(layoutRef.current, from, 'row')
+      if (r) updateLayout(() => r.layout)
+      paneId = r?.paneId
+    }
+    if (existing && current === from && paneId) updateLayout((l) => addTab(removeTerm(l, existing.id), existing.id, paneId))
+    return paneId
+  }
+  const viewTab = (kind: 'files' | 'diff', projectId: string, worktreePath: string) => termsRef.current.find((x) => x.kind === kind && x.projectId === projectId && x.worktreePath === worktreePath)
+  const target = (projectId: string, worktreePath: string) => {
     const p = configRef.current?.projects.find((x) => x.id === projectId)
     const wt = worktreesRef.current[projectId]?.find((w) => w.path === worktreePath)
-    if (!p || !wt) return
-    let paneId = opts.paneId
+    return p && wt ? { p, wt } : null
+  }
+
+  /**
+   * Open a worktree-relative file in that worktree's Files tab, at `line`. `besideOf`: keep that terminal visible
+   * (see `paneBeside`). Otherwise `paneId` / focused pane.
+   */
+  const openFileAt = (projectId: string, worktreePath: string, path: string, line?: number, opts: { paneId?: string; besideOf?: string } = {}) => {
+    const c = target(projectId, worktreePath)
+    if (!c) return
     const from = opts.besideOf ? paneOfTerm(layoutRef.current, opts.besideOf) : undefined
-    if (from) {
-      const files = termsRef.current.find((x) => x.kind === 'files' && x.projectId === projectId && x.worktreePath === worktreePath)
-      const filesPane = files ? paneOfTerm(layoutRef.current, files.id) : undefined
-      paneId = filesPane && filesPane !== from ? filesPane : leaves(layoutRef.current.tree).find((id) => id !== from)
-      if (!paneId) {
-        const r = splitPane(layoutRef.current, from, 'row')
-        if (r) updateLayout(() => r.layout)
-        paneId = r?.paneId
-      }
-      if (files && filesPane === from && paneId) updateLayout((l) => addTab(removeTerm(l, files.id), files.id, paneId))
-    }
-    openFiles(p, wt, paneId)
-    const t = termsRef.current.find((x) => x.kind === 'files' && x.projectId === projectId && x.worktreePath === worktreePath)
+    openFiles(c.p, c.wt, from ? paneBeside(from, viewTab('files', projectId, worktreePath)) : opts.paneId)
+    const t = viewTab('files', projectId, worktreePath)
     if (t) setFilesReveal((m) => ({ ...m, [t.id]: { path, n: (m[t.id]?.n ?? 0) + 1, open: true, line } }))
+  }
+
+  /** Show one changed file in that worktree's diff tab, beside `besideOf` when given. */
+  const [diffRequest, setDiffRequest] = useState<Record<string, DiffRequest>>({})
+  const openDiffAt = (projectId: string, worktreePath: string, path: string, mode: DiffMode, besideOf?: string) => {
+    const c = target(projectId, worktreePath)
+    if (!c) return
+    const from = besideOf ? paneOfTerm(layoutRef.current, besideOf) : undefined
+    openDiff(c.p, c.wt, from ? paneBeside(from, viewTab('diff', projectId, worktreePath)) : undefined)
+    const t = viewTab('diff', projectId, worktreePath)
+    if (t) setDiffRequest((m) => ({ ...m, [t.id]: { path, mode, n: (m[t.id]?.n ?? 0) + 1 } }))
   }
 
   /** Open (or show) the editable files of a group's own folder. One tab per group; anchored on the first member's worktree. */
@@ -197,7 +216,7 @@ export function useTerminals(m: M2) {
     closeTerm(id)
   }
 
-  return { openTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openFileAt, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
+  return { openTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openFileAt, openDiffAt, diffRequest, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
 }
 
 export type M3 = M2 & ReturnType<typeof useTerminals>

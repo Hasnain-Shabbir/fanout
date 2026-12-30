@@ -9,6 +9,8 @@ export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoS
 export const toDraft = (s: Settings): Draft => ({
   autoStartClaude: String(s.autoStartClaude),
   claudeArgs: s.claudeArgs.join('\n'),
+  claudeAccounts: s.claudeAccounts.map((a) => `${a.name} = ${a.configDir}`).join('\n'),
+  defaultAccountName: s.defaultAccountName,
   editorCmd: s.editorCmd,
   worktreeBaseDir: s.worktreeBaseDir ?? '',
   scrollback: String(s.scrollback),
@@ -62,6 +64,11 @@ export const num = (x: string) => (x.trim() === '' ? NaN : Number(x))
 export const fromDraft = (d: Draft) => ({
   autoStartClaude: d.autoStartClaude === 'true',
   claudeArgs: d.claudeArgs.split('\n').map((l) => l.trim()).filter(Boolean),
+  claudeAccounts: d.claudeAccounts.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf('=')
+    return { name: l.slice(0, Math.max(i, 0)).trim(), configDir: l.slice(i + 1).trim() }
+  }),
+  defaultAccountName: d.defaultAccountName,
   editorCmd: d.editorCmd.trim(),
   worktreeBaseDir: d.worktreeBaseDir.trim(),
   scrollback: num(d.scrollback),
