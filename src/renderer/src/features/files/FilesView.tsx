@@ -1,11 +1,16 @@
+import type { Settings } from '@shared/types'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ExternalLink, Save, X } from 'lucide-react'
+import { ExternalLink, Save, X, WrapText } from 'lucide-react'
 import { Ico } from '../../components/ui/primitives'
 import { CodeEditor } from './CodeEditor'
 import { FileTypeIcon } from '../../components/ui/MaterialIcon'
+import { useAutoSave } from './useAutoSave'
 import { useExplorerSync } from './useExplorerSync'
 
 interface Props {
+  wordWrap: boolean
+  autoSave: boolean
+  onEditorSettings: (patch: Partial<Pick<Settings, 'editorWordWrap' | 'editorAutoSave'>>) => void
   projectId: string
   worktreePath: string
   visible: boolean
@@ -42,7 +47,7 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
  * edited and saved (`files:read|write`, checked inside the worktree in main; a save is refused if the file changed on disk
  * meanwhile). "Open in editor" still hands the file to VS Code through `link:open`. Re-reads on show, focus and save: no timers.
  */
-export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, reveal, onActive, onSaved, onDirtyChange }: Props) {
+export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane, onError, reveal, onActive, onSaved, onDirtyChange, wordWrap, autoSave, onEditorSettings }: Props) {
   const [docs, setDocs] = useState<Record<string, Doc>>({})
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [tabs, setTabs] = useState<string[]>([])
@@ -111,8 +116,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   const unsaved = !!active && !!doc && active in drafts
   const trashed = !!active && gone.includes(active)
 
-  const save = async (force = false) => {
-    const path = activeRef.current
+  const save = async (force = false, path = activeRef.current) => {
     const d = path ? docsRef.current[path] : undefined
     if (!path || !d || !(path in draftsRef.current)) return
     if (gone.includes(path)) return void restore(path)
@@ -121,16 +125,21 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
     try {
       const mtimeMs = await window.api.writeFile(projectId, worktreePath, path, content, d.mtimeMs, force)
       setDocs((all) => ({ ...all, [path]: { disk: content, mtimeMs } }))
-      dropDraft(path)
-      setConflict(false)
+      // More may have been typed while the file was being written: that stays a draft.
+      setDrafts((all) => (all[path] === content ? Object.fromEntries(Object.entries(all).filter(([k]) => k !== path)) : all))
+      if (path === activeRef.current) setConflict(false)
       onSaved()
     } catch (e) {
-      if (errMsg(e).includes(CHANGED)) setConflict(true)
+      if (errMsg(e).includes(CHANGED)) {
+        if (path === activeRef.current) setConflict(true)
+      }
       else onError(e)
     } finally {
       setBusy(false)
     }
   }
+
+  useAutoSave(autoSave, drafts, conflict && active ? [...gone, active] : gone, (path) => void save(false, path))
 
   const reloadActive = async () => {
     const path = activeRef.current
@@ -187,6 +196,8 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
             <div className="diff-bar">
               <span className="diff-sum"><code>{active}</code>{unsaved ? ' · unsaved' : ''}</span>
               <span className="diff-bar-actions">
+                <button type="button" className={`gf-btn ${wordWrap ? 'on' : ''}`} title="Word wrap (⌥Z)" aria-pressed={wordWrap} data-testid="fv-wrap" onClick={() => onEditorSettings({ editorWordWrap: !wordWrap })}><Ico as={WrapText} size={13} /></button>
+                <button type="button" className={`gf-btn ${autoSave ? 'on' : ''}`} title="Save by itself a second after you stop typing" aria-pressed={autoSave} data-testid="fv-autosave" onClick={() => onEditorSettings({ editorAutoSave: !autoSave })}>Auto save</button>
                 <button type="button" className="gf-btn" title="Save (⌘S)" data-testid="fv-save" disabled={!unsaved || busy} onClick={() => void save()}><Ico as={Save} size={13} /> Save</button>
                 <button type="button" className="gf-btn" title="Open this file in your code editor" data-testid="fv-open-vscode" onClick={() => openInVsCode(active)}><Ico as={ExternalLink} size={13} /></button>
               </span>
@@ -210,6 +221,8 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
                 key={active}
                 path={active}
                 value={text}
+                wrap={wordWrap}
+                onToggleWrap={() => onEditorSettings({ editorWordWrap: !wordWrap })}
                 onChange={(v) => setDrafts(({ [active]: _d, ...rest }) => (v === doc.disk ? rest : { ...rest, [active]: v }))}
                 onSave={() => void save()}
                 goto={goto?.path === active ? goto : null}

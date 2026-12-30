@@ -87,6 +87,9 @@ export interface Settings {
   minimumContrastRatio: number
   /** Colour raw markdown in Claude's output (headings, **bold**, `code`, diff blocks) and add a copy button on code fences. Colour only; no text changes. Claude terminals only. Applies live. */
   markdownStyling: boolean
+  /** The Files editor. Both apply live. */
+  editorWordWrap: boolean
+  editorAutoSave: boolean
   /** App shortcut overrides: action id -> combo like "Cmd+Shift+P" (defaults in shared/keybindings.ts). Applies live. */
   keybindings: Record<string, string>
   /** Keys typed into the terminal: combo -> text (e.g. "Shift+Enter" -> ESC CR). Applies live. */
@@ -367,6 +370,8 @@ export const DEFAULT_SETTINGS: Settings = {
   readingWidthCols: 110,
   minimumContrastRatio: 4.5,
   markdownStyling: true,
+  editorWordWrap: false,
+  editorAutoSave: false,
   keybindings: {},
   terminalKeys: { ...DEFAULT_TERMINAL_KEYS }
 }

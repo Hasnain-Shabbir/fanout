@@ -16,7 +16,7 @@ import { TerminalView } from '../terminal/TerminalView'
 import { PaneHead } from './PaneHead'
 
 export function MainArea({ m }: { m: AppModel }) {
-  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, newChatInPane, chatToTerminal, setChatSession, pastChats, setChatStatus, refreshGit, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, saveEditorSettings, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, newChatInPane, chatToTerminal, setChatSession, pastChats, setChatStatus, refreshGit, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
 
   return (
       <main className="main">
@@ -149,7 +149,7 @@ export function MainArea({ m }: { m: AppModel }) {
                 />
               )
             if (t.kind === 'files')
-              return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} onActive={(path) => setActiveFile((a) => (a[t.id] === path ? a : { ...a, [t.id]: path }))} onSaved={() => setSaveTick((n) => n + 1)} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
+              return <FilesView key={t.id} wordWrap={config.settings.editorWordWrap} autoSave={config.settings.editorAutoSave} onEditorSettings={(patch) => void saveEditorSettings(patch)} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} onActive={(path) => setActiveFile((a) => (a[t.id] === path ? a : { ...a, [t.id]: path }))} onSaved={() => setSaveTick((n) => n + 1)} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'reply')
               return (
                 <ReplyView

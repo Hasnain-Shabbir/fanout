@@ -1,17 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { Compartment, EditorState, type Extension } from '@codemirror/state'
-import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, highlightSpecialChars } from '@codemirror/view'
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { Compartment, EditorState } from '@codemirror/state'
+import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, highlightSpecialChars, rectangularSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { HighlightStyle, bracketMatching, foldGutter, indentOnInput, syntaxHighlighting } from '@codemirror/language'
-import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import { gotoLine, highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { tags as t } from '@lezer/highlight'
-import { javascript } from '@codemirror/lang-javascript'
-import { json } from '@codemirror/lang-json'
-import { css } from '@codemirror/lang-css'
-import { html } from '@codemirror/lang-html'
-import { markdown } from '@codemirror/lang-markdown'
-import { python } from '@codemirror/lang-python'
-import { editorLangFor, type EditorLang } from '../../lib/editorLang'
+import { editorLangFor } from '../../lib/editorLang'
+import { languageExt } from './editorLanguages'
 
 /** Colours come only from the app theme's CSS variables, so every app theme (One Dark Pro included) restyles the editor. */
 const theme = EditorView.theme(
@@ -55,26 +51,13 @@ const highlight = syntaxHighlighting(
   ])
 )
 
-function languageExt(lang: EditorLang | null): Extension {
-  switch (lang) {
-    case 'ts': return javascript({ typescript: true })
-    case 'tsx': return javascript({ typescript: true, jsx: true })
-    case 'js': return javascript()
-    case 'jsx': return javascript({ jsx: true })
-    case 'json': return json()
-    case 'css': return css()
-    case 'html': return html()
-    case 'markdown': return markdown()
-    case 'python': return python()
-    default: return []
-  }
-}
-
 interface Props {
   /** Identity of the document: a new path rebuilds the editor state (undo history stays per mounted editor). */
   path: string
   value: string
   readOnly?: boolean
+  wrap?: boolean
+  onToggleWrap?: () => void
   onChange: (value: string) => void
   onSave: () => void
   /** Put the cursor on this 1-based line, centred. A new object = a new request. */
@@ -85,11 +68,12 @@ interface Props {
  * CodeMirror 6 wrapper: one controlled document. `value` changes that did not come from typing (a reload from disk, another
  * file) replace the document; typing reports through `onChange`. Cmd/Ctrl+S calls `onSave`.
  */
-export function CodeEditor({ path, value, readOnly, onChange, onSave, goto }: Props) {
+export function CodeEditor({ path, value, readOnly, wrap, onToggleWrap, onChange, onSave, goto }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
-  const cb = useRef({ onChange, onSave })
-  cb.current = { onChange, onSave }
+  const cb = useRef({ onChange, onSave, onToggleWrap })
+  cb.current = { onChange, onSave, onToggleWrap }
+  const wrapping = useRef(new Compartment())
   const lang = useRef(new Compartment())
   const ro = useRef(new Compartment())
 
@@ -99,9 +83,17 @@ export function CodeEditor({ path, value, readOnly, onChange, onSave, goto }: Pr
       state: EditorState.create({
         doc: value,
         extensions: [
-          lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), foldGutter(), drawSelection(), indentOnInput(), bracketMatching(),
+          lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), foldGutter(), drawSelection(), indentOnInput(), bracketMatching(), closeBrackets(),
+          // As in VS Code: ⌥-click adds a cursor, ⇧⌥-drag selects a column.
+          EditorState.allowMultipleSelections.of(true), EditorView.clickAddsSelectionRange.of((e) => e.altKey && !e.shiftKey), rectangularSelection({ eventFilter: (e) => e.altKey && e.shiftKey }),
+          wrapping.current.of(wrap ? EditorView.lineWrapping : []),
           highlightActiveLine(), highlightSelectionMatches(), theme, highlight,
-          keymap.of([{ key: 'Mod-s', preventDefault: true, run: () => (cb.current.onSave(), true) }, indentWithTab, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
+          keymap.of([
+            { key: 'Mod-s', preventDefault: true, run: () => (cb.current.onSave(), true) },
+            { key: 'Alt-z', preventDefault: true, run: () => (cb.current.onToggleWrap?.(), true) },
+            { key: 'Ctrl-g', preventDefault: true, run: gotoLine },
+            indentWithTab, ...closeBracketsKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap
+          ]),
           lang.current.of(languageExt(editorLangFor(path))),
           ro.current.of(EditorState.readOnly.of(!!readOnly)),
           EditorView.updateListener.of((u) => {
@@ -123,6 +115,10 @@ export function CodeEditor({ path, value, readOnly, onChange, onSave, goto }: Pr
     const v = view.current
     if (v && v.state.doc.toString() !== value) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } })
   }, [value, path])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: wrapping.current.reconfigure(wrap ? EditorView.lineWrapping : []) })
+  }, [wrap])
 
   useEffect(() => {
     view.current?.dispatch({ effects: [lang.current.reconfigure(languageExt(editorLangFor(path))), ro.current.reconfigure(EditorState.readOnly.of(!!readOnly))] })
