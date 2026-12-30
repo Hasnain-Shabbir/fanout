@@ -1,4 +1,4 @@
-import { Bookmark, Files, FolderGit2, FolderTree, GitCompare, Layers, Search, Server, Settings as SettingsIcon } from 'lucide-react'
+import { Bookmark, Files, FolderGit2, FolderTree, GitCompare, Layers, Search, Server, Settings as SettingsIcon, Trash2 } from 'lucide-react'
 import type { AppModel } from '../../app/model'
 import { IconButton } from '../../components/ui/primitives'
 import type { SideView } from '../../app/types'
@@ -12,7 +12,7 @@ const VIEWS: { id: SideView; icon: typeof Files; title: string }[] = [
 
 /** The thin icon column that switches what the sidebar shows, with the app-wide tools at the bottom. */
 export function ActivityRail({ m }: { m: AppModel }) {
-  const { sideView, setSideView, selGit, serverCount, setWorkspacesOpen, setServersOpen, setGroupsOpen, setWorkspaceOpen, setSettingsOpen } = m
+  const { sideView, setSideView, selGit, serverCount, setWorkspacesOpen, setServersOpen, setCleanupOpen, setGroupsOpen, setWorkspaceOpen, setSettingsOpen } = m
   return (
     <nav className="rail" aria-label="Sidebar views">
       <div className="rail-drag" />
@@ -28,6 +28,7 @@ export function ActivityRail({ m }: { m: AppModel }) {
         <IconButton icon={Server} title="Running servers: see and stop dev servers in every worktree" testid="open-servers" onClick={() => setServersOpen(true)} />
         {serverCount > 0 && <span className="rail-count" data-testid="servers-count">{serverCount}</span>}
       </span>
+      <IconButton icon={Trash2} title="Clean up worktrees: see and remove them across all projects" testid="open-cleanup" onClick={() => setCleanupOpen(true)} />
       <IconButton icon={Layers} title="Groups: one feature across several repos, with shared notes" testid="open-groups" onClick={() => setGroupsOpen(true)} />
       <IconButton icon={FolderTree} title="Create a .code-workspace with several worktrees" testid="open-workspace" onClick={() => setWorkspaceOpen(true)} />
       <IconButton icon={SettingsIcon} title="Settings (⌘,)" testid="open-settings" onClick={() => setSettingsOpen(true)} />

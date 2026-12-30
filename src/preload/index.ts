@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ReplaceResult, SearchQuery, SearchResult } from '../shared/search'
+import type { CleanupList, CleanupOutcome, CleanupTarget } from '../shared/cleanup'
 import type { ToolStatus } from '../shared/tools'
 import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode, ChatResumed } from '../shared/chat'
 import type { ChatAllow, ChatAllowKind } from '../shared/chatAllow'
@@ -55,6 +56,8 @@ const api = {
   pruneWorktrees: (projectId: string) => call<void>('git:pruneWorktrees', projectId),
   removeWorktree: (projectId: string, input: RemoveWorktreeInput) =>
     call<{ branchWarning?: string }>('git:removeWorktree', projectId, input),
+  cleanupList: () => call<CleanupList>('cleanup:list'),
+  cleanupRemove: (targets: CleanupTarget[], deleteBranch: boolean) => call<CleanupOutcome[]>('cleanup:remove', targets, deleteBranch),
   listSessions: (projectId: string, path: string) => call<SessionMeta[]>('claude:sessions', projectId, path),
   claudeContext: (projectId: string, path: string, sessionId: string) => call<ContextReport>('claude:context', projectId, path, sessionId),
   sessionUsage: (projectId: string, path: string) => call<SessionUsage | null>('claude:usage', projectId, path),

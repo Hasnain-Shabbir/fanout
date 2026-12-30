@@ -129,6 +129,12 @@ Open the worktree's **⋯** menu → **Remove**.
 
 Closing a single tab asks first when Claude looks busy in it, or when a dev server is running in that worktree (a server started from that tab stops with it). The question names the server's port.
 
+### Clean up several at once
+
+The trash-can button at the bottom of the sidebar's icon column lists the worktrees of **every** project: changed, untracked and ignored files, commits not pushed (or not in main, without a remote), open sessions, running servers and when each was last used. Main checkouts are not listed, and locked worktrees cannot be picked.
+
+Pick some and press **Remove…**. The next screen names the files that will be lost, **including ignored ones such as `.env`**. The folders are deleted for good, not moved to the Trash. Commits stay on their branches unless you also delete the branch (only fully merged ones). A worktree whose files or commits changed since the list was read is kept.
+
 ### Other worktree actions
 
 Open terminal, Open in VS Code, Reveal in Finder, Copy path, Copy branch, View changes, rename (display only), and the dev-server actions (Open / Stop) when a server is running there.

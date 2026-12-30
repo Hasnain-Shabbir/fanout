@@ -109,6 +109,7 @@ Renderer → main, request/response:
 | `git:addWorktree` | projectId, input → `{path, envCopied, envWarning?}` | optional copy of the project's `copyPaths` (default `.env*`, `.claude`, `.agents`, `CLAUDE.local.md`) in main, list read from config; records the path as "created in this app" |
 | `git:checkWorktreeName` | projectId, name → NameConflict \| null | read-only: is the target folder taken (live worktree on which branch / folder gone but registered / other folder), plus a free `name-N` suggestion |
 | `git:pruneWorktrees` | projectId → void | `git worktree prune` after the renderer's confirm; drops only records whose folders are gone |
+| `cleanup:list` / `cleanup:remove` | none / targets with token, deleteBranch | list is read-only; remove uses `knownWorktree()`, refuses main, locked and nested, and only removes what still matches its token |
 | `git:removeWorktree` | projectId, `{path, force, deleteBranch}` | validated; kills that worktree's ptys |
 | `claude:sessions` | projectId, path → SessionMeta[] | read-only |
 | `claude:latestReply` | projectId, path → LatestReply \| null | read-only; newest reply (assistant text since the last prompt) from the tail of the newest session file, shown as markdown in the Reply tab |
