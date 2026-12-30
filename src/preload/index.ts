@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ReplaceResult, SearchQuery, SearchResult } from '../shared/search'
 import type { ToolStatus } from '../shared/tools'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
@@ -80,6 +81,8 @@ const api = {
   groupOpen: (id: string, target: 'finder' | 'editor') => call<void>('groups:open', id, target),
   saveWorkspace: (input: Omit<SavedWorkspace, 'id' | 'savedAt'>) => call<SavedWorkspace>('workspaces:save', input),
   deleteWorkspace: (id: string) => call<void>('workspaces:delete', id),
+  search: (projectId: string, path: string, query: SearchQuery, replacement?: string) => call<SearchResult>('search:find', projectId, path, query, replacement),
+  replace: (projectId: string, path: string, query: SearchQuery, replacement: string, targets: { path: string; mtimeMs: number }[]) => call<ReplaceResult>('search:replace', projectId, path, query, replacement, targets),
   listFiles: (projectId: string, path: string) => call<FileList>('files:list', projectId, path),
   readFile: (projectId: string, path: string, rel: string) => call<{ content: string; mtimeMs: number }>('files:read', projectId, path, rel),
   writeFile: (projectId: string, path: string, rel: string, content: string, mtimeMs: number, force?: boolean) => call<number>('files:write', projectId, path, rel, content, mtimeMs, force),
