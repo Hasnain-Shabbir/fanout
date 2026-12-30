@@ -280,6 +280,7 @@ The speech-bubble button in a pane's header (or **New chat** in a worktree's men
 - **Enter** sends, **Shift+Enter** adds a line, **Esc** or the stop button interrupts.
 - Type **/** for Claude's commands, including your project's own commands and skills. Arrows move, **Tab** completes, **Enter** picks. `/model ` lists the models, `/clear` empties the conversation.
 - Paste, drop or pick images (the picture button). Up to five per message; large ones are scaled down.
+- Click an image, sent or not, to see it over the whole window. Click it again for its full size; **Esc** closes it.
 - Each tool call is one line; click it to see the command or edit and its output.
 - When Claude needs permission you get **Allow**, **Deny** and, where Claude suggests a rule, **Allow for this session**. Its questions appear as buttons with an "Other" box.
 - The selector picks **Ask before edits**, **Edit automatically** or **Plan mode**.
