@@ -88,7 +88,7 @@ export function makeSandbox(label = 'e2e', { minimalPath = false } = {}) {
   writeFileSync(join(bin, 'fake-prompt.cjs'), FAKE_PROMPT)
   writeFileSync(
     join(bin, 'claude'),
-    `#!/bin/sh\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; prompt) "${process.execPath}" "${join(bin, 'fake-prompt.cjs')}";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
+    `#!/bin/sh\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\necho "account-dir: \${CLAUDE_CONFIG_DIR##*/}."\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; prompt) "${process.execPath}" "${join(bin, 'fake-prompt.cjs')}";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
   )
   chmodSync(join(bin, 'claude'), 0o755)
   // What `claude -p "/context"` prints (a real report, paths made neutral); the fake answers it and logs its arguments.
