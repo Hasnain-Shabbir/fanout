@@ -9,7 +9,7 @@ import type { MenuItem } from '../../components/ui/primitives'
 import type { Dir } from '../../lib/panes'
 
 /** One pane's strip: a horizontally scrollable row of tabs (Claude sessions and shells) plus the pane's own actions. */
-export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settings, snap, exits, wtLabel, onActivate, onClose, onRename, onNew, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
+export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settings, snap, exits, wtLabel, spaceColor, onActivate, onClose, onRename, onNew, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
   paneId: string
   tabs: Term[]
   activeId: string | undefined
@@ -20,6 +20,8 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
   snap: StatusSnapshot
   exits: Record<string, number>
   wtLabel: (t: Term) => string
+  /** Colour of the space a tab belongs to, if any. */
+  spaceColor: (t: Term) => string | undefined
   onActivate: (id: string) => void
   onClose: (id: string) => void
   onRename: (id: string) => void
@@ -81,6 +83,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
           return (
             <div
               key={t.id}
+              style={spaceColor(t) ? { boxShadow: `inset 0 -2px 0 ${spaceColor(t)}` } : undefined}
               className={`tab ${t.kind} ${isActive ? 'active' : ''} ${slot?.id === t.id ? (slot.after ? 'drop-after' : 'drop-before') : ''}`}
               data-kind={t.kind}
               data-ended={exits[t.id] !== undefined}

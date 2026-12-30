@@ -2,6 +2,7 @@ import type { DiffMode, Group, Project, SessionLaunch, Worktree } from '@shared/
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { activateTerm, addTab, collapseEmpty, leaves, paneOfTerm, removeTerm, replaceTerm, splitPane } from '../../lib/panes'
 import { modelLabel } from '@shared/models'
+import { accountName } from '@shared/spaces'
 import { closeWarning } from '../../lib/closeWarning'
 import { keyOf, shortTitle } from '../helpers'
 import type { FilesReveal } from '../../features/files/FilesView'
@@ -10,7 +11,7 @@ import type { Term } from '../types'
 import type { M2 } from './useWorktreeData'
 
 export function useTerminals(m: M2) {
-  const { config, worktrees, servers, setSideView, setTerms, setToast, sessionsOpen, setSessionsOpen, termsRef, layoutRef, configRef, worktreesRef, snapRef, showError, updateLayout, refreshSessions } = m
+  const { showScreenOf, updateScreenOf, updateAllScreens, config, worktrees, servers, setSideView, setTerms, setToast, sessionsOpen, setSessionsOpen, termsRef, layoutRef, configRef, worktreesRef, snapRef, showError, updateLayout, refreshSessions } = m
 
   /**
    * Shows (or starts) a terminal for the worktree and makes it current. It opens as a tab in `paneId` (default: the
@@ -19,6 +20,7 @@ export function useTerminals(m: M2) {
   const openTerminal = useCallback(
     async (p: Project, wt: Worktree, kind: 'claude' | 'shell', forceNew = false, launch?: SessionLaunch, label?: string, paneId?: string, group?: { id: string; title: string }, model?: string): Promise<string | undefined> => {
       const existing = termsRef.current.filter((t) => t.projectId === p.id && t.worktreePath === wt.path)
+      showScreenOf(p.id)
       const show = (id: string) => updateLayout((l) => (paneOfTerm(l, id) ? activateTerm(l, id) : addTab(l, id, paneId)))
       // Resuming a session that already has a tab: show that tab instead of starting a second copy.
       const sameSession = launch?.mode === 'resume' ? existing.find((t) => t.launch?.mode === 'resume' && t.launch.id === launch.id) : undefined
@@ -37,10 +39,10 @@ export function useTerminals(m: M2) {
         const n = existing.filter((t) => t.kind === kind && (!t.launch || t.launch.mode === 'new')).length
         const title =
           launch?.mode === 'resume' ? `resume: ${shortTitle(label ?? launch.id.slice(0, 8))}` : launch?.mode === 'continue' ? 'continue' : kind === 'claude' ? (n ? `claude ${n + 1}` : 'claude') : n ? `shell ${n + 1}` : 'shell'
-        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? (model ? `${title} · ${modelLabel(model)}` : title), launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId, model, account: p.account }
+        const term: Term = { id, projectId: p.id, worktreePath: wt.path, kind, title: group?.title ?? (model ? `${title} · ${modelLabel(model)}` : title), launch, groupId: group?.id, sessionId: launch?.mode === 'resume' ? launch.id : newSessionId, model, account: accountName(configRef.current?.spaces ?? [], p) }
         termsRef.current = [...termsRef.current, term]
         setTerms(termsRef.current)
-        updateLayout((l) => addTab(l, id, paneId))
+        updateScreenOf(p.id, (l) => addTab(l, id, paneId))
         if (kind === 'claude') setTimeout(() => void refreshSessions(p.id, wt.path), 3000) // a new session file appears shortly after start
         return id
       } catch (e) {
@@ -56,15 +58,21 @@ export function useTerminals(m: M2) {
     async (p: Project, wt: Worktree) => {
       try {
         const id = await window.api.pty.create({ projectId: p.id, worktreePath: wt.path, kind: 'shell', cols: 100, rows: 30, postCreate: true })
-        termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'shell', title: 'setup', account: p.account }]
+        termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'shell', title: 'setup', account: accountName(configRef.current?.spaces ?? [], p) }]
         setTerms(termsRef.current)
-        updateLayout((l) => addTab(l, id))
+        updateScreenOf(p.id, (l) => addTab(l, id))
       } catch (e) {
         showError(e)
       }
     },
     [showError, updateLayout]
   )
+
+  const accountOf = (projectId: string) => {
+    const c = configRef.current
+    const p = c?.projects.find((q) => q.id === projectId)
+    return c && p ? accountName(c.spaces, p) : undefined
+  }
 
   /** Replace an ended Claude terminal with a fresh pty in the same tab slot. */
   const respawn = async (t: Term, launch: SessionLaunch | undefined) => {
@@ -74,8 +82,8 @@ export function useTerminals(m: M2) {
       window.api.pty.kill(t.id) // already dead; makes main forget its status entry
       const title = launch?.mode === 'continue' ? 'continue' : t.title
       const sessionId = launch?.mode === 'resume' ? launch.id : newSessionId
-      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title, sessionId, account: configRef.current?.projects.find((q) => q.id === t.projectId)?.account } : x)))
-      updateLayout((l) => replaceTerm(l, t.id, id))
+      setTerms((ts) => ts.map((x) => (x.id === t.id ? { ...x, id, launch, title, sessionId, account: accountOf(t.projectId) } : x)))
+      updateAllScreens((l) => replaceTerm(l, t.id, id))
       setTimeout(() => void refreshSessions(t.projectId, t.worktreePath), 3000)
     } catch (e) {
       showError(e)
@@ -102,6 +110,7 @@ export function useTerminals(m: M2) {
 
   /** Open (or show) the diff tab of a worktree, in `paneId` or the focused pane. One diff tab per worktree. */
   const openDiff = (p: Project, wt: Worktree, paneId?: string) => {
+    showScreenOf(p.id)
     const existing = termsRef.current.find((t) => t.kind === 'diff' && t.projectId === p.id && t.worktreePath === wt.path)
     if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
     const id = `diff-${crypto.randomUUID()}`
@@ -112,6 +121,7 @@ export function useTerminals(m: M2) {
 
   /** Open (or show) the read-only "latest reply" tab of a worktree. One per worktree; it re-reads when shown. */
   const openReply = (p: Project, wt: Worktree, paneId?: string) => {
+    showScreenOf(p.id)
     const existing = termsRef.current.find((t) => t.kind === 'reply' && t.projectId === p.id && t.worktreePath === wt.path)
     if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
     const id = `reply-${crypto.randomUUID()}`
@@ -122,6 +132,7 @@ export function useTerminals(m: M2) {
 
   /** Open (or show) the read-only file tree tab of a worktree. One per worktree; it re-reads when shown. */
   const openFiles = (p: Project, wt: Worktree, paneId?: string) => {
+    showScreenOf(p.id)
     const existing = termsRef.current.find((t) => t.kind === 'files' && t.projectId === p.id && t.worktreePath === wt.path)
     if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
     const id = `files-${crypto.randomUUID()}`
@@ -188,6 +199,7 @@ export function useTerminals(m: M2) {
   /** Open (or show) the editable files of a group's own folder. One tab per group; anchored on the first member's worktree. */
   const openGroupFiles = (g: Group, paneId?: string) => {
     const existing = termsRef.current.find((t) => t.kind === 'gfiles' && t.groupId === g.id)
+    if (g.members[0]) showScreenOf(g.members[0].projectId)
     if (existing) return updateLayout((l) => (paneOfTerm(l, existing.id) ? activateTerm(l, existing.id) : addTab(l, existing.id, paneId)))
     const m = g.members[0]
     if (!m) return setToast('This group has no worktrees yet.')
@@ -205,7 +217,7 @@ export function useTerminals(m: M2) {
     if (k !== 'diff' && k !== 'reply' && k !== 'files' && k !== 'gfiles') window.api.pty.kill(id)
     termsRef.current = termsRef.current.filter((t) => t.id !== id)
     setTerms(termsRef.current)
-    updateLayout((l) => collapseEmpty(removeTerm(l, id)))
+    updateAllScreens((l) => collapseEmpty(removeTerm(l, id)))
   }
 
   /** A close the user asked for: one confirm if Claude is busy or servers run in that worktree (they may die with the tab). */

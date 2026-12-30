@@ -1,4 +1,4 @@
-import { Bookmark, Files, FolderGit2, FolderTree, GitCompare, Layers, Server, Settings as SettingsIcon } from 'lucide-react'
+import { Bookmark, Boxes, Files, FolderGit2, FolderTree, GitCompare, Layers, Server, Settings as SettingsIcon } from 'lucide-react'
 import type { AppModel } from '../../app/model'
 import { IconButton } from '../../components/ui/primitives'
 import type { SideView } from '../../app/types'
@@ -11,7 +11,7 @@ const VIEWS: { id: SideView; icon: typeof Files; title: string }[] = [
 
 /** The thin icon column that switches what the sidebar shows, with the app-wide tools at the bottom. */
 export function ActivityRail({ m }: { m: AppModel }) {
-  const { sideView, setSideView, selGit, serverCount, setWorkspacesOpen, setServersOpen, setGroupsOpen, setWorkspaceOpen, setSettingsOpen } = m
+  const { config, setSpaceFor, sideView, setSideView, selGit, serverCount, setWorkspacesOpen, setServersOpen, setGroupsOpen, setWorkspaceOpen, setSettingsOpen } = m
   return (
     <nav className="rail" aria-label="Sidebar views">
       <div className="rail-drag" />
@@ -22,6 +22,7 @@ export function ActivityRail({ m }: { m: AppModel }) {
         </span>
       ))}
       <span className="grow" />
+      {config.spaces.length === 0 && <IconButton icon={Boxes} title="Spaces: keep work and personal apart" testid="new-space" onClick={() => setSpaceFor('new')} />}
       <IconButton icon={Bookmark} title="Workspaces: save and reopen this screen" testid="open-workspaces" onClick={() => setWorkspacesOpen(true)} />
       <span className="rail-item">
         <IconButton icon={Server} title="Running servers: see and stop dev servers in every worktree" testid="open-servers" onClick={() => setServersOpen(true)} />

@@ -31,7 +31,7 @@ export function WorktreePanel({ m }: { m: AppModel }) {
         <b>{selProject.name}</b>
         <Ico as={ChevronRight} size={11} />
         <span>{worktreeLabel(selProject, selWt)}</span>
-        <AccountBadge settings={config.settings} account={selProject.account} />
+        <AccountBadge settings={config.settings} account={m.accountOf(selProject)} />
       </div>
       {sideView === 'explorer' ? (
         <FileTree

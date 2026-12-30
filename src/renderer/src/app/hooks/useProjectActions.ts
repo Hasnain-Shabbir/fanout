@@ -7,7 +7,7 @@ import type { RenameReq, Term } from '../types'
 import type { M3 } from './useTerminals'
 
 export function useProjectActions(m: M3) {
-  const { config, setConfig, worktrees, terms, setTerms, setToast, sidebarW, setSidebarW, setRenameFor, setWorkspacesOpen, termsRef, layoutRef, configRef, worktreesRef, showError, updateLayout, activeTerm, sel, refreshGit, refreshProject, refreshSessions, closeTerm } = m
+  const { rearrange, config, setConfig, worktrees, terms, setTerms, setToast, sidebarW, setSidebarW, setRenameFor, setWorkspacesOpen, termsRef, layoutRef, configRef, worktreesRef, showError, updateLayout, activeTerm, sel, refreshGit, refreshProject, refreshSessions, closeTerm } = m
 
   const addProject = async () => {
     try {
@@ -94,6 +94,14 @@ export function useProjectActions(m: M3) {
     const { config: c } = await window.api.getConfig()
     setConfig({ ...c })
   }
+  /** After a space was saved or removed, or a project moved: reload, then put tabs on their new screens. */
+  const applySpaces = async () => {
+    const { config: c } = await window.api.getConfig()
+    configRef.current = c
+    setConfig({ ...c })
+    rearrange()
+  }
+
   /** Save the current screen. Claude tabs keep their conversation id only when that session really exists (checked against Claude's own files). */
   const saveWorkspace = async (name: string) => {
     const c = configRef.current!
@@ -129,9 +137,10 @@ export function useProjectActions(m: M3) {
   /** Replace the screen with a saved one: close what is open, start each saved tab again (Claude tabs resume), rebuild the splits. */
   const openWorkspace = async (ws: SavedWorkspace) => {
     const c = configRef.current!
-    const open = termsRef.current.length
+    const here = Object.values(layoutRef.current.panes).flatMap((p) => p.tabs) // other spaces' screens are left alone
+    const open = here.length
     if (open > 0 && !window.confirm(`Opening “${ws.name}” closes the ${open} tab(s) that are open now. Running Claude sessions end; you can resume them from History.`)) return
-    for (const t of [...termsRef.current]) closeTerm(t.id)
+    for (const id of here) closeTerm(id)
     const created: Term[] = []
     const termIdAt: (string | undefined)[] = []
     const failures: string[] = []
@@ -178,9 +187,10 @@ export function useProjectActions(m: M3) {
         failures.push(`${tab.title}: ${errMsg(e)}`)
       }
     }
-    termsRef.current = created
-    setTerms(created)
+    termsRef.current = [...termsRef.current, ...created]
+    setTerms(termsRef.current)
     updateLayout(() => restoreLayout(ws, termIdAt))
+    rearrange() // a saved tab may belong to another space by now
     for (const key of new Set([...c.projects.map((p) => p.id), ...Object.keys(c.ui.collapsed)])) {
       if (!!configRef.current!.ui.collapsed[key] !== !!ws.collapsed[key]) setCollapsed(key, !!ws.collapsed[key])
     }
@@ -227,7 +237,7 @@ export function useProjectActions(m: M3) {
     return p && wt ? { p, wt } : undefined
   }
 
-  return { addProject, removeProject, setCollapsed, toggleMute, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, reloadConfig, saveWorkspace, openWorkspace, askRename, renameProject, renameWorktree, renameSession, renameTerm, wtOf }
+  return { applySpaces, addProject, removeProject, setCollapsed, toggleMute, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, reloadConfig, saveWorkspace, openWorkspace, askRename, renameProject, renameWorktree, renameSession, renameTerm, wtOf }
 }
 
 export type M4 = M3 & ReturnType<typeof useProjectActions>

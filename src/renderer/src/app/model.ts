@@ -1,11 +1,12 @@
 import { aggregate } from '@shared/statusRank'
 import type { Config, Project, PtyStatus, Worktree } from '@shared/types'
-import { Bell, BellOff, BookOpenText, Code, Columns2, ExternalLink, GitCompare, Globe, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench } from 'lucide-react'
+import { Bell, BellOff, BookOpenText, Boxes, Code, Columns2, ExternalLink, GitCompare, Globe, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench } from 'lucide-react'
 import { menuAt } from '../components/ui/primitives'
 import type { MenuItem } from '../components/ui/primitives'
 import type { RunningRow } from '../features/sidebar/RunningStrip'
 import { confirmPrune } from '../features/worktrees/prune'
 import { MODEL_ALIASES, modelLabel } from '@shared/models'
+import { accountName, inView, spaceOf } from '@shared/spaces'
 import { worktreeLabel } from '../lib/names'
 import { computeLayout, leaves, paneOfTerm } from '../lib/panes'
 import { keyOf } from './helpers'
@@ -13,7 +14,7 @@ import type { M6 } from './hooks/useShortcuts'
 
 /** Values derived from the hook state once the config is loaded (plain function: no hooks, safe after the early return). */
 export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
-  const { config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, showError, refreshGit, refreshProject, openTerminal, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
+  const { applySpaces, config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, showError, refreshGit, refreshProject, openTerminal, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
 
   const wtStatus = (p: Project, wt: Worktree) => snap.worktree[keyOf({ projectId: p.id, path: wt.path })]
   const projectStatus = (p: Project) => aggregate((worktrees[p.id] ?? []).map((w) => wtStatus(p, w)).filter((s): s is PtyStatus => !!s))
@@ -32,6 +33,16 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
     setMenu(menuAt(e, items))
   }
 
+  const moveTo = (p: Project, spaceId: string | null) => void window.api.assignSpace(p.id, spaceId).then(applySpaces).catch(showError)
+  const spaceItems = (p: Project): MenuItem[] => {
+    if (config.spaces.length === 0) return []
+    return [
+      { sep: true },
+      ...config.spaces.filter((s) => s.id !== p.spaceId).map((s): MenuItem => ({ label: `Move to space: ${s.name}`, icon: Boxes, testid: `project-space-${s.name}`, onClick: () => moveTo(p, s.id) })),
+      ...(p.spaceId ? [{ label: 'Take out of its space', icon: Boxes, testid: 'project-space-none', onClick: () => moveTo(p, null) } as MenuItem] : [])
+    ]
+  }
+
   const projectMenu = (p: Project): MenuItem[] => [
     { label: 'Open all worktrees in VS Code', icon: Code, onClick: () => void openProjectEditor(p), testid: 'project-open-vscode' },
     { label: 'New worktree…', icon: Plus, onClick: () => setCreateFor(p) },
@@ -42,6 +53,7 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
     { label: p.group ? `Group: ${p.group}` : 'Set group…', icon: Tags, onClick: () => setGroupFor(p) },
     { label: 'Project settings…', icon: Wrench, onClick: () => setSetupFor(p), testid: 'project-settings', hint: p.postCreateCommand ? 'post-create set' : undefined },
     { label: 'Status hooks…', icon: Webhook, onClick: () => setHooksFor(p), testid: 'project-hooks' },
+    ...spaceItems(p),
     { sep: true },
     { label: 'Remove project', icon: Trash2, danger: true, onClick: () => void removeProject(p) }
   ]
@@ -73,7 +85,11 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
   const paneIds = leaves(layout.tree)
   const multi = paneIds.length > 1
   const serverCount = Object.values(servers).reduce((n, byWt) => n + Object.values(byWt).reduce((m, l) => m + l.length, 0), 0)
-  const runningRows: RunningRow[] = config.projects.flatMap((p) =>
+  const view = config.ui.activeSpace ?? null
+  const viewProjects = inView(config.projects, view)
+  const accountOf = (p: Project) => accountName(config.spaces, p)
+  const spaceOfProject = (projectId: string) => spaceOf(config.spaces, config.projects.find((p) => p.id === projectId))
+  const runningRows: RunningRow[] = viewProjects.flatMap((p) =>
     Object.entries(servers[p.id] ?? {}).flatMap(([path, list]) => {
       const wt = worktrees[p.id]?.find((w) => w.path === path)
       return list.map((server) => ({ projectId: p.id, path, label: `${p.name} / ${wt ? worktreeLabel(p, wt) : path.split('/').pop() || path}`, server }))
@@ -84,7 +100,7 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
   }
   const termPane = (id: string) => paneOfTerm(layout, id)
 
-  return { cleanUpMissing, wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane }
+  return { cleanUpMissing, wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane, view, viewProjects, accountOf, spaceOfProject }
 }
 
 export type AppModel = Omit<M6, 'config'> & { config: Config } & ReturnType<typeof buildModel>

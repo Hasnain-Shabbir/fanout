@@ -11,12 +11,13 @@ import { timeAgo } from '../../lib/time'
 import { groupKey, groupSections } from '../../lib/tree'
 import { AccountBadge } from '../../components/ui/AccountBadge'
 import { ActivityRail } from './ActivityRail'
+import { SpaceStrip } from './SpaceStrip'
 import { WorktreePanel } from './WorktreePanel'
 import { GitBadges, ServerBadges, badgeSummary } from './Badges'
 import { RunningStrip } from './RunningStrip'
 
 export function Sidebar({ m }: { m: AppModel }) {
-  const { sideView, config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, openGroupFiles, requestCloseTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, runningRows, stopRunning, cleanUpMissing } = m
+  const { sideView, config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, openGroupFiles, requestCloseTerm, view, viewProjects, accountOf, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, runningRows, stopRunning, cleanUpMissing } = m
 
   const renderProject = (p: Project, nested: boolean) => {
     const collapsed = !!config.ui.collapsed[p.id]
@@ -30,7 +31,7 @@ export function Sidebar({ m }: { m: AppModel }) {
             <Ico as={collapsed ? Folder : FolderOpen} size={13} filled strokeWidth={2} />
           </span>
           <span className="project-name" title={p.repoPath}>{p.name}</span>
-          <AccountBadge settings={config.settings} account={p.account} />
+          <AccountBadge settings={config.settings} account={accountOf(p)} />
           {p.muted && <Ico as={BellOff} size={12} className="muted-ico" />}
           {collapsed && ps && <Dot status={ps} />}
           <span className="row-actions">
@@ -159,10 +160,13 @@ export function Sidebar({ m }: { m: AppModel }) {
     )
   }
 
+  const groups = view ? config.groups.filter((g) => g.members.some((mb) => viewProjects.some((p) => p.id === mb.projectId))) : config.groups
+
   return (
     <>
       {!config.ui.sidebarHidden && (
         <>
+        <SpaceStrip m={m} />
         <ActivityRail m={m} />
         <aside className="sidebar" style={{ width: sidebarW }}>
           <div className="sb-resize" onMouseDown={startSidebarResize} onDoubleClick={() => { setSidebarW(264); try { localStorage.removeItem('wt.sidebarW') } catch { /* ignore */ } }} title="Drag to resize (double-click to reset)" />
@@ -178,7 +182,7 @@ export function Sidebar({ m }: { m: AppModel }) {
               <span className="grow">Search worktrees</span>
               <Kbd>⌘P</Kbd>
             </button>
-            <IconButton icon={Plus} title="New worktree (⌘N)" className="boxed" onClick={() => setCreateFor(selProject ?? config.projects[0] ?? null)} disabled={config.projects.length === 0} />
+            <IconButton icon={Plus} title="New worktree (⌘N)" className="boxed" onClick={() => setCreateFor(selProject ?? viewProjects[0] ?? null)} disabled={viewProjects.length === 0} />
           </div>
           {needsCount > 0 && (
             <div className="sb-attn">
@@ -190,10 +194,10 @@ export function Sidebar({ m }: { m: AppModel }) {
             </div>
           )}
           <div className="tree">
-            {config.groups.length > 0 && (
+            {groups.length > 0 && (
               <div className="grp-section" data-testid="sb-groups">
                 <div className="group-row grp-head"><span className="group-name">Feature groups</span></div>
-                {config.groups.map((g) => {
+                {groups.map((g) => {
                   const sum = summarizeGroup(g, terms, snap.pty, gitStatus, (pid, path) => !!worktrees[pid]?.some((w) => w.path === path))
                   return (
                     <div
@@ -225,7 +229,8 @@ export function Sidebar({ m }: { m: AppModel }) {
               </div>
             )}
             {config.projects.length === 0 && <div className="hint">No projects yet. Add a git repository to begin.</div>}
-            {groupSections(config.projects).map((s) => {
+            {view && viewProjects.length === 0 && <div className="hint" data-testid="space-empty">No projects in this space yet. Right-click its logo to add some.</div>}
+            {groupSections(viewProjects).map((s) => {
               if (s.group === null) return renderProject(s.projects[0], false)
               const gk = groupKey(s.group)
               const collapsed = !!config.ui.collapsed[gk]

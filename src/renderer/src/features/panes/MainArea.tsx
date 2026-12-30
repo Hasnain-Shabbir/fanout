@@ -4,7 +4,7 @@ import type { AppModel } from '../../app/model'
 import type { Term } from '../../app/types'
 import fanoutMark from '../../assets/brand/symbol-accent.svg'
 import { AccountBadge } from '../../components/ui/AccountBadge'
-import { Ico, IconButton } from '../../components/ui/primitives'
+import { Ico, IconButton, tintAt } from '../../components/ui/primitives'
 import { fmtTok } from '../../lib/format'
 import { closePane, collapseEmpty, equalize, focusPane, moveTab, tileGrid } from '../../lib/panes'
 import { ChangesView } from '../diff/ChangesView'
@@ -15,7 +15,10 @@ import { TerminalView } from '../terminal/TerminalView'
 import { PaneHead } from './PaneHead'
 
 export function MainArea({ m }: { m: AppModel }) {
-  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+  const { accountOf, spaceOfProject, config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+
+  const space = selProject && spaceOfProject(selProject.id)
+  const spaceStyle = space && { borderTop: `2px solid ${tintAt(space.color).fg}` }
 
   return (
       <main className="main">
@@ -91,6 +94,7 @@ export function MainArea({ m }: { m: AppModel }) {
                   snap={snap}
                   exits={exits}
                   wtLabel={wtLabel}
+                  spaceColor={(t) => { const s = spaceOfProject(t.projectId); return s && tintAt(s.color).fg }}
                   onActivate={focusTerm}
                   settings={config.settings}
                   onClose={requestCloseTerm}
@@ -241,11 +245,12 @@ export function MainArea({ m }: { m: AppModel }) {
               </div>
             ))}
         </div>
-        <div className="statusbar">
+        <div className="statusbar" style={spaceStyle}>
           {selProject && selWt ? (
             <>
+              {space && <span className="sb-space" data-testid="sb-space" style={{ color: tintAt(space.color).fg }}>{space.name}</span>}
               <span className="sb-proj">{selProject.name}</span>
-              <AccountBadge settings={config.settings} account={activeTerm ? activeTerm.account : selProject.account} />
+              <AccountBadge settings={config.settings} account={activeTerm ? activeTerm.account : accountOf(selProject)} />
               <span>branch: {selWt.branch ?? 'detached'}</span>
               {selGit && <span data-testid="git-summary">{selGit.dirty} changed{selGit.upstream ? ` · ↑${selGit.ahead} ↓${selGit.behind}` : ' · no upstream'}</span>}
               {usage && (
@@ -265,7 +270,7 @@ export function MainArea({ m }: { m: AppModel }) {
                 </span>
               )}
               <span className="path">{selWt.path}</span>
-              <span className="sb-count">{terms.length} open · {paneIds.length} pane{paneIds.length === 1 ? '' : 's'}</span>
+              <span className="sb-count">{paneIds.reduce((n, id) => n + layout.panes[id].tabs.length, 0)} open · {paneIds.length} pane{paneIds.length === 1 ? '' : 's'}</span>
             </>
           ) : (
             <span>No worktree selected</span>
