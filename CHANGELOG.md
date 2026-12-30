@@ -11,6 +11,7 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 - Chat: "Always allow" says what it covers and is remembered per project, across chats and restarts, with a list to remove entries in the project settings. Commands with `$(…)`, variables or loops can be remembered too.
 - A second (or third) Claude account: add it under Settings > Claude and pick it per project. Terminals, session history and the context view use that account's own config folder.
 - An activity rail with Explorer and Changes views for the current worktree.
+- Click an image in a chat, sent or not, to see it over the whole window; click it again for full size.
 
 ### Changed
 - The file tree moved from the Files tab into the sidebar; the Files tab is now the editor.

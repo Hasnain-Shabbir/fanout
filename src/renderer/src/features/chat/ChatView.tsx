@@ -1,12 +1,14 @@
+import type { ChatImage } from '@shared/chatImages'
 import type { PtyStatus } from '@shared/types'
 import { SquareTerminal } from 'lucide-react'
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Ico } from '../../components/ui/primitives'
 import { chatStatusOf } from '../../lib/chatStatus'
 import { ChatEntry } from './ChatItems'
 import { ChatRequestCard } from './ChatRequestCard'
 import { ChatWorking } from './ChatWorking'
 import { Composer } from './Composer'
+import { ImageViewer } from './ImageViewer'
 import { useAttachments } from './useAttachments'
 import { useChat } from './useChat'
 
@@ -28,6 +30,9 @@ interface Props {
 export function ChatView({ chatId, account, visible, focused, rect, onFocusPane, onError, onStatus, onTurnEnd, onContinueInTerminal }: Props) {
   const { chat, mode, changeMode, loadMenu, send, stop, answer } = useChat(chatId, onError, onTurnEnd)
   const attachments = useAttachments(onError)
+  const [zoomed, setZoomed] = useState<ChatImage | null>(null)
+  // A modal dialog inside a hidden tab would still block the whole window.
+  if (zoomed && !visible) setZoomed(null)
   const status = chatStatusOf(chat)
   useEffect(() => onStatus(status), [status]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -72,7 +77,7 @@ export function ChatView({ chatId, account, visible, focused, rect, onFocusPane,
       >
         <div className="chat-column">
           {chat.items.length === 0 && <p className="chat-empty">Ask Claude about this worktree.</p>}
-          {chat.items.map((item) => <ChatEntry key={item.id} item={item} />)}
+          {chat.items.map((item) => <ChatEntry key={item.id} item={item} onZoom={setZoomed} />)}
           {chat.requests.map((r) => <ChatRequestCard key={r.id} request={r} onAnswer={(a) => answer(r, a)} />)}
           {visible && working && !chat.requests.length && <ChatWorking chat={chat} since={since.current} />}
         </div>
@@ -86,12 +91,14 @@ export function ChatView({ chatId, account, visible, focused, rect, onFocusPane,
         onMode={changeMode}
         attachments={attachments}
         loadMenu={loadMenu}
+        onZoom={setZoomed}
         onSend={(text, images) => {
           follow.current = true
           return send(text, images)
         }}
         onStop={stop}
       />
+      {zoomed && visible && <ImageViewer image={zoomed} onClose={() => setZoomed(null)} />}
     </div>
   )
 }

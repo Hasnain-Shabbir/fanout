@@ -1,5 +1,5 @@
 import type { ChatDetail, ChatItem } from '@shared/chat'
-import { imageSrc } from '@shared/chatImages'
+import { imageSrc, type ChatImage } from '@shared/chatImages'
 import { ChevronRight } from 'lucide-react'
 import { memo, useState } from 'react'
 import { Markdown } from '../../components/ui/Markdown'
@@ -37,12 +37,20 @@ function ToolLine({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }) {
 }
 
 /** One entry of the conversation. Memoised: a streaming reply must not re-render the markdown above it. */
-export const ChatEntry = memo(function ChatEntry({ item }: { item: ChatItem }) {
+export const ChatEntry = memo(function ChatEntry({ item, onZoom }: { item: ChatItem; onZoom: (image: ChatImage) => void }) {
   if (item.kind === 'tool') return <ToolLine item={item} />
   if (item.kind === 'user')
     return (
       <div className="chat-user" data-testid="chat-user">
-        {item.images && <div className="chat-thumbs">{item.images.map((image, i) => <span key={i} className="chat-thumb"><img src={imageSrc(image)} alt={`Attached image ${i + 1}`} /></span>)}</div>}
+        {item.images && (
+          <div className="chat-thumbs">
+            {item.images.map((image, i) => (
+              <button key={i} type="button" className="chat-zoom" title="View image" onClick={() => onZoom(image)}>
+                <img src={imageSrc(image)} alt={`Attached image ${i + 1}`} />
+              </button>
+            ))}
+          </div>
+        )}
         {item.text}
         {item.pending && <div className="chat-pending" data-testid="chat-pending">{item.pending === 'queued' ? 'Queued' : 'Not sent: stopped before Claude read it'}</div>}
       </div>
