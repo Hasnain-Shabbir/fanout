@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
 import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode } from '../shared/chat'
+import type { ChatAllow, ChatAllowKind } from '../shared/chatAllow'
 import type { ChatImage } from '../shared/chatImages'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
@@ -132,6 +133,8 @@ const api = {
     interrupt: (id: string) => call<void>('chat:interrupt', id),
     setMode: (id: string, mode: ChatMode) => call<void>('chat:setMode', id, mode),
     close: (id: string) => call<void>('chat:close', id),
+    allowed: (projectId: string) => call<ChatAllow>('chat:allowed', projectId),
+    forget: (projectId: string, kind: ChatAllowKind, value: string) => call<ChatAllow>('chat:forget', projectId, kind, value),
     onEvent: (cb: (id: string, event: ChatEvent) => void) => {
       const h = (_: unknown, id: string, event: ChatEvent) => cb(id, event)
       ipcRenderer.on('chat:event', h)

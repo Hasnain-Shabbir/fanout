@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import type { CanUseTool, Options, PermissionResult, PermissionUpdate, SDKUserMessage, query } from '@anthropic-ai/claude-agent-sdk'
+import type { CanUseTool, Options, PermissionResult, SDKUserMessage, query } from '@anthropic-ai/claude-agent-sdk'
 import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode } from '../../shared/chat'
+import { allowSettings, offerAllow, type ChatAllow } from '../../shared/chatAllow'
 import type { ChatImage } from '../../shared/chatImages'
 import { describeTool, questionsOf } from './describe'
 import { createNormalizer } from './normalize'
@@ -19,7 +20,15 @@ export interface ChatStart {
 interface Pending {
   resolve: (r: PermissionResult) => void
   input: Record<string, unknown>
-  suggestions: PermissionUpdate[]
+  toolName: string
+  /** What "Always allow" remembers. */
+  add?: ChatAllow
+}
+
+/** The saved "Always allow" list of a project. */
+export interface AllowMemory {
+  get: (projectId: string) => ChatAllow
+  add: (projectId: string, allow: ChatAllow) => void
 }
 
 interface Chat {
@@ -31,6 +40,9 @@ interface Chat {
   pending: Map<string, Pending>
   working: boolean
   tasks: Set<string>
+  mode: ChatMode
+  /** The mode still to be told to the renderer, which only listens once the tab is mounted. */
+  announce?: ChatMode
 }
 
 /** A queue the SDK reads user messages from; `null` ends the input, which ends the session. */
@@ -60,7 +72,8 @@ export class ChatManager {
   constructor(
     private load: () => Promise<QueryFn>,
     private onEvent: (id: string, e: ChatEvent) => void,
-    private onAttention: (projectId: string, cwd: string, kind: 'needs-input' | 'finished') => void
+    private onAttention: (projectId: string, cwd: string, kind: 'needs-input' | 'finished') => void,
+    private memory: AllowMemory
   ) {}
 
   async start(opts: ChatStart): Promise<string> {
@@ -70,19 +83,25 @@ export class ChatManager {
     const abort = new AbortController()
     const pending = new Map<string, Pending>()
 
+    const saved = this.memory.get(opts.projectId)
+    const mode: ChatMode = saved.edits ? 'acceptEdits' : 'default'
+
     const canUseTool: CanUseTool = (toolName, toolInput, o) =>
       new Promise<PermissionResult>((resolve) => {
+        // Claude Code marks some asks as ones a person must see each time.
+        const once = !!(o.suppressAlwaysAllowRule || o.autoModeUnchecked || o.defaultToNo)
+        const command = toolName === 'Bash' ? toolInput.command : undefined
+        if (!once && typeof command === 'string' && this.memory.get(opts.projectId).commands.includes(command)) return resolve({ behavior: 'allow', updatedInput: toolInput })
         const reqId = randomUUID()
         const questions = toolName === 'AskUserQuestion' ? questionsOf(toolInput) : undefined
-        // Only rules kept in memory: "allow for this session" must not write to any settings file.
-        const suggestions = (o.suggestions ?? []).map((s) => ({ ...s, destination: 'session' as const }))
-        pending.set(reqId, { resolve, input: toolInput, suggestions })
+        const offer = once || questions || toolName === 'ExitPlanMode' ? null : offerAllow(toolName, toolInput, o.suggestions ?? [], opts.cwd)
+        pending.set(reqId, { resolve, input: toolInput, toolName, add: offer?.add })
         o.signal.addEventListener('abort', () => {
           if (!pending.delete(reqId)) return
           this.onEvent(id, { type: 'requestDone', id: reqId })
           resolve({ behavior: 'deny', message: 'Cancelled' })
         })
-        this.onEvent(id, { type: 'request', request: { id: reqId, toolName, ...describeTool(toolName, toolInput, opts.cwd), questions, canAlways: !questions && suggestions.length > 0 } })
+        this.onEvent(id, { type: 'request', request: { id: reqId, toolName, ...describeTool(toolName, toolInput, opts.cwd), questions, always: offer?.label } })
         this.onAttention(opts.projectId, opts.cwd, 'needs-input')
       })
 
@@ -95,14 +114,16 @@ export class ChatManager {
       systemPrompt: { type: 'preset', preset: 'claude_code' },
       settingSources: ['user', 'project', 'local'],
       includePartialMessages: true,
-      permissionMode: 'default',
+      permissionMode: mode,
       canUseTool,
       abortController: abort,
       ...(opts.model ? { model: opts.model } : {}),
       ...(opts.resume ? { resume: opts.resume } : {})
     }
-    const chat: Chat = { projectId: opts.projectId, cwd: opts.cwd, push: input.push, abort, pending, working: false, tasks: new Set(), query: run({ prompt: input.read(), options }) }
+    const chat: Chat = { projectId: opts.projectId, cwd: opts.cwd, push: input.push, abort, pending, working: false, tasks: new Set(), mode, ...(saved.edits ? { announce: mode } : {}), query: run({ prompt: input.read(), options }) }
     this.chats.set(id, chat)
+    // Sent before the first message, over stdin: inline `settings` would show on the command line.
+    if (saved.rules.length || saved.folders.length) void this.apply(chat, saved)
     void this.consume(id, chat)
     return id
   }
@@ -141,6 +162,8 @@ export class ChatManager {
     const chat = this.get(id)
     const uuid = randomUUID()
     chat.working = true
+    if (chat.announce) this.onEvent(id, { type: 'mode', mode: chat.announce })
+    delete chat.announce
     this.onEvent(id, { type: 'item', item: { kind: 'user', id: uuid, text, ...(images.length ? { images } : {}) } })
     this.onEvent(id, { type: 'state', state: 'working' })
     const content = images.length
@@ -159,19 +182,50 @@ export class ChatManager {
     }
   }
 
-  answer(id: string, requestId: string, a: ChatAnswer): void {
+  async answer(id: string, requestId: string, a: ChatAnswer): Promise<void> {
     const chat = this.get(id)
     const p = chat.pending.get(requestId)
     if (!p) return
     chat.pending.delete(requestId)
-    if (a.behavior === 'deny') p.resolve({ behavior: 'deny', message: 'The user denied this.' })
-    else
-      p.resolve({
-        behavior: 'allow',
-        updatedInput: a.answers ? { ...p.input, answers: a.answers } : p.input,
-        ...(a.behavior === 'session' ? { updatedPermissions: p.suggestions } : {})
-      })
     this.onEvent(id, { type: 'requestDone', id: requestId })
+    if (a.behavior === 'deny') return p.resolve({ behavior: 'deny', message: 'The user denied this.' })
+    if (a.behavior === 'always' && p.add) {
+      this.memory.add(chat.projectId, p.add)
+      // In force before the tool runs, so the next ask of the same kind never comes.
+      await this.refresh(chat.projectId, p.add.edits)
+    }
+    // Approving a plan leaves plan mode for "ask", unless edits are saved as allowed.
+    const edits = p.toolName === 'ExitPlanMode' && this.memory.get(chat.projectId).edits
+    p.resolve({
+      behavior: 'allow',
+      updatedInput: a.answers ? { ...p.input, answers: a.answers } : p.input,
+      ...(edits ? { updatedPermissions: [{ type: 'setMode', mode: 'acceptEdits', destination: 'session' }] } : {})
+    })
+    if (edits) this.modeIs(id, chat, 'acceptEdits')
+    else if (p.toolName === 'ExitPlanMode') chat.mode = 'default'
+  }
+
+  private apply(chat: Chat, allow: ChatAllow): Promise<unknown> {
+    // An older Claude Code may refuse it; then it simply asks again.
+    return Promise.resolve(chat.query.applyFlagSettings(allowSettings(allow))).catch(() => {})
+  }
+
+  private modeIs(id: string, chat: Chat, mode: ChatMode): void {
+    chat.mode = mode
+    this.onEvent(id, { type: 'mode', mode })
+  }
+
+  /** Hand the project's saved list to its running chats; `edits` also switches the ones that ask to edit automatically. */
+  async refresh(projectId: string, edits = false): Promise<void> {
+    const allow = this.memory.get(projectId)
+    await Promise.all(
+      [...this.chats].filter(([, c]) => c.projectId === projectId).map(async ([id, c]) => {
+        await this.apply(c, allow)
+        if (!edits || c.mode !== 'default') return
+        await c.query.setPermissionMode('acceptEdits')
+        this.modeIs(id, c, 'acceptEdits')
+      })
+    )
   }
 
   /** Stop means everything: the current turn, the messages waiting behind it and running subagents. */
@@ -185,7 +239,10 @@ export class ChatManager {
   }
 
   async setMode(id: string, mode: ChatMode): Promise<void> {
-    await this.get(id).query.setPermissionMode(mode)
+    const chat = this.get(id)
+    await chat.query.setPermissionMode(mode)
+    chat.mode = mode
+    delete chat.announce
   }
 
   close(id: string): void {

@@ -25,7 +25,7 @@ describe('applyChatEvent', () => {
     expect(s.items.map((i) => i.kind)).toEqual(['notice'])
   })
   it('drops pending requests when the session ends', () => {
-    const s = run([{ type: 'request', request: { id: 'r', toolName: 'Bash', summary: 'ls', canAlways: false } }, { type: 'state', state: 'ended' }])
+    const s = run([{ type: 'request', request: { id: 'r', toolName: 'Bash', summary: 'ls', always: undefined } }, { type: 'state', state: 'ended' }])
     expect(s.requests).toEqual([])
   })
 })

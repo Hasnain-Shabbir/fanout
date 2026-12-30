@@ -1,3 +1,4 @@
+import { sanitizeAllow } from '../../shared/chatAllow'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { sanitizeSettings } from '../../shared/settingsValidation'
@@ -22,7 +23,7 @@ function normalize(raw: unknown): Config {
   if (r.schemaVersion !== 1) throw new Error(`unsupported schemaVersion ${String(r.schemaVersion)}`)
   return {
     schemaVersion: 1,
-    projects: Array.isArray(r.projects) ? r.projects.filter((p) => p && typeof p.id === 'string' && typeof p.repoPath === 'string') : d.projects,
+    projects: Array.isArray(r.projects) ? r.projects.filter((p) => p && typeof p.id === 'string' && typeof p.repoPath === 'string').map((p) => (p.chatAllow === undefined ? p : { ...p, chatAllow: sanitizeAllow(p.chatAllow) })) : d.projects,
     groups: Array.isArray(r.groups) ? r.groups.filter(isGroup) : d.groups,
     workspaces: sanitizeWorkspaces(r.workspaces),
     // Additive fields fall back to defaults here, so no schema bump is needed for them.

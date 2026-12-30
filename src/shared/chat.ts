@@ -31,12 +31,12 @@ export interface ChatRequest {
   summary: string
   detail?: ChatDetail
   questions?: ChatQuestion[]
-  /** "Allow for this session" is offered only when Claude suggests a rule for it. */
-  canAlways: boolean
+  /** The words of the "Always allow" button; absent when there is nothing to remember. */
+  always?: string
 }
 
 export interface ChatAnswer {
-  behavior: 'allow' | 'session' | 'deny'
+  behavior: 'allow' | 'always' | 'deny'
   /** For questions: question text -> chosen label(s). */
   answers?: Record<string, string>
 }
@@ -57,6 +57,8 @@ export type ChatEvent =
   | { type: 'task'; task: ChatTask }
   | { type: 'taskDone'; id: string }
   | { type: 'session'; sessionId: string; model: string }
+  /** Fanout changed the permission mode (a saved "all file edits"). */
+  | { type: 'mode'; mode: ChatMode }
   /** `/clear`: the conversation was discarded. */
   | { type: 'reset' }
 
@@ -105,6 +107,8 @@ export function applyChatEvent(s: ChatState, e: ChatEvent): ChatState {
     }
     case 'request':
       return { ...s, requests: [...s.requests.filter((r) => r.id !== e.request.id), e.request] }
+    case 'mode':
+      return s
     case 'requestDone':
       return { ...s, requests: s.requests.filter((r) => r.id !== e.id) }
     case 'state': {
