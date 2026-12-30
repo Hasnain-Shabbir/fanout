@@ -65,3 +65,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 .bsel-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bsel-check { color: var(--accent); flex: none; }
 .bsel-none { padding: 10px; color: var(--faint); font-size: 12px; }
+.fv-name-input { flex: 1; min-width: 0; height: 20px; padding: 0 4px; font: inherit; }
+.fv-drop { background: var(--active); }
+.fv-explorer .diff-bar { flex-wrap: wrap; height: auto; padding: 6px 10px; gap: 6px; }
+.fv-explorer .fv-filter { flex-basis: 100%; }

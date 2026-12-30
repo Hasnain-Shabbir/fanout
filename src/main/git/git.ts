@@ -3,6 +3,7 @@ import { limited } from '../proc/limiter'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { WORKTREE_NAME_ERROR, isWorktreeName } from '../../shared/worktreeName'
 import type { BranchInfo, DiffFile, FileList, DiffMode, DiffStatus, DiffSummary, FileDiff, Worktree, WorktreeGitStatus } from '../../shared/types'
+import { emptyDirs } from '../worktree/emptyDirs'
 
 export class GitError extends Error {
   constructor(
@@ -381,10 +382,15 @@ export const MAX_LIST_FILES = 30000
 /** Every tracked file plus untracked-not-ignored ones (so node_modules and build output never show), relative paths, sorted. Read-only. */
 export async function listFiles(wtPath: string, repoPath: string): Promise<FileList> {
   const g = (a: string[]) => git(['--no-optional-locks', ...a], wtPath)
-  const [all, summary] = await Promise.all([g(['ls-files', '--cached', '--others', '--exclude-standard', '-z']), diffSummary(wtPath, repoPath, 'changes').catch(() => null)])
+  const [all, summary, skipped] = await Promise.all([
+    g(['ls-files', '--cached', '--others', '--exclude-standard', '-z']),
+    diffSummary(wtPath, repoPath, 'changes').catch(() => null),
+    g(['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z']).catch(() => '')
+  ])
   const seen = [...new Set(all.split('\0').filter(Boolean))].sort()
   const status: Record<string, DiffStatus> = {}
   for (const f of summary?.files ?? []) status[f.path] = f.status
   // Deleted files are no longer on disk but still in the index: keep them visible (with their D badge) so nothing hides.
-  return { paths: seen.slice(0, MAX_LIST_FILES), truncated: seen.length > MAX_LIST_FILES, status }
+  const ignored = new Set(skipped.split('\0').filter((p) => p.endsWith('/')).map((p) => p.slice(0, -1)))
+  return { dirs: await emptyDirs(wtPath, seen, ignored), paths: seen.slice(0, MAX_LIST_FILES), truncated: seen.length > MAX_LIST_FILES, status }
 }
