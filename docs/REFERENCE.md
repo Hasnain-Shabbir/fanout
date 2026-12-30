@@ -76,6 +76,12 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 - **Status hooks (opt-in)**: the ⚑ button on a project row. It shows the exact diff to each worktree's `.claude/settings.local.json` and writes only after you confirm; **Remove** takes out only our entries. Hooks make Working / Needs input exact (instant permission prompts, explicit end of turn). They apply to Claude sessions started after install, only after Claude's own folder trust prompt is accepted, and tabs fed by hooks show ⚑. Without hooks (the default) the output heuristics are used, also as fallback. The hook only appends event name, terminal id, session id, folder and time to a file in the app's data folder; no prompt or transcript text, no network. Nothing is written under `~/.claude`.
 - **VS Code workspace**: the ▦ button at the bottom of the sidebar. Pick two or more worktrees, a name, and optionally a folder; the target path is shown before anything is written, an existing file is never replaced without a tick-box, and the default location is the app's own `workspaces` folder (never a repo unless you pick one). **Write & open** runs your editor command with the file.
 
+### Voice input
+
+In a chat, click the microphone, speak, and click again (or press Esc). The words appear in the message box after what you had typed; nothing is sent until you press Send. Typing, sending or leaving the tab ends listening.
+
+It needs macOS 26 or later and an installed English dictation model (turning on Dictation in System Settings > Keyboard installs one). The button is hidden otherwise. Speech is recognised on your Mac by Apple's framework; Fanout never stores or sends audio. macOS asks for microphone permission the first time, and may ask again after a new build because the app is not signed with a developer certificate. Building the helper from source needs the Xcode command line tools.
+
 ### Spaces (work and personal side by side)
 Create the first space with the **Spaces** button at the bottom of the activity rail. A strip of logos then appears at the far left, with **All** at the top and **+** for another space. Right-click a logo to edit or delete it.
 
