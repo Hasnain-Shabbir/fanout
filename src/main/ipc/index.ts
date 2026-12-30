@@ -3,6 +3,7 @@ import { registerClaude } from './claude'
 import { registerDiff } from './diff'
 import { registerEditor } from './editor'
 import { registerFiles } from './files'
+import { registerSearch } from './search'
 import { registerGit } from './git'
 import { registerGroupFiles } from './groupFiles'
 import { registerGroups } from './groups'
@@ -23,6 +24,7 @@ export function registerIpc(): void {
   registerPty()
   registerEditor()
   registerFiles()
+  registerSearch()
   registerSettings()
   registerGroups()
   registerGroupFiles()

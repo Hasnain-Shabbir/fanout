@@ -43,6 +43,12 @@ export function useExplorerSync<D extends { disk: string; mtimeMs: number }>({ p
           setActive((a) => (a === null ? a : next(a)))
           setGone((g) => g.map(next))
         },
+        reload: (paths) => {
+          for (const path of paths) {
+            if (!(path in docsRef.current) || path in draftsRef.current) continue
+            void window.api.readFile(projectId, worktreePath, path).then((r) => setDocs((d) => ({ ...d, [path]: { ...d[path], disk: r.content, mtimeMs: r.mtimeMs } })), onError)
+          }
+        },
         removed: (path) => {
           const drop = Object.keys(docsRef.current).filter((p) => under(p, path) && !(p in draftsRef.current))
           const kept = Object.keys(draftsRef.current).filter((p) => under(p, path))
@@ -55,7 +61,7 @@ export function useExplorerSync<D extends { disk: string; mtimeMs: number }>({ p
           })
         }
       }),
-    [projectId, worktreePath, docsRef, draftsRef, activeRef, setDocs, setDrafts, setTabs, setActive]
+    [projectId, worktreePath, docsRef, draftsRef, activeRef, setDocs, setDrafts, setTabs, setActive, onError]
   )
 
   /** Write a trashed file's unsaved text back as a new file. If something took its name, the usual conflict bar decides. */

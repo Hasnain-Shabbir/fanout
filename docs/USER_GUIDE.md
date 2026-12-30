@@ -305,6 +305,16 @@ Badges on the project, tab and status bar show which account you are in. Changin
 
 ![Account badges on the project and tabs](screenshots/16-account-badges.png)
 
+### Search (⇧⌘F)
+
+The magnifier in the sidebar's icon column searches every file of the current worktree that git tracks or would track.
+
+- The buttons in the box are **match case**, **whole word** and **regular expression**. The **⋯** button adds files to include and exclude: `src`, `*.ts`, `src/**/*.{ts,tsx}`, separated by commas.
+- Click a result to open the file at that line, beside your terminal. **×** on a file leaves it out.
+- The arrow on the left opens **Replace**. Each result shows the old and new text; with a regular expression `$1` and `$&` work. **Replace all** asks first, saves the listed files right away and cannot be undone from Fanout.
+- A file that changed since the search, or has unsaved edits in the editor, is not written.
+- Binary files, files over 1 MB and symbolic links are not searched. A search stops after about 2000 matches and says so.
+
 ### Reply tab
 
 A readable, formatted view of Claude's **latest reply** (headings, lists, bold, code blocks, coloured diffs). It is not a chat: there is no input, and nothing you do here is sent to Claude. Every code block has its own **copy** button, handy for a PR title or description, plus **Copy as markdown** for the whole reply. Links and images are shown as plain text. It refreshes when you open it or press the button.
@@ -492,6 +502,7 @@ Per-project settings live on the project row (⚙): the post-create command and 
 | ⌘T | New shell tab |
 | ⇧⌘T | New Claude session in the current worktree |
 | ⇧⌘G | Edit the files of the current worktree's group |
+| ⇧⌘F | Search in the files of the current worktree |
 | ⌥⇧←/→ | In Claude's prompt: select by word (then Backspace, ⌘X, ⌘C or type to replace) |
 | ⌘⇧←/→ | In Claude's prompt: select to the line start / end |
 | ⌘A | In Claude's prompt: select the whole prompt line |

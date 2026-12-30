@@ -1,4 +1,4 @@
-import { Bookmark, Files, FolderGit2, FolderTree, GitCompare, Layers, Server, Settings as SettingsIcon } from 'lucide-react'
+import { Bookmark, Files, FolderGit2, FolderTree, GitCompare, Layers, Search, Server, Settings as SettingsIcon } from 'lucide-react'
 import type { AppModel } from '../../app/model'
 import { IconButton } from '../../components/ui/primitives'
 import type { SideView } from '../../app/types'
@@ -6,6 +6,7 @@ import type { SideView } from '../../app/types'
 const VIEWS: { id: SideView; icon: typeof Files; title: string }[] = [
   { id: 'projects', icon: FolderGit2, title: 'Projects and worktrees' },
   { id: 'explorer', icon: Files, title: 'Explorer: files of the current worktree' },
+  { id: 'search', icon: Search, title: 'Search in the files of the current worktree (⇧⌘F)' },
   { id: 'changes', icon: GitCompare, title: 'Changes of the current worktree' }
 ]
 
