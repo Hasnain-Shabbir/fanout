@@ -1,3 +1,4 @@
+import { registerCleanup } from './cleanup'
 import { registerClaude } from './claude'
 import { registerDiff } from './diff'
 import { registerEditor } from './editor'
@@ -18,6 +19,7 @@ export function registerIpc(): void {
   registerProjects()
   registerGit()
   registerClaude()
+  registerCleanup()
   registerPty()
   registerEditor()
   registerFiles()

@@ -1,5 +1,5 @@
 import { DEFAULT_COPY_PATHS } from '../../shared/copyPaths'
-import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, RemoveWorktreeInput, WorktreeGitStatus } from '../../shared/types'
+import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Project, RemoveWorktreeInput, WorktreeGitStatus } from '../../shared/types'
 import { ctx, pendingPostCreate } from '../app/state'
 import { addWorktree, branchInfo, copyCandidates, listWorktrees, pruneWorktrees, removeWorktree, repoStatuses } from '../git/git'
 import { checkWorktreeName } from '../worktree/nameCheck'
@@ -7,6 +7,14 @@ import { refreshProjectWorkspace } from '../workspace/projectWorkspace'
 import { copyIntoWorktree } from '../worktree/copyFiles'
 import { knownWorktree, project } from './guards'
 import { handle } from './handle'
+
+/** The one way a worktree goes away, so what runs in it is ended the same way from every screen. */
+export async function removeAndCleanUp(p: Project, input: RemoveWorktreeInput): Promise<{ branchWarning?: string }> {
+  const res = await removeWorktree({ repoPath: p.repoPath, ...input })
+  ctx.ptys.killForWorktree(input.path)
+  await refreshProjectWorkspace(p)
+  return res
+}
 
 export function registerGit(): void {
   handle('git:worktrees', (projectId: string) => listWorktrees(project(projectId).repoPath))
@@ -37,10 +45,7 @@ export function registerGit(): void {
 
   handle('git:removeWorktree', async (projectId: string, input: RemoveWorktreeInput) => {
     const { p } = await knownWorktree(projectId, input.path)
-    const res = await removeWorktree({ repoPath: p.repoPath, ...input })
-    ctx.ptys.killForWorktree(input.path)
-    await refreshProjectWorkspace(p)
-    return res
+    return removeAndCleanUp(p, input)
   })
 
   // Read-only: the create dialog asks this as you type.
