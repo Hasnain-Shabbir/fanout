@@ -8,6 +8,7 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 ### Added
 
 - Chat tabs: talk to Claude in a readable chat view (streaming replies, folded tool calls, Allow/Deny, slash commands, images) instead of a terminal, using the same `claude` and project account.
+- Chat: "Always allow" says what it covers and is remembered per project, across chats and restarts, with a list to remove entries in the project settings. Commands with `$(…)`, variables or loops can be remembered too.
 - A second (or third) Claude account: add it under Settings > Claude and pick it per project. Terminals, session history and the context view use that account's own config folder.
 - An activity rail with Explorer and Changes views for the current worktree.
 
