@@ -16,6 +16,8 @@ button.pm-item.danger:hover:not(:disabled) { background: rgba(255, 123, 123, 0.1
 .switcher-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; cursor: pointer; }
 .switcher-row.sel { background: var(--active); }
 .modal { width: 440px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 56px #000c; }
+.modal-bg > .modal { max-height: calc(100vh - 32px); overflow-y: auto; }
+.modal-bg > .modal > * { flex-shrink: 0; }
 .modal h3 { margin: 0; font-size: 15px; font-weight: 650; }
 .modal label { display: flex; flex-direction: column; gap: 4px; color: var(--dim); }
 .modal label:has(input[type='checkbox']) { flex-direction: row; align-items: center; gap: 8px; }

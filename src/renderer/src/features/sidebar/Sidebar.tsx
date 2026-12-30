@@ -9,6 +9,7 @@ import { sessionLabel, worktreeLabel } from '../../lib/names'
 import { paneOfTerm } from '../../lib/panes'
 import { timeAgo } from '../../lib/time'
 import { groupKey, groupSections } from '../../lib/tree'
+import { AccountBadge } from '../../components/ui/AccountBadge'
 import { GitBadges, ServerBadges, badgeSummary } from './Badges'
 import { RunningStrip } from './RunningStrip'
 
@@ -27,6 +28,7 @@ export function Sidebar({ m }: { m: AppModel }) {
             <Ico as={collapsed ? Folder : FolderOpen} size={13} filled strokeWidth={2} />
           </span>
           <span className="project-name" title={p.repoPath}>{p.name}</span>
+          <AccountBadge settings={config.settings} account={p.account} />
           {p.muted && <Ico as={BellOff} size={12} className="muted-ico" />}
           {collapsed && ps && <Dot status={ps} />}
           <span className="row-actions">
