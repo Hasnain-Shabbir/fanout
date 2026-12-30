@@ -3,6 +3,7 @@ import { ExternalLink, Save, X } from 'lucide-react'
 import { Ico } from '../../components/ui/primitives'
 import { CodeEditor } from './CodeEditor'
 import { FileTypeIcon } from '../../components/ui/MaterialIcon'
+import { useExplorerSync } from './useExplorerSync'
 
 interface Props {
   projectId: string
@@ -73,6 +74,8 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   useEffect(() => onDirtyChange(anyDirty), [anyDirty, onDirtyChange])
   const dropDraft = (path: string) => setDrafts(({ [path]: _d, ...rest }) => rest)
 
+  const { gone, setGone, restore } = useExplorerSync({ projectId, worktreePath, docsRef, draftsRef, activeRef, setDocs, setDrafts, setTabs, setActive, setConflict, onError, onSaved })
+
   const openFile = async (path: string) => {
     setConflict(false)
     if (docsRef.current[path]) {
@@ -92,6 +95,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   const closeTab = (path: string) => {
     if (path in draftsRef.current && !window.confirm(`${path} has unsaved edits. Close it and lose them?`)) return
     dropDraft(path)
+    setGone((g) => g.filter((p) => p !== path))
     setDocs(({ [path]: _d, ...rest }) => rest)
     setTabs((t) => {
       const i = t.indexOf(path)
@@ -105,11 +109,13 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   const doc = active ? docs[active] : undefined
   const text = active && doc ? (drafts[active] ?? doc.disk) : ''
   const unsaved = !!active && !!doc && active in drafts
+  const trashed = !!active && gone.includes(active)
 
   const save = async (force = false) => {
     const path = activeRef.current
     const d = path ? docsRef.current[path] : undefined
     if (!path || !d || !(path in draftsRef.current)) return
+    if (gone.includes(path)) return void restore(path)
     const content = draftsRef.current[path]
     setBusy(true)
     try {
@@ -185,7 +191,14 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
                 <button type="button" className="gf-btn" title="Open this file in your code editor" data-testid="fv-open-vscode" onClick={() => openInVsCode(active)}><Ico as={ExternalLink} size={13} /></button>
               </span>
             </div>
-            {conflict && (
+            {trashed && (
+              <div className="gf-conflict" role="alert" data-testid="fv-gone">
+                <span>This file was moved to the Trash. Your unsaved edits are still here.</span>
+                <button type="button" className="gf-btn" data-testid="fv-restore" onClick={() => void restore(active)}>Save it again</button>
+                <button type="button" className="gf-btn" data-testid="fv-discard" onClick={() => closeTab(active)}>Discard</button>
+              </div>
+            )}
+            {conflict && !trashed && (
               <div className="gf-conflict" role="alert" data-testid="fv-conflict">
                 <span>This file changed on disk (a session or another editor wrote it).</span>
                 <button type="button" className="gf-btn" data-testid="fv-reload" onClick={() => void reloadActive()}>Reload (drop my edits)</button>
