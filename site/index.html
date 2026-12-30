@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fanout: many sessions, one view</title>
+  <meta name="description" content="A macOS app that runs one real Claude Code session per git worktree, and shows which are working, which need you and what each one changed.">
+  <meta property="og:title" content="Fanout: many sessions, one view">
+  <meta property="og:image" content="assets/social.png">
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/site.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <header>
+    <a href="#hero" class="brand"><img src="assets/logo.svg" alt="Fanout" height="24"></a>
+    <nav>
+      <a href="#status">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/Hasnain-Shabbir/fanout">GitHub</a>
+      <button id="motion" type="button" aria-pressed="false">Pause motion</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="hero" data-chapter>
+      <div class="copy">
+        <h1>Many sessions.<br>One view.</h1>
+        <p>A macOS app that runs one real Claude Code session per git worktree, and shows you which ones are working, which need you, and what each one changed.</p>
+        <p class="actions">
+          <a class="button" href="https://github.com/Hasnain-Shabbir/fanout/releases/latest">Download for macOS</a>
+          <a class="button ghost" href="https://github.com/Hasnain-Shabbir/fanout">View source</a>
+        </p>
+        <p class="meta">Open source · MIT · Scroll to explore</p>
+      </div>
+    </section>
+
+    <section id="problem" data-chapter>
+      <div class="copy">
+        <h2>Four terminals in, you lose the thread.</h2>
+        <p>A feature, a bug fix, a dependency bump, a refactor. In a pile of tabs you cannot tell which session is still working, which one asked you a question ten minutes ago, and which one changed forty files.</p>
+      </div>
+    </section>
+
+    <section id="lanes" data-chapter>
+      <div class="copy">
+        <h2>One lane per worktree.</h2>
+        <p>Every worktree gets its own real <code>claude</code> in a real terminal. Switch away and it keeps running. Fanout surrounds the CLI. It never replaces it.</p>
+      </div>
+    </section>
+
+    <section id="status" data-chapter>
+      <div class="copy">
+        <h2>Know which one needs you.</h2>
+        <ul class="states">
+          <li><i class="dot working"></i><b>Working</b> output is flowing</li>
+          <li><i class="dot needs"></i><b>Needs input</b> a question is waiting</li>
+          <li><i class="dot idle"></i><b>Idle</b> output went quiet</li>
+          <li><i class="dot exited"></i><b>Exited</b> claude ended</li>
+        </ul>
+        <p>Notifications and a dock badge say only <code>project / worktree</code>. Press <kbd>⌘J</kbd> to jump there.</p>
+      </div>
+    </section>
+
+    <section id="diff" data-chapter>
+      <div class="copy">
+        <h2>See what each one changed.</h2>
+        <p>A read-only diff pane, uncommitted or against the base branch, next to the terminal that made it. <kbd>⇧⌘D</kbd></p>
+        <figure class="shot"><img src="assets/app.png" alt="Fanout showing a worktree diff beside its Claude sessions" loading="lazy"></figure>
+      </div>
+    </section>
+
+    <section id="privacy" data-chapter>
+      <div class="copy">
+        <h2>It stays on your Mac.</h2>
+        <p>No accounts, no telemetry, no analytics. No network by default: the one optional update check reads the latest release tag from GitHub. Your prompts and output are never logged, stored or sent by Fanout.</p>
+      </div>
+    </section>
+
+    <section id="get" data-chapter>
+      <div class="copy">
+        <h2>Run them side by side.</h2>
+        <p>Needs macOS, <code>git</code> and a logged-in <code>claude</code>. Apple Silicon is the tested build; Intel is experimental.</p>
+        <p class="actions"><a class="button" href="https://github.com/Hasnain-Shabbir/fanout/releases/latest">Download the latest release</a></p>
+        <p class="meta">The app is not code-signed yet. Open it once, then choose <b>Open Anyway</b> in System Settings → Privacy &amp; Security.</p>
+        <p class="legal">Unofficial. Fanout is an independent open-source project, not affiliated with or endorsed by Anthropic. “Claude” is a trademark of Anthropic.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
