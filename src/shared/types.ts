@@ -2,6 +2,7 @@ import { DEFAULT_NOTIFY_SOUNDS, type NotifySounds } from './notifications'
 import { DEFAULT_TERMINAL_KEYS } from './keybindings'
 import type { AppThemeId } from './appThemes'
 import type { TerminalThemeId } from './terminalThemes'
+import type { Space } from './spaces'
 
 export interface Project {
   id: string
@@ -19,6 +20,8 @@ export interface Project {
   muted?: boolean
   /** Name of the `Settings.claudeAccounts` entry its terminals sign in as. Absent = the default login (~/.claude). */
   account?: string
+  /** The space this project is in; the space then decides the account. */
+  spaceId?: string
   /** Display-only names, keyed by worktree path. The real branch/folder is never renamed. */
   worktreeNames?: Record<string, string>
   /** Display-only names for Claude sessions, keyed by session id (kept here: we never write under ~/.claude). */
@@ -177,10 +180,11 @@ export interface SavedWorkspace {
 export interface Config {
   schemaVersion: 1
   projects: Project[]
+  spaces: Space[]
   groups: Group[]
   workspaces: SavedWorkspace[]
   /** collapsed: project ids and `group:<name>` keys. */
-  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
+  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; activeSpace?: string; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
   settings: Settings
 }
 

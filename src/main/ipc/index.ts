@@ -9,6 +9,7 @@ import { registerHooks } from './hooks'
 import { registerProjects } from './projects'
 import { registerPty } from './pty'
 import { registerServers } from './servers'
+import { registerSpaces } from './spaces'
 import { registerSettings } from './settings'
 import { registerUpdate } from './update'
 import { registerWorkspaces } from './workspaces'
@@ -16,6 +17,7 @@ import { registerWorkspaces } from './workspaces'
 /** Every main-process IPC channel is registered from here, one file per domain, all through `handle()`. */
 export function registerIpc(): void {
   registerProjects()
+  registerSpaces()
   registerGit()
   registerClaude()
   registerPty()

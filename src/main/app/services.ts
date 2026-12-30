@@ -1,3 +1,4 @@
+import { projectLabel } from '../../shared/spaces'
 import { app } from 'electron'
 import { ConfigStore } from '../config/store'
 import { EventsWatcher, hookPaths } from '../hooks/files'
@@ -42,7 +43,7 @@ export function initServices(): void {
         void playSound(settings.notifySounds[c.notify])
         if (!settings.notifyEnabled) continue
         const label = c.meta.worktreePath.split('/').pop() || c.meta.worktreePath
-        ctx.notifier.notify(c.notify, p.id, c.meta.worktreePath, p.name, label)
+        ctx.notifier.notify(c.notify, p.id, c.meta.worktreePath, projectLabel(ctx.store.get().spaces, p), label)
       }
     }
   )

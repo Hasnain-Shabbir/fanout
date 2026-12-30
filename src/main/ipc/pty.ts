@@ -56,7 +56,7 @@ export function registerPty(): void {
       shell: userShell(),
       autoStartClaude: s.autoStartClaude,
       claudeArgs: [...s.claudeArgs, ...modelArgs(sessionModel.value, projectModel.ok ? projectModel.value : undefined)],
-      configDir: configDirFor(s, p),
+      configDir: configDirFor(ctx.store.get(), p),
       groupArgs,
       session: launch,
       newSessionId: input.newSessionId,

@@ -14,13 +14,13 @@ export function registerClaude(): void {
   // Read-only listing of Claude's own session files for this exact worktree (never writes under ~/.claude).
   handle('claude:sessions', async (projectId: string, path: string): Promise<SessionMeta[]> => {
     const { p, wt } = await knownWorktree(projectId, path)
-    return listSessions(wt.path, { baseDir: sessionsDirFor(ctx.store.get().settings, p) })
+    return listSessions(wt.path, { baseDir: sessionsDirFor(ctx.store.get(), p) })
   })
 
   // Read-only: the newest Claude reply of this worktree, for the markdown "Reply" tab. Never writes; never logs text.
   handle('claude:latestReply', async (projectId: string, path: string): Promise<LatestReply | null> => {
     const { p, wt } = await knownWorktree(projectId, path)
-    return latestReply(wt.path, sessionsDirFor(ctx.store.get().settings, p))
+    return latestReply(wt.path, sessionsDirFor(ctx.store.get(), p))
   })
 
   // The real `/context` breakdown of one session: runs the user's own `claude -p /context --resume <id> --no-session-persistence`
@@ -29,11 +29,11 @@ export function registerClaude(): void {
   handle('claude:context', async (projectId: string, path: string, sessionId: string): Promise<ContextReport> => {
     const { p, wt } = await knownWorktree(projectId, path)
     if (!isSessionId(sessionId)) throw new Error('Not a session id')
-    const known = await listSessions(wt.path, { baseDir: sessionsDirFor(ctx.store.get().settings, p) })
+    const known = await listSessions(wt.path, { baseDir: sessionsDirFor(ctx.store.get(), p) })
     if (!known.some((s) => s.id === sessionId)) throw new Error('That session does not belong to this worktree')
     const bin = await resolveTool('claude')
     if (!bin) throw new Error('Claude Code (claude) was not found: check Settings > tools')
-    const configDir = configDirFor(ctx.store.get().settings, p)
+    const configDir = configDirFor(ctx.store.get(), p)
     const env = { ...process.env, CLAUDE_CONFIG_DIR: configDir } // undefined is dropped by spawn: the default login, never an inherited one
     const out = await limited(
       () =>
@@ -51,6 +51,6 @@ export function registerClaude(): void {
   // Read-only: token use of the newest reply of the newest session (context size chip). Numbers only; never logs text.
   handle('claude:usage', async (projectId: string, path: string): Promise<SessionUsage | null> => {
     const { p, wt } = await knownWorktree(projectId, path)
-    return latestUsage(wt.path, sessionsDirFor(ctx.store.get().settings, p))
+    return latestUsage(wt.path, sessionsDirFor(ctx.store.get(), p))
   })
 }
