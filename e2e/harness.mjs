@@ -171,7 +171,7 @@ export function ptyChildren(pid) {
   return out
     .split('\n')
     .map((l) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(l))
-    .filter((m) => m && Number(m[2]) === pid && !/Helper|crashpad/i.test(m[3]) && !/^(\/\S*\/)?(git|lsof)\s/.test(m[3] + ' ') && !/\s-c\s/.test(m[3]))
+    .filter((m) => m && Number(m[2]) === pid && !/Helper|crashpad/i.test(m[3]) && !/^(\/\S*\/)?(git|lsof|afplay)\s/.test(m[3] + ' ') && !/\s-c\s/.test(m[3]))
     .map((m) => ({ pid: Number(m[1]), cmd: m[3] }))
 }
 
