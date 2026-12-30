@@ -50,8 +50,14 @@ button.chat-option.on { border-color: var(--accent); background: var(--accent-bg
 button.chat-send { width: 28px; height: 28px; padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center; }
 .chat-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .chat-thumb { position: relative; display: inline-block; }
-.chat-thumb img { display: block; height: 56px; max-width: 160px; object-fit: cover; border: 1px solid var(--line-2); border-radius: 6px; }
-.chat-thumb button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.image-viewer { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 40px 24px 24px; border: 0; background: color-mix(in srgb, var(--bg) 94%, transparent); overflow: auto; -webkit-app-region: no-drag; }
+.image-viewer[open] { display: flex; }
+.image-viewer img { margin: auto; max-width: 100%; max-height: 100%; cursor: zoom-in; }
+.image-viewer img.actual { max-width: none; max-height: none; cursor: zoom-out; }
+.image-viewer button.ibtn { position: fixed; top: 8px; right: 10px; }
+.chat-zoom { padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: zoom-in; }
+.chat-zoom img { display: block; height: 56px; max-width: 160px; object-fit: cover; border: 1px solid var(--line-2); border-radius: 6px; }
+.chat-thumb .chat-thumb-x { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
 .chat-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); max-height: 260px; overflow: auto; padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; }
 .chat-menu-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--text); }
 .chat-menu-row.on { background: var(--accent-bg); }
