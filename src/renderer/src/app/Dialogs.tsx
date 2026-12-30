@@ -15,12 +15,13 @@ import { ContextDialog } from '../features/terminal/ContextDialog'
 import { WorkspaceDialog } from '../features/workspaces/WorkspaceDialog'
 import { WorkspacesDialog } from '../features/workspaces/WorkspacesDialog'
 import { CreateDialog } from '../features/worktrees/CreateDialog'
+import { CleanupDialog } from '../features/worktrees/CleanupDialog'
 import { RemoveDialog } from '../features/worktrees/RemoveDialog'
 import type { AppModel } from './model'
 import type { Sel, Term } from './types'
 
 export function Dialogs({ m }: { m: AppModel }) {
-  const { config, setConfig, worktrees, setWorktrees, gitStatus, servers, snap, terms, layout, toast, setToast, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, switcher, goToFile, setGoToFile, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, menu, setMenu, configRef, showError, sel, refreshGit, refreshProject, recheckTools, openTerminal, openPostCreate, closeTerm, termById, reloadConfig, saveWorkspace, openWorkspace, focusTerm, openGroup, closeSwitcher, paneIds, openFileAt, selProject, selWt } = m
+  const { config, setConfig, worktrees, setWorktrees, gitStatus, servers, snap, terms, layout, toast, setToast, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, switcher, goToFile, setGoToFile, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, cleanupOpen, setCleanupOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, menu, setMenu, configRef, showError, sel, refreshGit, refreshProject, recheckTools, openTerminal, openPostCreate, closeTerm, termById, reloadConfig, saveWorkspace, openWorkspace, focusTerm, openGroup, closeSwitcher, paneIds, openFileAt, selProject, selWt } = m
 
   return (
     <>
@@ -123,6 +124,18 @@ export function Dialogs({ m }: { m: AppModel }) {
             const next = { ...(configRef.current ?? config), settings: st }
             configRef.current = next
             setConfig(next)
+          }}
+        />
+      )}
+      {cleanupOpen && (
+        <CleanupDialog
+          config={config}
+          terms={terms}
+          servers={servers}
+          onClose={() => setCleanupOpen(false)}
+          onRemoved={(gone) => {
+            for (const g of gone) terms.filter((t) => t.projectId === g.projectId && t.worktreePath === g.path).forEach((t) => closeTerm(t.id))
+            config.projects.filter((p) => gone.some((g) => g.projectId === p.id)).forEach((p) => void refreshProject(p))
           }}
         />
       )}
