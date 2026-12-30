@@ -6,14 +6,15 @@ import type { MenuItem } from '../components/ui/primitives'
 import type { RunningRow } from '../features/sidebar/RunningStrip'
 import { confirmPrune } from '../features/worktrees/prune'
 import { MODEL_ALIASES, modelLabel } from '@shared/models'
-import { worktreeLabel } from '../lib/names'
+import { sessionLabel, worktreeLabel } from '../lib/names'
+import { timeAgo } from '../lib/time'
 import { computeLayout, leaves, paneOfTerm } from '../lib/panes'
 import { keyOf } from './helpers'
 import type { M6 } from './hooks/useShortcuts'
 
 /** Values derived from the hook state once the config is loaded (plain function: no hooks, safe after the early return). */
 export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
-  const { config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, showError, refreshGit, refreshProject, openTerminal, openChat, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
+  const { config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, showError, refreshGit, refreshProject, openTerminal, openChat, resumeChat, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
 
   const wtStatus = (p: Project, wt: Worktree) => snap.worktree[keyOf({ projectId: p.id, path: wt.path })]
   const projectStatus = (p: Project) => aggregate((worktrees[p.id] ?? []).map((w) => wtStatus(p, w)).filter((s): s is PtyStatus => !!s))
@@ -30,6 +31,23 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
   const popup = (e: React.MouseEvent<HTMLElement>, items: MenuItem[]) => {
     e.stopPropagation()
     setMenu(menuAt(e, items))
+  }
+  /** The chat view's history button. The position is taken before the listing: the event is gone after it. */
+  const pastChats = async (e: React.MouseEvent<HTMLElement>, projectId: string, path: string, paneId?: string) => {
+    const p = config.projects.find((x) => x.id === projectId)
+    const wt = worktrees[projectId]?.find((w) => w.path === path)
+    if (!p || !wt) return
+    const at = menuAt(e, [])
+    try {
+      const list = (await window.api.listSessions(p.id, wt.path)).filter((s) => !s.unreadable).slice(0, 15)
+      const items = list.map((s): MenuItem => {
+        const label = sessionLabel(p, s.id, s.title)
+        return { label, hint: timeAgo(s.updatedAt), testid: 'chat-past', onClick: () => void resumeChat(p, wt, s.id, label, paneId) }
+      })
+      setMenu({ ...at, items: items.length ? items : [{ label: 'No past chats in this worktree' }] })
+    } catch (err) {
+      showError(err)
+    }
   }
 
   const projectMenu = (p: Project): MenuItem[] => [
@@ -85,7 +103,7 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
   }
   const termPane = (id: string) => paneOfTerm(layout, id)
 
-  return { cleanUpMissing, wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane }
+  return { cleanUpMissing, wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, pastChats, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane }
 }
 
 export type AppModel = Omit<M6, 'config'> & { config: Config } & ReturnType<typeof buildModel>

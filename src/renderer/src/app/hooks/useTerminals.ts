@@ -105,6 +105,33 @@ export function useTerminals(m: M2) {
     [showError, updateLayout]
   )
 
+  /** A past session as a chat tab, or the tab that already has it: two processes must not write one session. */
+  const resumeChat = async (p: Project, wt: Worktree, sessionId: string, title: string, paneId?: string) => {
+    const open = () => termsRef.current.find((t) => t.kind === 'chat' && t.sessionId === sessionId)
+    const show = (id: string) => updateLayout((l) => (paneOfTerm(l, id) ? activateTerm(l, id) : addTab(l, id, paneId)))
+    const already = open()
+    if (already) return show(already.id)
+    try {
+      const { id, items } = await window.api.chat.resume(p.id, wt.path, sessionId)
+      const raced = open()
+      if (raced) {
+        void window.api.chat.close(id).catch(showError)
+        return show(raced.id)
+      }
+      termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'chat', title, account: p.account, sessionId, past: items }]
+      setTerms(termsRef.current)
+      updateLayout((l) => addTab(l, id, paneId))
+    } catch (e) {
+      showError(e)
+    }
+  }
+
+  const setChatSession = (id: string, sessionId: string | undefined) => {
+    if (termsRef.current.find((t) => t.id === id)?.sessionId === sessionId) return
+    termsRef.current = termsRef.current.map((t) => (t.id === id ? { ...t, sessionId } : t))
+    setTerms(termsRef.current)
+  }
+
   /** Carry a chat's conversation on in a terminal, in the same pane. */
   const chatToTerminal = async (t: Term, sessionId: string) => {
     const c = target(t.projectId, t.worktreePath)
@@ -245,7 +272,7 @@ export function useTerminals(m: M2) {
     closeTerm(id)
   }
 
-  return { openTerminal, openChat, chatToTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openFileAt, openDiffAt, diffRequest, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
+  return { openTerminal, openChat, resumeChat, setChatSession, chatToTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openFileAt, openDiffAt, diffRequest, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
 }
 
 export type M3 = M2 & ReturnType<typeof useTerminals>

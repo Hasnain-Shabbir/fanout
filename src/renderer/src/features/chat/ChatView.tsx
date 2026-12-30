@@ -1,6 +1,7 @@
+import type { ChatItem } from '@shared/chat'
 import type { PtyStatus } from '@shared/types'
-import { SquareTerminal } from 'lucide-react'
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { History, SquareTerminal } from 'lucide-react'
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Ico } from '../../components/ui/primitives'
 import { chatStatusOf } from '../../lib/chatStatus'
 import { ChatEntry } from './ChatItems'
@@ -12,6 +13,11 @@ import { useChat } from './useChat'
 
 interface Props {
   chatId: string
+  /** What was said before, and the session, for a chat opened from History. */
+  past?: ChatItem[]
+  sessionId?: string
+  onSession: (sessionId: string | undefined) => void
+  onHistory: (e: MouseEvent<HTMLElement>) => void
   account: ReactNode
   visible: boolean
   focused: boolean
@@ -25,11 +31,12 @@ interface Props {
 }
 
 /** A Claude conversation run through the Agent SDK. Kept mounted while its tab exists: the messages live here. */
-export function ChatView({ chatId, account, visible, focused, rect, onFocusPane, onError, onStatus, onTurnEnd, onContinueInTerminal }: Props) {
-  const { chat, mode, changeMode, loadMenu, send, stop, answer } = useChat(chatId, onError, onTurnEnd)
+export function ChatView({ chatId, past, sessionId, onSession, onHistory, account, visible, focused, rect, onFocusPane, onError, onStatus, onTurnEnd, onContinueInTerminal }: Props) {
+  const { chat, mode, changeMode, loadMenu, send, stop, answer } = useChat(chatId, onError, onTurnEnd, past, sessionId)
   const attachments = useAttachments(onError)
   const status = chatStatusOf(chat)
   useEffect(() => onStatus(status), [status]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onSession(chat.sessionId), [chat.sessionId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Follow new output only while the reader is already at the bottom.
   const log = useRef<HTMLDivElement>(null)
@@ -55,6 +62,9 @@ export function ChatView({ chatId, account, visible, focused, rect, onFocusPane,
       <div className="diff-bar">
         <span className="diff-sum">{chat.model ?? 'Chat with Claude'}</span>
         <span className="diff-bar-actions">
+          <button type="button" className="ibtn" title="Past chats in this worktree" aria-label="Past chats" data-testid="chat-history" onClick={onHistory}>
+            <Ico as={History} size={14} />
+          </button>
           {chat.sessionId && (
             <button type="button" className="ibtn" title="Continue this conversation in a terminal" aria-label="Continue in terminal" data-testid="chat-to-terminal" disabled={working} onClick={() => onContinueInTerminal(chat.sessionId!)}>
               <Ico as={SquareTerminal} size={14} />

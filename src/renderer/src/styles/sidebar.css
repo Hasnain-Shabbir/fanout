@@ -51,7 +51,7 @@
 .wt-row .row-actions { right: 28px; }
 /* The hover actions take the badges' place instead of being drawn over them; the counts stay in the row tooltip. */
 .wt-row:hover .git, .wt-row:hover .srv, .wt-row:focus-within .git, .wt-row:focus-within .srv { visibility: hidden; }
-.project-row:hover .row-actions, .wt-row:hover .row-actions, .live-row:hover .row-actions, .grp-card:hover .row-actions, .row-actions:focus-within { opacity: 1; pointer-events: auto; }
+.project-row:hover .row-actions, .wt-row:hover .row-actions, .live-row:hover .row-actions, .sess-row:hover .row-actions, .grp-card:hover .row-actions, .row-actions:focus-within { opacity: 1; pointer-events: auto; }
 .project-row .chev { margin-left: 2px; }
 .group-row { height: 26px; gap: 5px; padding: 0 6px; margin-top: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
 .group-row:hover { color: var(--text-2); }
@@ -77,6 +77,7 @@
 .sess-actions { display: flex; gap: 6px; align-items: center; padding: 2px 0 6px; }
 .sess-actions button { font-size: 11px; padding: 3px 9px; }
 .sess-row { display: flex; flex-direction: column; gap: 1px; padding: 5px 8px; border-radius: 7px; cursor: pointer; }
+.sess-row { position: relative; --rowbg: var(--hover); }
 .sess-row:hover { background: var(--hover); }
 .sess-row.unreadable .sess-title { font-style: italic; color: var(--dim); }
 .sess-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text-2); }
