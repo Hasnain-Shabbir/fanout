@@ -19,6 +19,8 @@ export interface SpawnOptions {
   shell: string
   autoStartClaude: boolean
   claudeArgs: string[]
+  /** The project's account (CLAUDE_CONFIG_DIR); absent = the default login. */
+  configDir?: string
   /** Group sessions: `--add-dir <group folder>` and a short role pointer, built in main from the group's config. */
   groupArgs?: string[]
   /** Explicit launch (resume/continue/new): always starts claude. Undefined: honors autoStartClaude. */
@@ -34,7 +36,7 @@ export function cleanEnv(base: NodeJS.ProcessEnv): Record<string, string> {
   for (const [k, v] of Object.entries(base)) {
     if (v === undefined) continue
     // Don't leak Electron / nested-Claude markers into the user's shell.
-    if (k === 'ELECTRON_RUN_AS_NODE' || k === 'CLAUDECODE' || k.startsWith('CLAUDE_CODE_') || k.startsWith('ELECTRON_')) continue
+    if (k === 'ELECTRON_RUN_AS_NODE' || k === 'CLAUDECODE' || k === 'CLAUDE_CONFIG_DIR' || k.startsWith('CLAUDE_CODE_') || k.startsWith('ELECTRON_')) continue
     env[k] = v
   }
   env.TERM = 'xterm-256color'
@@ -61,7 +63,7 @@ export class PtyManager {
       rows: dims.rows,
       cwd: opts.cwd,
       // FANOUT_PTY lets an opt-in status hook (see hooks/) say which terminal an event came from.
-      env: { ...cleanEnv(process.env), FANOUT_PTY: id }
+      env: { ...cleanEnv(process.env), ...(opts.configDir ? { CLAUDE_CONFIG_DIR: opts.configDir } : {}), FANOUT_PTY: id }
     })
     this.ptys.set(id, { proc, worktreePath: opts.cwd, requestedKill: false })
     // Typed into the shell as `exec claude ...`, so the pty ends when claude ends (the UI shows "Session ended").

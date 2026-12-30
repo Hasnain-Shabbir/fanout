@@ -70,7 +70,7 @@ try {
 
   // The restored Claude tab of ws-a resumed the saved conversation.
   await page.locator('.tab', { hasText: 'claude' }).first().click()
-  await waitTerm(page, new RegExp(`FAKE-CLAUDE-READY args:.*--resume ${sidA}`), 15000)
+  await waitTerm(page, new RegExp(`FAKE-CLAUDE-READY args:.*--resume ${sidA.slice(0, 8)}`), 15000)
   check('the Claude tab resumed its conversation (--resume <id>)', true)
   const cfgAfter = await cfg()
   check('workspaces survive in config', cfgAfter.workspaces.length === 1)

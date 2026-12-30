@@ -105,6 +105,14 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
             <textarea rows={3} value={d.claudeArgs} onChange={(e) => set('claudeArgs', e.target.value)} placeholder={'--model\nopus'} data-testid="set-claudeArgs" />
             <small>{errors.claudeArgs ?? 'Applies to new terminals. Each line is one argument, passed quoted (no shell syntax).'}</small>
           </label>
+          <label>Name of your default login (~/.claude)
+            <input value={d.defaultAccountName} onChange={(e) => set('defaultAccountName', e.target.value)} placeholder="Work" data-testid="set-defaultAccountName" />
+            <small>{errors.defaultAccountName ?? 'Shown in the account badge, once you add a second account.'}</small>
+          </label>
+          <label>Other Claude accounts (one per line: Name = folder)
+            <textarea rows={3} value={d.claudeAccounts} onChange={(e) => set('claudeAccounts', e.target.value)} placeholder="Personal = ~/.claude-personal" spellCheck={false} data-testid="set-claudeAccounts" />
+            <small>{errors.claudeAccounts ?? 'Each folder keeps its own login, connectors and history. Choose an account per project in Project settings. A new folder asks you to /login the first time.'}</small>
+          </label>
         </fieldset>
 
         <fieldset id="set-sec-editor">

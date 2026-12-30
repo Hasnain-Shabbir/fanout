@@ -17,6 +17,8 @@ export interface Project {
   /** What to copy: paths relative to the main checkout (`.claude`, `.agents`, `.env*`). Absent = [`.env*`]. */
   copyPaths?: string[]
   muted?: boolean
+  /** Name of the `Settings.claudeAccounts` entry its terminals sign in as. Absent = the default login (~/.claude). */
+  account?: string
   /** Display-only names, keyed by worktree path. The real branch/folder is never renamed. */
   worktreeNames?: Record<string, string>
   /** Display-only names for Claude sessions, keyed by session id (kept here: we never write under ~/.claude). */
@@ -33,7 +35,16 @@ export interface Worktree {
   prunable: boolean
 }
 
+/** A second Claude login: its own config folder, used as CLAUDE_CONFIG_DIR. The app never reads or stores credentials. */
+export interface ClaudeAccount {
+  name: string
+  configDir: string // absolute, or starting with ~/
+}
+
 export interface Settings {
+  claudeAccounts: ClaudeAccount[]
+  /** What to call the default login (~/.claude) in badges. */
+  defaultAccountName: string
   autoStartClaude: boolean
   claudeArgs: string[]
   editorCmd: string // 'code' | 'code-insiders' | 'cursor'
@@ -328,6 +339,8 @@ export interface WorktreeGitStatus {
 export const DEFAULT_SETTINGS: Settings = {
   autoStartClaude: true,
   claudeArgs: [],
+  claudeAccounts: [],
+  defaultAccountName: 'Default',
   editorCmd: 'code',
   scrollback: 10000,
   fontSize: 14,

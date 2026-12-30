@@ -1,0 +1,35 @@
+import { Bookmark, Files, FolderGit2, FolderTree, GitCompare, Layers, Server, Settings as SettingsIcon } from 'lucide-react'
+import type { AppModel } from '../../app/model'
+import { IconButton } from '../../components/ui/primitives'
+import type { SideView } from '../../app/types'
+
+const VIEWS: { id: SideView; icon: typeof Files; title: string }[] = [
+  { id: 'projects', icon: FolderGit2, title: 'Projects and worktrees' },
+  { id: 'explorer', icon: Files, title: 'Explorer: files of the current worktree' },
+  { id: 'changes', icon: GitCompare, title: 'Changes of the current worktree' }
+]
+
+/** The thin icon column that switches what the sidebar shows, with the app-wide tools at the bottom. */
+export function ActivityRail({ m }: { m: AppModel }) {
+  const { sideView, setSideView, selGit, serverCount, setWorkspacesOpen, setServersOpen, setGroupsOpen, setWorkspaceOpen, setSettingsOpen } = m
+  return (
+    <nav className="rail" aria-label="Sidebar views">
+      <div className="rail-drag" />
+      {VIEWS.map((v) => (
+        <span key={v.id} className={`rail-item ${sideView === v.id ? 'on' : ''}`}>
+          <IconButton icon={v.icon} title={v.title} size={19} testid={`rail-${v.id}`} onClick={() => setSideView(v.id)} />
+          {v.id === 'changes' && !!selGit?.dirty && <span className="rail-count" data-testid="rail-changes-count">{selGit.dirty > 99 ? '99+' : selGit.dirty}</span>}
+        </span>
+      ))}
+      <span className="grow" />
+      <IconButton icon={Bookmark} title="Workspaces: save and reopen this screen" testid="open-workspaces" onClick={() => setWorkspacesOpen(true)} />
+      <span className="rail-item">
+        <IconButton icon={Server} title="Running servers: see and stop dev servers in every worktree" testid="open-servers" onClick={() => setServersOpen(true)} />
+        {serverCount > 0 && <span className="rail-count" data-testid="servers-count">{serverCount}</span>}
+      </span>
+      <IconButton icon={Layers} title="Groups: one feature across several repos, with shared notes" testid="open-groups" onClick={() => setGroupsOpen(true)} />
+      <IconButton icon={FolderTree} title="Create a .code-workspace with several worktrees" testid="open-workspace" onClick={() => setWorkspaceOpen(true)} />
+      <IconButton icon={SettingsIcon} title="Settings (⌘,)" testid="open-settings" onClick={() => setSettingsOpen(true)} />
+    </nav>
+  )
+}

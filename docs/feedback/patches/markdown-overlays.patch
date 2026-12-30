@@ -1,0 +1,159 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 2862c71..db50585 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,9 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
+ 
+ ## [Unreleased]
+ 
++### Fixed
++- Markdown styling no longer piles up colour overlays over the whole scrollback; only the text around the screen is coloured.
++
+ ## [0.2.0]
+ 
+ First public release (0.1.0 was only used internally and was never published).
+diff --git a/e2e/markdown.e2e.mjs b/e2e/markdown.e2e.mjs
+index c092bf5..1782389 100644
+--- a/e2e/markdown.e2e.mjs
++++ b/e2e/markdown.e2e.mjs
+@@ -107,6 +107,23 @@ try {
+   check('a divider is dimmed', (await settle(() => colourCount('color', 'rgb(112, 122, 138)'), (n) => n > before.divider)) > before.divider)
+   check('plan/question text keeps every character', (await page.evaluate((sel) => document.querySelector(`${sel} .xterm-rows`).innerText, term)).includes('Q3 - Mac Intel build: Do you want Intel Macs too?'))
+ 
++  // Long output: overlays follow the screen instead of piling up over the whole scrollback.
++  const long = join(sb.root, 'md-long.txt')
++  writeFileSync(long, ['## TOP-HEADING', ...Array.from({ length: 1500 }, (_, i) => `## Section ${i} with \`code\` and **bold**`), 'END-LONG'].join('\n') + '\n')
++  await typeInTerm(page, `cat:${long}`)
++  await page.keyboard.press('Enter')
++  await waitTerm(page, /END-LONG/)
++  await sleep(600)
++  const overlays = await page.locator(`${term} .xterm-decoration`).count()
++  check('overlays stay bounded after long output', overlays > 0 && overlays < 600, String(overlays))
++  await page.locator(term).hover()
++  for (let i = 0; i < 60 && !/TOP-HEADING/.test(await page.evaluate((sel) => document.querySelector(`${sel} .xterm-rows`).innerText, term)); i++) await page.mouse.wheel(0, -4000)
++  await sleep(600)
++  check('scrolling up colours the older text', (await settle(() => colourCount('color', 'rgb(165, 180, 255)'), (n) => n > 0)) > 0)
++  const after = await page.locator(`${term} .xterm-decoration`).count()
++  check('overlays stay bounded after scrolling', after < 600, String(after))
++  await page.mouse.wheel(0, 1000000)
++
+   // A shell tab is never styled (git/code output would be misread).
+   await openShellTab(page)
+   await sleep(600)
+diff --git a/src/renderer/src/lib/mdDecorations.ts b/src/renderer/src/lib/mdDecorations.ts
+index 27c4545..5519738 100644
+--- a/src/renderer/src/lib/mdDecorations.ts
++++ b/src/renderer/src/lib/mdDecorations.ts
+@@ -1,15 +1,12 @@
+ import type { IBufferLine, IDecoration, IDisposable, IMarker, Terminal } from '@xterm/xterm'
+-import { blockFrom, blockText, DARK_PALETTE, styleLines, type Palette, type SpanKind } from './mdStyle'
++import { blockFrom, blockText, DARK_PALETTE, styleLines, styleRange, type Palette, type SpanKind } from './mdStyle'
+ 
+ /**
+  * Applies `mdStyle` results to an xterm as decorations (colours only). It never writes to the terminal or the pty and
+- * never changes a character, so Claude's own redraws are unaffected. Work is bounded: only the last WINDOW lines are
+- * looked at, and a pass runs ~120 ms after output arrives (no timer while the terminal is idle). Text is never logged.
++ * never changes a character, so Claude's own redraws are unaffected. Work is bounded: only the lines around the screen
++ * are coloured (see `styleRange`), and a pass runs ~120 ms after output or a scroll (no timer while idle). Text is never logged.
+  */
+ 
+-const WINDOW = 300
+-/** Lines at the top of a sliding window are left alone: their fence context may have scrolled out of the window. */
+-const MARGIN = 60
+ const DEBOUNCE_MS = 120
+ 
+ interface Entry {
+@@ -107,19 +104,21 @@ export function attachMarkdownStyling(t: Terminal, onCopy: (text: string) => voi
+     timer = undefined
+     if (!enabled) return
+     const buf = t.buffer.active
+-    const total = buf.length
+-    const start = Math.max(0, total - WINDOW)
++    const { readFrom, from, to } = styleRange(buf.viewportY, t.rows, buf.length)
+     const reads = []
+-    for (let y = start; y < total; y++) reads.push(readLine(buf.getLine(y)))
++    for (let y = readFrom; y < to; y++) reads.push(readLine(buf.getLine(y)))
+     const styles = styleLines(reads.map((r) => r.text))
+ 
+-    entries = entries.filter((e) => !e.marker.isDisposed && e.marker.line >= 0)
++    entries = entries.filter((e) => {
++      if (!e.marker.isDisposed && e.marker.line >= from && e.marker.line < to) return true
++      disposeEntry(e)
++      return false
++    })
+     const byLine = new Map(entries.map((e) => [e.marker.line, e]))
+-    const editFrom = start === 0 ? 0 : MARGIN
+     const cursorAbs = buf.baseY + buf.cursorY
+ 
+-    for (let i = editFrom; i < reads.length; i++) {
+-      const y = start + i
++    for (let i = from - readFrom; i < reads.length; i++) {
++      const y = readFrom + i
+       const { text, cell } = reads[i]
+       const st = styles[i]
+       const has = st.spans.length > 0 || !!st.fill || !!st.fence?.open
+@@ -160,6 +159,7 @@ export function attachMarkdownStyling(t: Terminal, onCopy: (text: string) => voi
+   }
+ 
+   subs.push(t.onWriteParsed(schedule))
++  subs.push(t.onScroll(schedule))
+   subs.push(t.onResize(reset)) // columns changed: wrapped lines and the copy button position are stale
+ 
+   return {
+diff --git a/src/renderer/src/lib/mdStyle.test.ts b/src/renderer/src/lib/mdStyle.test.ts
+index ae5040a..661126b 100644
+--- a/src/renderer/src/lib/mdStyle.test.ts
++++ b/src/renderer/src/lib/mdStyle.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest'
+-import { blockFrom, blockText, styleLines, type Span } from './mdStyle'
++import { blockFrom, blockText, styleLines, styleRange, type Span } from './mdStyle'
+ 
+ const kinds = (line: string, k: Span['kind']) => styleLines([line])[0].spans.filter((s) => s.kind === k).map((s) => line.slice(s.start, s.end))
+ 
+@@ -121,3 +121,17 @@ describe('blockText', () => {
+     expect(blockText([])).toBe('')
+   })
+ })
++
++describe('styleRange', () => {
++  it('stays the same size however long the scrollback is', () => {
++    expect(styleRange(9950, 50, 10000)).toEqual({ readFrom: 9700, from: 9900, to: 10000 })
++  })
++
++  it('follows the screen when the user has scrolled up', () => {
++    expect(styleRange(1000, 50, 10000)).toEqual({ readFrom: 750, from: 950, to: 1100 })
++  })
++
++  it('never leaves the buffer', () => {
++    expect(styleRange(0, 50, 20)).toEqual({ readFrom: 0, from: 0, to: 20 })
++  })
++})
+diff --git a/src/renderer/src/lib/mdStyle.ts b/src/renderer/src/lib/mdStyle.ts
+index c19a74e..d0f99b9 100644
+--- a/src/renderer/src/lib/mdStyle.ts
++++ b/src/renderer/src/lib/mdStyle.ts
+@@ -210,3 +210,23 @@ export const LIGHT_PALETTE: Palette = {
+   delFg: '#C0392B',
+   delBg: '#FBE0DE'
+ }
++
++/** Lines above the screen that are only read, so a code fence opened off screen is still recognised. */
++const CONTEXT = 200
++/** Lines beyond each edge of the screen that stay coloured, so a small scroll shows no flash. */
++const KEEP = 50
++
++export interface StyleRange {
++  readFrom: number
++  from: number
++  to: number
++}
++
++/**
++ * Which buffer lines to read and which to colour (`from` inclusive, `to` exclusive). Every coloured span is a DOM
++ * element in xterm, so this follows the screen instead of growing with the scrollback.
++ */
++export function styleRange(viewportY: number, rows: number, length: number): StyleRange {
++  const from = Math.max(0, viewportY - KEEP)
++  return { readFrom: Math.max(0, from - CONTEXT), from, to: Math.min(length, viewportY + rows + KEEP) }
++}
