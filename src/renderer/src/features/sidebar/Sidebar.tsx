@@ -1,6 +1,6 @@
 import { aggregate } from '@shared/statusRank'
 import type { Project, PtyStatus } from '@shared/types'
-import { BellOff, ChevronRight, Ellipsis, FileText, Folder, FolderOpen, GitBranch, GripVertical, History, Layers, PanelLeft, Pencil, Plus, RefreshCw, Search, Wrench, X } from 'lucide-react'
+import { BellOff, ChevronRight, Ellipsis, FileText, Folder, FolderOpen, GitBranch, GripVertical, History, Layers, MessagesSquare, PanelLeft, Pencil, Plus, RefreshCw, Search, Wrench, X } from 'lucide-react'
 import { DRAG_MIME, Dot, keyOf, kindIcon } from '../../app/helpers'
 import type { AppModel } from '../../app/model'
 import { Ico, IconButton, Kbd, tintFor } from '../../components/ui/primitives'
@@ -16,7 +16,7 @@ import { GitBadges, ServerBadges, badgeSummary } from './Badges'
 import { RunningStrip } from './RunningStrip'
 
 export function Sidebar({ m }: { m: AppModel }) {
-  const { sideView, config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, openGroupFiles, requestCloseTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, runningRows, stopRunning, cleanUpMissing } = m
+  const { sideView, config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, resumeChat, openGroupFiles, requestCloseTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, runningRows, stopRunning, cleanUpMissing } = m
 
   const renderProject = (p: Project, nested: boolean) => {
     const collapsed = !!config.ui.collapsed[p.id]
@@ -140,11 +140,16 @@ export function Sidebar({ m }: { m: AppModel }) {
                             onClick={() => void openTerminal(p, wt, 'claude', true, { mode: 'resume', id: m.id }, label)}
                             onContextMenu={(e) => {
                               e.preventDefault()
-                              popup(e, [{ label: 'Rename session…', icon: Pencil, testid: 'session-rename', onClick: () => renameSession(p, m.id, label) }])
+                              popup(e, [...(m.unreadable ? [] : [{ label: 'Open in chat', icon: MessagesSquare, testid: 'session-open-chat', onClick: () => void resumeChat(p, wt, m.id, label) }]), { label: 'Rename session…', icon: Pencil, testid: 'session-rename', onClick: () => renameSession(p, m.id, label) }])
                             }}
                           >
                             <span className="sess-title">{label}</span>
                             <span className="sess-meta">{m.unreadable ? '' : `${m.messageCount} msg · `}{timeAgo(m.updatedAt)}</span>
+                            {!m.unreadable && (
+                              <span className="row-actions">
+                                <IconButton icon={MessagesSquare} title="Open in chat" size={12} testid="session-chat" onClick={stop(() => void resumeChat(p, wt, m.id, label))} />
+                              </span>
+                            )}
                           </div>
                         )
                       })}

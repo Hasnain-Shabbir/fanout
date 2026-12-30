@@ -1,5 +1,5 @@
 // The chat tab: the Agent SDK drives a fake claude (e2e/fake-chat.cjs) with the project's account.
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, seedConfig, waitTerm } from './harness.mjs'
 
@@ -117,6 +117,49 @@ try {
   await page.click('.tab[data-kind="chat"] .tab-x')
   await page.waitForSelector(view, { state: 'detached' })
   check('closing the tab removes the chat', true)
+
+  // A session as Claude Code stores it, in the project account's folder.
+  const past = '22222222-3333-4444-8555-666666666666'
+  const cwd = realpathSync(join(sb.root, 'repo-worktrees/chat-wt'))
+  const dir = join(sb.root, 'claude-personal/projects', cwd.replace(/[^A-Za-z0-9]/g, '-'))
+  mkdirSync(dir, { recursive: true })
+  const entries = [
+    { type: 'user', cwd, origin: { kind: 'human' }, message: { role: 'user', content: 'plan the parser' } },
+    { type: 'assistant', cwd, message: { id: 'old_1', content: [{ type: 'text', text: 'Start with the **tokens**.' }] } },
+    { type: 'assistant', cwd, message: { id: 'old_2', content: [{ type: 'tool_use', id: 'old_tool', name: 'Bash', input: { command: 'ls' } }] } },
+    { type: 'user', cwd, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'old_tool', content: 'parser.ts' }] } }
+  ]
+  writeFileSync(join(dir, `${past}.jsonl`), entries.map((e) => JSON.stringify(e)).join('\n') + '\n')
+
+  await page.click('[data-testid="sessions-toggle"][data-wt="chat-wt"]')
+  const row = `[data-session="${past}"]`
+  await page.hover(row)
+  await page.click(`${row} [data-testid="session-chat"]`)
+  await page.waitForSelector('[data-testid="chat-assistant"] strong >> text=tokens')
+  check('History reopens a past session with its messages', (await page.textContent('[data-testid="chat-user"]')) === 'plan the parser' && (await page.locator('[data-testid="chat-tool"][data-status="done"]').count()) === 1)
+  await send('where were we')
+  await page.waitForSelector(`[data-testid="chat-assistant"] >> text=Resumed ${past}.`)
+  check('the next message continues that session', (await page.locator('[data-testid="chat-user"]').count()) === 2)
+
+  await page.click('.tab[data-kind="claude"]')
+  await page.hover(row)
+  await page.click(`${row} [data-testid="session-chat"]`)
+  await page.waitForSelector(view)
+  check('a session that is already open is shown, not opened twice', (await page.locator('.tab[data-kind="chat"]').count()) === 1)
+
+  await page.click('.tab[data-kind="chat"] .tab-x')
+  await page.waitForSelector(view, { state: 'detached' })
+  await page.click('[data-testid="new-chat"] >> nth=0')
+  await page.click('[data-testid="chat-history"]')
+  await page.click('[data-testid="chat-past"] >> text=plan the parser')
+  await page.waitForSelector('[data-testid="chat-assistant"] >> text=Start with the')
+  check('the chat view lists past chats too', (await page.locator('.tab[data-kind="chat"]').count()) === 2)
+
+  while (await page.locator('.tab[data-kind="chat"]').count()) {
+    const left = await page.locator('.tab[data-kind="chat"]').count()
+    await page.click('.tab[data-kind="chat"] .tab-x >> nth=0')
+    await page.waitForFunction((n) => document.querySelectorAll('.tab[data-kind="chat"]').length < n, left)
+  }
 
   // "Always allow" is remembered for the project: in this chat, in a new one and after a restart, until removed.
   const ran = async (n) => page.waitForFunction((count) => document.querySelectorAll('[data-testid="chat-assistant"]').length >= count && !document.querySelector('[data-testid="chat-working"]'), n)

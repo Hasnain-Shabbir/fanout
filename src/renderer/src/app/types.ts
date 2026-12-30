@@ -1,3 +1,4 @@
+import type { ChatItem } from '@shared/chat'
 import type { SessionLaunch } from '@shared/types'
 
 export interface Term {
@@ -11,8 +12,10 @@ export interface Term {
   groupId?: string
   /** Explicit launch (new/continue/resume). Undefined = plain worktree click (honors autoStartClaude). Used by Restart. */
   launch?: SessionLaunch
-  /** Claude tabs: the conversation id this tab started under (`--session-id`) or resumed; lets a saved workspace resume it. */
+  /** Claude tabs: the conversation id this tab started under (`--session-id`) or resumed; lets a saved workspace resume it. Chat tabs: the conversation the view is in. */
   sessionId?: string
+  /** Chat tabs opened from History: what was said before (memory only). */
+  past?: ChatItem[]
   /** The project's account when this terminal started (absent = default login). */
   account?: string
   /** Claude tabs: one-off `--model` chosen when starting this tab (kept on Restart). */

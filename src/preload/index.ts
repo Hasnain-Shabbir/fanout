@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
-import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode } from '../shared/chat'
+import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode, ChatResumed } from '../shared/chat'
 import type { ChatAllow, ChatAllowKind } from '../shared/chatAllow'
 import type { ChatImage } from '../shared/chatImages'
 import type { ContextReport } from '../shared/contextReport'
@@ -134,6 +134,7 @@ const api = {
   },
   chat: {
     start: (projectId: string, path: string, model?: string) => call<string>('chat:start', projectId, path, model),
+    resume: (projectId: string, path: string, sessionId: string) => call<ChatResumed>('chat:resume', projectId, path, sessionId),
     send: (id: string, text: string, images?: ChatImage[]) => call<void>('chat:send', id, text, images),
     commands: (id: string) => call<ChatMenu>('chat:commands', id),
     answer: (id: string, requestId: string, answer: ChatAnswer) => call<void>('chat:answer', id, requestId, answer),
