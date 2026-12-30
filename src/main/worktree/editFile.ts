@@ -1,10 +1,11 @@
 /**
  * Read and save ONE existing text file inside a worktree (the Files pane editor). Pure Node (no Electron). The path goes
  * through `resolveInsideWorktree` (realpath containment, regular file), `.git` is refused, writes are atomic and keep the
- * file mode, and a save made from a stale read is refused. Never creates, renames or deletes files.
+ * file mode, and a save made from a stale read is refused. Never creates, renames or deletes files (that is `fileOps.ts`).
  */
 import { chmodSync, closeSync, constants, fsyncSync, lstatSync, openSync, readFileSync, renameSync, rmSync, writeSync } from 'node:fs'
 import { relative, sep } from 'node:path'
+import { isGitName } from '../../shared/fileNames'
 import { resolveInsideWorktree } from '../links/links'
 
 export const EDIT_MAX_BYTES = 1024 * 1024
@@ -19,7 +20,7 @@ function resolve(root: string, rel: string): string {
   const real = resolveInsideWorktree(root, rel)
   if (!real) throw new Error('That file is not inside this worktree')
   const inside = relative(root, real)
-  if (inside.split(sep).includes('.git')) throw new Error('Files inside .git are not editable here')
+  if (inside.split(sep).some(isGitName)) throw new Error('Files inside .git are not editable here')
   return real
 }
 
