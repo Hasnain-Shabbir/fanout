@@ -1,15 +1,12 @@
 import type { IBufferLine, IDecoration, IDisposable, IMarker, Terminal } from '@xterm/xterm'
-import { blockFrom, blockText, DARK_PALETTE, styleLines, type Palette, type SpanKind } from './mdStyle'
+import { blockFrom, blockText, DARK_PALETTE, styleLines, styleRange, type Palette, type SpanKind } from './mdStyle'
 
 /**
  * Applies `mdStyle` results to an xterm as decorations (colours only). It never writes to the terminal or the pty and
- * never changes a character, so Claude's own redraws are unaffected. Work is bounded: only the last WINDOW lines are
- * looked at, and a pass runs ~120 ms after output arrives (no timer while the terminal is idle). Text is never logged.
+ * never changes a character, so Claude's own redraws are unaffected. Work is bounded: only the lines around the screen
+ * are coloured (see `styleRange`), and a pass runs ~120 ms after output or a scroll (no timer while idle). Text is never logged.
  */
 
-const WINDOW = 300
-/** Lines at the top of a sliding window are left alone: their fence context may have scrolled out of the window. */
-const MARGIN = 60
 const DEBOUNCE_MS = 120
 
 interface Entry {
@@ -107,19 +104,21 @@ export function attachMarkdownStyling(t: Terminal, onCopy: (text: string) => voi
     timer = undefined
     if (!enabled) return
     const buf = t.buffer.active
-    const total = buf.length
-    const start = Math.max(0, total - WINDOW)
+    const { readFrom, from, to } = styleRange(buf.viewportY, t.rows, buf.length)
     const reads = []
-    for (let y = start; y < total; y++) reads.push(readLine(buf.getLine(y)))
+    for (let y = readFrom; y < to; y++) reads.push(readLine(buf.getLine(y)))
     const styles = styleLines(reads.map((r) => r.text))
 
-    entries = entries.filter((e) => !e.marker.isDisposed && e.marker.line >= 0)
+    entries = entries.filter((e) => {
+      if (!e.marker.isDisposed && e.marker.line >= from && e.marker.line < to) return true
+      disposeEntry(e)
+      return false
+    })
     const byLine = new Map(entries.map((e) => [e.marker.line, e]))
-    const editFrom = start === 0 ? 0 : MARGIN
     const cursorAbs = buf.baseY + buf.cursorY
 
-    for (let i = editFrom; i < reads.length; i++) {
-      const y = start + i
+    for (let i = from - readFrom; i < reads.length; i++) {
+      const y = readFrom + i
       const { text, cell } = reads[i]
       const st = styles[i]
       const has = st.spans.length > 0 || !!st.fill || !!st.fence?.open
@@ -160,6 +159,7 @@ export function attachMarkdownStyling(t: Terminal, onCopy: (text: string) => voi
   }
 
   subs.push(t.onWriteParsed(schedule))
+  subs.push(t.onScroll(schedule))
   subs.push(t.onResize(reset)) // columns changed: wrapped lines and the copy button position are stale
 
   return {

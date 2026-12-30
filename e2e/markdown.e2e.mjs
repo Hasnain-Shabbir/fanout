@@ -107,6 +107,23 @@ try {
   check('a divider is dimmed', (await settle(() => colourCount('color', 'rgb(112, 122, 138)'), (n) => n > before.divider)) > before.divider)
   check('plan/question text keeps every character', (await page.evaluate((sel) => document.querySelector(`${sel} .xterm-rows`).innerText, term)).includes('Q3 - Mac Intel build: Do you want Intel Macs too?'))
 
+  // Long output: overlays follow the screen instead of piling up over the whole scrollback.
+  const long = join(sb.root, 'md-long.txt')
+  writeFileSync(long, ['## TOP-HEADING', ...Array.from({ length: 1500 }, (_, i) => `## Section ${i} with \`code\` and **bold**`), 'END-LONG'].join('\n') + '\n')
+  await typeInTerm(page, `cat:${long}`)
+  await page.keyboard.press('Enter')
+  await waitTerm(page, /END-LONG/)
+  await sleep(600)
+  const overlays = await page.locator(`${term} .xterm-decoration`).count()
+  check('overlays stay bounded after long output', overlays > 0 && overlays < 600, String(overlays))
+  await page.locator(term).hover()
+  for (let i = 0; i < 60 && !/TOP-HEADING/.test(await page.evaluate((sel) => document.querySelector(`${sel} .xterm-rows`).innerText, term)); i++) await page.mouse.wheel(0, -4000)
+  await sleep(600)
+  check('scrolling up colours the older text', (await settle(() => colourCount('color', 'rgb(165, 180, 255)'), (n) => n > 0)) > 0)
+  const after = await page.locator(`${term} .xterm-decoration`).count()
+  check('overlays stay bounded after scrolling', after < 600, String(after))
+  await page.mouse.wheel(0, 1000000)
+
   // A shell tab is never styled (git/code output would be misread).
   await openShellTab(page)
   await sleep(600)

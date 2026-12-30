@@ -4,6 +4,9 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Fixed
+- Markdown styling no longer piles up colour overlays over the whole scrollback; only the text around the screen is coloured.
+
 ## [0.2.0]
 
 First public release (0.1.0 was only used internally and was never published).
