@@ -108,7 +108,7 @@ The default location is a sibling folder: `../<repo>-worktrees/<name>`. You can 
 
 The dialog also shows two optional helpers, exactly as they will run:
 
-- **Copy local files**: git only checks out tracked files, so untracked local files such as `.env*`, `.agents/` or `.claude/settings.local.json` are missing from a new worktree. Tick this to copy them from the main checkout. Files are never overwritten, symlinks are skipped, `.git` and `node_modules` are never copied, and there is a limit of 2000 files / 50 MB. The list is per project (default `.env*`); edit it in the project's settings, where the app also suggests untracked entries it finds.
+- **Copy local files**: git only checks out tracked files, so untracked local files such as `.env*`, `.agents/` or `.claude/settings.local.json` are missing from a new worktree. They are copied from the main checkout unless you untick this. For a worktree that already exists, use **Copy local files from main** in its menu. Files are never overwritten, symlinks are skipped, `.git`, `node_modules` and `.claude/worktrees` are never copied, and there is a limit of 2000 files / 50 MB. The list is per project (default `.env*`, `.claude`, `.agents`, `CLAUDE.local.md`); edit it in the project's settings, where the app also suggests untracked entries it finds.
 - **Post-create command**: a command you saved on the project (for example `npm install`). It runs in a new **setup** shell tab once, only for a worktree created through this dialog. The dialog shows the exact command first and lets you skip it. It is one line; chain steps with `&&`.
 
 ### Worktrees created elsewhere
@@ -534,7 +534,7 @@ If the config file is damaged, it is renamed `config.json.corrupt-<time>` and a 
 | No notifications | System Settings → Notifications, find the app. Check Settings → Notifications is on and the project is not muted. |
 | A session says Idle but is waiting for me | The prose-question case. Install status hooks (⚑) for exact status. |
 | Status hooks show nothing | Hooks only apply to sessions started after installing and after accepting Claude's trust prompt. Restart the session. |
-| New worktree is missing `.env` | Tick **Copy local files** in the create dialog, or add the file to the project's copy list. |
+| New worktree is missing `.env` | Run **Copy local files from main** in the worktree's menu. If the file is not in the project's copy list (for example a `.env` in a subfolder), add it there first. |
 | A worktree made elsewhere is missing | Press ↻ or focus the window. |
 | Remove says the worktree has changes | Read git's message. Commit or stash, or choose Force remove. |
 | Blank terminal after reinstalling dependencies | Run `npx electron-builder install-app-deps`. |

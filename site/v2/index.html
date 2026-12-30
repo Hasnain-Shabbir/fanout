@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fanout: many sessions, one view</title>
+  <meta name="description" content="A macOS app that runs one real Claude Code session per git worktree, and shows which are working, which need you and what each one changed.">
+  <link rel="icon" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <header>
+    <img src="../assets/logo.svg" alt="Fanout" height="24">
+    <nav>
+      <button id="motion" type="button">Pause motion</button>
+      <a href="https://github.com/Hasnain-Shabbir/fanout">GitHub</a>
+      <a class="button small" href="https://github.com/Hasnain-Shabbir/fanout/releases/latest">Download</a>
+    </nav>
+  </header>
+
+  <main id="story">
+    <div class="stick">
+      <section class="beat hero">
+        <h1 class="shine">Many sessions.<br>One view.</h1>
+        <p>Run one real Claude Code session per git worktree, and always know where each one is.</p>
+        <p class="hint">Scroll to drive through</p>
+      </section>
+      <section class="beat">
+        <p class="eyebrow">01 · Chaos drives in</p>
+        <h2 class="shine">Every task.<br>No lanes.</h2>
+        <p>A feature, a bug fix, a dependency bump, a refactor, all swerving through one pile of terminal tabs.</p>
+      </section>
+      <section class="beat">
+        <p class="eyebrow">02 · One junction</p>
+        <h2 class="shine">Fanout sits<br>in the middle.</h2>
+        <p>It runs the real <code>claude</code> CLI in real terminals. It surrounds the CLI and never replaces it.</p>
+      </section>
+      <section class="beat">
+        <p class="eyebrow">03 · Order drives out</p>
+        <h2 class="shine">One lane<br>per worktree.</h2>
+        <p>Each session keeps running in its own folder, on its own branch, with its status in view.</p>
+        <a class="button" href="https://github.com/Hasnain-Shabbir/fanout/releases/latest">Download for macOS</a>
+      </section>
+      <ol class="progress" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+    </div>
+  </main>
+  <footer>
+    <p>Unofficial. Fanout is an independent open-source project, not affiliated with or endorsed by Anthropic. “Claude” is a trademark of Anthropic. Vehicle models by Kenney (CC0).</p>
+  </footer>
+</body>
+</html>
