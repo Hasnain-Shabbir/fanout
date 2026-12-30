@@ -41,6 +41,12 @@ export interface ChatAnswer {
   answers?: Record<string, string>
 }
 
+/** A past session reopened as a chat: the new chat's id and what was said before. */
+export interface ChatResumed {
+  id: string
+  items: ChatItem[]
+}
+
 export type ChatMode = 'default' | 'acceptEdits' | 'plan'
 export const CHAT_MODES: ChatMode[] = ['default', 'acceptEdits', 'plan']
 export const MAX_PROMPT_CHARS = 100_000
