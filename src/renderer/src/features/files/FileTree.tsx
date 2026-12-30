@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { ChevronDown, ChevronRight, Folder, FolderOpen, GitCompare, RefreshCw } from 'lucide-react'
-import type { DiffStatus, FileList } from '@shared/types'
-import { Ico, StatusBadge } from '../../components/ui/primitives'
-import { FileTypeIcon, FolderTypeIcon } from '../../components/ui/MaterialIcon'
+import { FilePlus, Folder, FolderOpen, FolderPlus, GitCompare, RefreshCw } from 'lucide-react'
+import type { FileList } from '@shared/types'
+import { Ico, PopMenu } from '../../components/ui/primitives'
 import { fuzzyScore } from '../../lib/fuzzy'
-import { ancestorsOf, buildTree, changedFolders, visibleRows, type TreeNode } from '../../lib/fileTree'
+import { ancestorsOf, buildTree, changedFolders, parentOf, visibleRows, type TreeNode } from '../../lib/fileTree'
 import type { FilesReveal } from './FilesView'
+import { FileRow, FolderRow, NameRow } from './TreeRows'
+import { useTreeOps } from './useTreeOps'
 
 interface Props {
   projectId: string
@@ -23,9 +24,6 @@ const ROW_H = 24
 const OVERSCAN = 12
 const MAX_MATCHES = 400
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
-/** Row colour class per status (the name takes the status colour, like VS Code). */
-const NAME_CLASS: Record<DiffStatus, string> = { A: 'fs-a', M: 'fs-m', D: 'fs-d', R: 'fs-m', T: 'fs-m', U: 'fs-a' }
-
 /** Expanded folders per worktree, so switching worktrees (or sidebar views) does not fold everything again. */
 const memory = new Map<string, { open: Set<string>; seen: Set<string> }>()
 
@@ -42,6 +40,7 @@ export function FileTree({ projectId, worktreePath, current, reveal, refreshKey,
   const seenChanged = useRef(saved.seen) // changed files whose folders were already opened for the user
   const pendingScroll = useRef<string | null>(null)
   const reloaded = useRef(0)
+  const revealed = useRef(0) // each reveal request scrolls once, not again after every re-read
   const [scrollTop, setScrollTop] = useState(0)
   const [height, setHeight] = useState(600)
   const seq = useRef(0)
@@ -92,7 +91,7 @@ export function FileTree({ projectId, worktreePath, current, reveal, refreshKey,
   }, [data])
 
   const treePaths = useMemo(() => (changedOnly && data ? data.paths.filter((p) => data.status[p]) : (data?.paths ?? [])), [data, changedOnly])
-  const tree = useMemo(() => buildTree(treePaths), [treePaths])
+  const tree = useMemo(() => buildTree(treePaths, changedOnly ? [] : data?.dirs), [treePaths, changedOnly, data])
   const shownOpen = useMemo(() => (changedOnly ? ancestorsOf(treePaths) : open), [changedOnly, treePaths, open])
   const dirty = useMemo(() => changedFolders(status), [status])
 
@@ -109,12 +108,32 @@ export function FileTree({ projectId, worktreePath, current, reveal, refreshKey,
   }, [q, data])
 
   const rows = useMemo(() => (matches ? [] : visibleRows(tree, shownOpen)), [matches, tree, shownOpen])
-  const count = matches ? matches.list.length : rows.length
+  const ops = useTreeOps({
+    projectId,
+    worktreePath,
+    onOpen,
+    onError,
+    reload: load,
+    setOpen,
+    setSelected,
+    showTree: () => {
+      setFilter('')
+      setChangedOnly(false)
+    }
+  })
+  // Where the name box goes: in place of the renamed row, or first inside the folder a new entry is made in (-1: the top).
+  const edit = ops.edit
+  const newAt = edit && edit.kind !== 'rename' && !matches ? rows.findIndex((r) => r.node.path === edit.dir) + 1 : null
+  const count = matches ? matches.list.length : rows.length + (newAt === null ? 0 : 1)
+  const newDir = () => {
+    const node = rows.find((r) => r.node.path === selected)?.node
+    return node ? (node.dir ? node.path : parentOf(node.path)) : ''
+  }
   const first = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN)
   const last = Math.min(count, Math.ceil((scrollTop + height) / ROW_H) + OVERSCAN)
 
   useEffect(() => {
-    if (!reveal || !data) return
+    if (!reveal || !data || revealed.current === reveal.n) return
     if (!data.paths.includes(reveal.path)) {
       // The file may be newer than the list we hold: re-read once for this request.
       if (reloaded.current !== reveal.n) {
@@ -123,6 +142,7 @@ export function FileTree({ projectId, worktreePath, current, reveal, refreshKey,
       }
       return
     }
+    revealed.current = reveal.n
     setFilter('')
     setChangedOnly(false)
     setOpen((o) => new Set([...o, ...ancestorsOf([reveal.path])]))
@@ -150,42 +170,34 @@ export function FileTree({ projectId, worktreePath, current, reveal, refreshKey,
     })
   const expandAll = () => setOpen(ancestorsOf(data?.paths ?? []))
 
-  const fileRow = (name: string, path: string, depth: number, dirPart?: string) => {
-    const st = status[path]
-    return (
-      <div key={path} className={`fv-row ${st ? `fv-changed ${NAME_CLASS[st]}` : ''} ${selected === path ? 'fv-sel' : ''}`} style={{ paddingLeft: 8 + depth * 14 + 16 }} data-testid="fv-file" data-path={path} data-selected={selected === path} title={path} onClick={() => { setSelected(path); onOpen(path) }}>
-        <FileTypeIcon name={name} size={16} />
-        <span className={`fv-name ${st === 'D' ? 'fv-del' : ''}`}>{name}</span>
-        {dirPart && <span className="fv-dir">{dirPart}</span>}
-        {st && <StatusBadge status={st} className="fv-badge" />}
-      </div>
-    )
-  }
-  const dirRow = (n: TreeNode, depth: number) => {
-    const isOpen = shownOpen.has(n.path)
-    return (
-      <div key={n.path} className="fv-row fv-folder" style={{ paddingLeft: 8 + depth * 14 }} data-testid="fv-folder" data-path={n.path} onClick={() => !changedOnly && toggle(n.path)}>
-        <Ico as={isOpen ? ChevronDown : ChevronRight} size={13} style={{ flex: 'none', opacity: 0.7 }} />
-        <FolderTypeIcon name={n.name} open={isOpen} size={16} />
-        <span className="fv-name">{n.name}</span>
-        {dirty.has(n.path) && <span className="fv-dot" title="Contains changed files" />}
-      </div>
-    )
+  const fileRow = (name: string, path: string, depth: number, dirPart?: string) => (
+    <FileRow name={name} path={path} depth={depth} dirPart={dirPart} status={status[path]} selected={selected === path} ops={ops} onClick={() => { setSelected(path); onOpen(path) }} />
+  )
+  const treeRow = (node: TreeNode, depth: number) => {
+    if (edit?.kind === 'rename' && edit.path === node.path) return <NameRow depth={depth} folder={node.dir} initial={node.name} ops={ops} />
+    if (!node.dir) return fileRow(node.name, node.path, depth)
+    return <FolderRow name={node.name} path={node.path} depth={depth} isOpen={shownOpen.has(node.path)} changed={dirty.has(node.path)} selected={selected === node.path} ops={ops} onClick={() => { setSelected(node.path); if (!changedOnly) toggle(node.path) }} />
   }
 
   const slice: ReactElement[] = []
   for (let i = first; i < last; i++) {
+    let key: string
     let el: ReactElement
     if (matches) {
       const p = matches.list[i]
       const slash = p.lastIndexOf('/')
+      key = p
       el = fileRow(p.slice(slash + 1), p, 0, slash > 0 ? p.slice(0, slash) : undefined)
+    } else if (i === newAt && edit && edit.kind !== 'rename') {
+      key = '\0new'
+      el = <NameRow depth={newAt ? rows[newAt - 1].depth + 1 : 0} folder={edit.kind === 'folder'} initial="" ops={ops} />
     } else {
-      const { node, depth } = rows[i]
-      el = node.dir ? dirRow(node, depth) : fileRow(node.name, node.path, depth)
+      const { node, depth } = rows[newAt !== null && i > newAt ? i - 1 : i]
+      key = node.path
+      el = treeRow(node, depth)
     }
     slice.push(
-      <div key={el.key} className="fv-slot" style={{ top: i * ROW_H, height: ROW_H }}>
+      <div key={key} className="fv-slot" style={{ top: i * ROW_H, height: ROW_H }}>
         {el}
       </div>
     )
@@ -197,6 +209,8 @@ export function FileTree({ projectId, worktreePath, current, reveal, refreshKey,
         <input className="fv-filter" placeholder="Filter files…" value={filter} data-testid="fv-filter" onChange={(e) => { setFilter(e.target.value); setScrollTop(0); if (box.current) box.current.scrollTop = 0 }} />
         <span className="diff-bar-actions">
           <button type="button" className={`ibtn ${changedOnly ? 'on' : ''}`} title={changedOnly ? 'Showing changed and new files only: click for the full tree' : 'Show only changed and new files, in their folders'} data-testid="fv-changed-only" aria-pressed={changedOnly} disabled={!data || Object.keys(status).length === 0} onClick={() => setChangedOnly((v) => !v)}><Ico as={GitCompare} size={14} filled={changedOnly} /></button>
+          <button type="button" className="ibtn" title="New file" data-testid="fv-new-file" onClick={() => ops.startNew('file', newDir())} disabled={!data}><Ico as={FilePlus} size={14} /></button>
+          <button type="button" className="ibtn" title="New folder" data-testid="fv-new-folder" onClick={() => ops.startNew('folder', newDir())} disabled={!data}><Ico as={FolderPlus} size={14} /></button>
           <button type="button" className="ibtn" title="Expand all folders" onClick={expandAll} disabled={!data}><Ico as={FolderOpen} size={14} /></button>
           <button type="button" className="ibtn" title="Collapse all folders" onClick={() => setOpen(new Set())} disabled={!data}><Ico as={Folder} size={14} /></button>
           <button type="button" className="ibtn" title="Refresh" data-testid="fv-refresh" onClick={() => void load()}><Ico as={RefreshCw} size={14} className={loading ? 'spin' : ''} /></button>
@@ -205,10 +219,11 @@ export function FileTree({ projectId, worktreePath, current, reveal, refreshKey,
       <div className="fv-sum" data-testid="fv-summary">
         {data ? (matches ? `${matches.total} match${matches.total === 1 ? '' : 'es'}${matches.total > MAX_MATCHES ? ` (showing ${MAX_MATCHES})` : ''}` : `${data.paths.length} files${data.truncated ? ' (list capped)' : ''}${Object.keys(status).length ? ` · ${Object.keys(status).length} changed` : ''}`) : loading ? 'Loading…' : ''}
       </div>
-      <div className="fv-scroll" ref={box} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+      <div className={`fv-scroll ${ops.dropDir === '' ? 'fv-drop' : ''}`} ref={box} data-testid="fv-scroll" onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} onContextMenu={(e) => ops.openMenu(e, { path: '', dir: true })} {...ops.drag('', '')} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) ops.clearDrop() }}>
         <div style={{ height: count * ROW_H, position: 'relative' }}>{slice}</div>
         {data && count === 0 && <div className="hint" style={{ padding: 12 }}>{matches ? 'No files match.' : 'No files.'}</div>}
       </div>
+      {ops.menu && <PopMenu menu={ops.menu} onClose={ops.closeMenu} />}
     </div>
   )
 }

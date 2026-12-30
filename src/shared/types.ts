@@ -13,7 +13,7 @@ export interface Project {
   postCreateCommand?: string
   /** Default `--model` for new Claude sessions of this project (alias or model id; validated by `validateModel` on save and on use). */
   model?: string
-  /** Copy the files in `copyPaths` from the main checkout into new worktrees by default (plain file copy, never overwrites). */
+  /** Copy the files in `copyPaths` from the main checkout into new worktrees (plain file copy, never overwrites). Absent means yes. */
   copyEnv?: boolean
   /** What to copy: paths relative to the main checkout (`.claude`, `.agents`, `.env*`). Absent = [`.env*`]. */
   copyPaths?: string[]
@@ -261,6 +261,8 @@ export interface LatestReply {
 /** Files of a worktree for the Files tab: tracked + untracked-not-ignored paths (relative), with git status per changed path. */
 export interface FileList {
   paths: string[]
+  /** Folders with no listed files in them (git does not know them). */
+  dirs: string[]
   truncated: boolean
   status: Record<string, DiffStatus>
 }

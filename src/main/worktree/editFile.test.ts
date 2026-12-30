@@ -21,6 +21,9 @@ afterEach(() => {
 })
 
 describe('readWorktreeFile', () => {
+  it('refuses .git in any letter case', () => {
+    expect(() => readWorktreeFile(root, '.GIT/config')).toThrow()
+  })
   it('reads a file inside the worktree with its mtime', () => {
     const r = readWorktreeFile(root, 'src/a.ts')
     expect(r.content).toBe('one\n')

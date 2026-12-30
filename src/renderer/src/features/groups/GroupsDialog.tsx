@@ -1,3 +1,4 @@
+import { copiesLocalFiles } from '@shared/copyPaths'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Code, FileText, FolderOpen, Layers, Plus, RefreshCw, Shuffle, Trash2, X } from 'lucide-react'
 import type { BranchInfo, Config, Group, GroupMember, ScopeImportResult, ScopeStatusInfo, Worktree } from '@shared/types'
@@ -138,7 +139,7 @@ function GroupForm({ initial, config, options, onSubmit, onWorktreesCreated, onE
         const r = current[i]
         if (!r.fresh) continue
         const f = r.fresh
-        const res = await window.api.addWorktree(f.projectId, { name: folderFor(f.branch), branch: f.branch.trim(), base: f.base, useExistingBranch: false, copyEnv: config.projects.find((p) => p.id === f.projectId)?.copyEnv === true })
+        const res = await window.api.addWorktree(f.projectId, { name: folderFor(f.branch), branch: f.branch.trim(), base: f.base, useExistingBranch: false, copyEnv: copiesLocalFiles(config.projects.find((p) => p.id === f.projectId) ?? {}) })
         created.push(f.projectId)
         current = current.map((x, j) => (j === i ? { role: x.role, key: `${f.projectId}|${res.path}` } : x))
         setRows(current)
