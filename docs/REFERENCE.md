@@ -76,6 +76,16 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 - **Status hooks (opt-in)**: the ⚑ button on a project row. It shows the exact diff to each worktree's `.claude/settings.local.json` and writes only after you confirm; **Remove** takes out only our entries. Hooks make Working / Needs input exact (instant permission prompts, explicit end of turn). They apply to Claude sessions started after install, only after Claude's own folder trust prompt is accepted, and tabs fed by hooks show ⚑. Without hooks (the default) the output heuristics are used, also as fallback. The hook only appends event name, terminal id, session id, folder and time to a file in the app's data folder; no prompt or transcript text, no network. Nothing is written under `~/.claude`.
 - **VS Code workspace**: the ▦ button at the bottom of the sidebar. Pick two or more worktrees, a name, and optionally a folder; the target path is shown before anything is written, an existing file is never replaced without a tick-box, and the default location is the app's own `workspaces` folder (never a repo unless you pick one). **Write & open** runs your editor command with the file.
 
+### Spaces (work and personal side by side)
+Create the first space with the **Spaces** button at the bottom of the activity rail. A strip of logos then appears at the far left, with **All** at the top and **+** for another space. Right-click a logo to edit or delete it.
+
+- A space has a name, a logo (a letter on a colour, or a picture), one Claude account and its own projects. Add projects in the space's dialog, or with a project's ⋯ menu.
+- The space decides the account. A project's own account setting applies only while it is outside every space. Terminals already running keep the account they started with.
+- Each space has its own screen: its tabs and splits. Switching hides the others; their sessions keep running.
+- **All** lists every project and keeps the current screen until you open something from another space.
+- A logo shows how many of its sessions wait for you, and notifications name the space. ⌘J and ⌘⇧P reach every space.
+- Deleting a space keeps its projects; their tabs move to the screen for projects outside any space.
+
 ### Keyboard shortcuts
 
 | Shortcut | Action |

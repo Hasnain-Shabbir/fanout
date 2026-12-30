@@ -4,6 +4,9 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Added
+- Spaces: keep work and personal apart. A space has a logo, its own projects, one Claude account and its own screen; sessions in hidden spaces keep running and show on the logo when they need you.
+
 ## [0.2.0]
 
 First public release (0.1.0 was only used internally and was never published).
