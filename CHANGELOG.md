@@ -23,6 +23,7 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 - Stop in chat now also drops queued messages and running subagents, and is not shown as an error.
 - Chat shows the current step, elapsed time, running subagents and which messages are queued.
 - New worktrees now get your local files by default, including `.claude` and `.agents` skills and `.env*`. **Copy local files from main** in a worktree's menu does it for existing ones.
+- Markdown styling no longer piles up colour overlays over the whole scrollback; only the text around the screen is coloured.
 
 ## [0.2.0]
 

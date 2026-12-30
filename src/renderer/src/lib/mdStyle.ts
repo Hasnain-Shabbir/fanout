@@ -210,3 +210,23 @@ export const LIGHT_PALETTE: Palette = {
   delFg: '#C0392B',
   delBg: '#FBE0DE'
 }
+
+/** Lines above the screen that are only read, so a code fence opened off screen is still recognised. */
+const CONTEXT = 200
+/** Lines beyond each edge of the screen that stay coloured, so a small scroll shows no flash. */
+const KEEP = 50
+
+export interface StyleRange {
+  readFrom: number
+  from: number
+  to: number
+}
+
+/**
+ * Which buffer lines to read and which to colour (`from` inclusive, `to` exclusive). Every coloured span is a DOM
+ * element in xterm, so this follows the screen instead of growing with the scrollback.
+ */
+export function styleRange(viewportY: number, rows: number, length: number): StyleRange {
+  const from = Math.max(0, viewportY - KEEP)
+  return { readFrom: Math.max(0, from - CONTEXT), from, to: Math.min(length, viewportY + rows + KEEP) }
+}

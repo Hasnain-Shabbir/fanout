@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blockFrom, blockText, styleLines, type Span } from './mdStyle'
+import { blockFrom, blockText, styleLines, styleRange, type Span } from './mdStyle'
 
 const kinds = (line: string, k: Span['kind']) => styleLines([line])[0].spans.filter((s) => s.kind === k).map((s) => line.slice(s.start, s.end))
 
@@ -119,5 +119,19 @@ describe('blockText', () => {
   })
   it('handles an empty block', () => {
     expect(blockText([])).toBe('')
+  })
+})
+
+describe('styleRange', () => {
+  it('stays the same size however long the scrollback is', () => {
+    expect(styleRange(9950, 50, 10000)).toEqual({ readFrom: 9700, from: 9900, to: 10000 })
+  })
+
+  it('follows the screen when the user has scrolled up', () => {
+    expect(styleRange(1000, 50, 10000)).toEqual({ readFrom: 750, from: 950, to: 1100 })
+  })
+
+  it('never leaves the buffer', () => {
+    expect(styleRange(0, 50, 20)).toEqual({ readFrom: 0, from: 0, to: 20 })
   })
 })
