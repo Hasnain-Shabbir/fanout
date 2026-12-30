@@ -4,6 +4,10 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Added
+
+- Clean up worktrees: one screen for every project's worktrees, showing what is in each, to remove several at once after a confirmation that names the files.
+
 ## [0.2.0]
 
 First public release (0.1.0 was only used internally and was never published).
