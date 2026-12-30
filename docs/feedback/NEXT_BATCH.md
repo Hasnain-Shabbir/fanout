@@ -29,7 +29,7 @@ All feedback stays in this file until it is built. More chat UI feedback will fo
 
 Order: C1, C2, S1, F1, C3, N1, F2, S2, N2, N3, then F3 and F4. F1 to F4 are the stages in [FLOW_REVIEW.md](FLOW_REVIEW.md).
 
-### C1. Slash commands in chat (item 7)
+### C1. Slash commands in chat (item 7): built 2026-12-29, awaiting a real-use try
 Checked 2026-12-29 with the real CLI (2.1.325) through the SDK, without a login: it lists 48 commands for an empty account, and `/context` and `/usage` return output. `/help` answers "isn't available in this environment". Not yet reproduced in the app's own chat view.
 Gaps: no `/` menu in the composer; some command messages are dropped by `chat/normalize.ts`; terminal-only commands have no chat equivalent.
 - A `/` menu from the SDK's command list (with project and user commands and skills), filtered as you type.
@@ -37,7 +37,7 @@ Gaps: no `/` menu in the composer; some command messages are dropped by `chat/no
 - The app handles `/clear` (new chat) and `/model` (picker) itself; for terminal-only ones such as `/login`, offer "open in a terminal".
 - Done when: typing `/` lists commands and each listed one visibly does something.
 
-### C2. Images in chat (item 6)
+### C2. Images in chat (item 6): built 2026-12-29, awaiting a real-use try
 - Paste, drop or pick PNG, JPEG, GIF or WebP; thumbnails with remove; sent as image blocks through the SDK.
 - Type, size and count checked in main; never logged or stored.
 - Done when: a pasted screenshot gets an answer about its contents.
