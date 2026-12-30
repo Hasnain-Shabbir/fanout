@@ -1,3 +1,4 @@
+import type { Space } from '@shared/spaces'
 import type { ToolStatus } from '@shared/tools'
 import { withChatStatus } from '../../lib/chatStatus'
 import type { Config, Project, ServerInfo, SessionMeta, SessionUsage, StatusSnapshot, Worktree, WorktreeGitStatus, PtyStatus } from '@shared/types'
@@ -8,6 +9,7 @@ import { focusedTerm, initialLayout } from '../../lib/panes'
 import type { Layout } from '../../lib/panes'
 import { EMPTY_SNAP, errMsg } from '../helpers'
 import type { Drag, RenameReq, Sel, SideView, Term, Zone } from '../types'
+import { useScreens } from './useScreens'
 
 export function useAppState() {
   const [config, setConfig] = useState<Config | null>(null)
@@ -112,13 +114,16 @@ export function useAppState() {
     setLayout(next)
   }, [])
 
+  const screens = useScreens({ configRef, setConfig, layoutRef, setLayout, termsRef })
+  const [spaceFor, setSpaceFor] = useState<Space | 'new' | null>(null)
+
   // The "current" worktree is simply the one that owns the terminal shown in the focused pane: one source of truth, so
   // "new session" can never land in a different project than the one you are looking at.
   const activeId = focusedTerm(layout)
   const activeTerm = terms.find((t) => t.id === activeId)
   const sel: Sel | null = activeTerm ? { projectId: activeTerm.projectId, path: activeTerm.worktreePath } : null
 
-  return { sideView, setSideView, searchFocus, setSearchFocus, activeFile, setActiveFile, saveTick, setSaveTick, config, setConfig, worktrees, setWorktrees, gitStatus, setGitStatus, servers, setServers, snap, setSnap, setChatStatus, terms, setTerms, layout, setLayout, toast, setToast, sidebarW, setSidebarW, startSidebarResize, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, setTools, toolsDismissed, setToolsDismissed, switcher, setSwitcher, goToFile, setGoToFile, exits, setExits, sessions, setSessions, sessionErr, setSessionErr, sessionsOpen, setSessionsOpen, wtClosed, setWtClosed, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, cleanupOpen, setCleanupOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, usage, setUsage, menu, setMenu, drag, setDrag, dropHint, setDropHint, resizing, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, sessionsOpenRef, areaRef, bindingsRef, showError, updateLayout, activeId, activeTerm, sel }
+  return { ...screens, spaceFor, setSpaceFor, sideView, setSideView, searchFocus, setSearchFocus, activeFile, setActiveFile, saveTick, setSaveTick, config, setConfig, worktrees, setWorktrees, gitStatus, setGitStatus, servers, setServers, snap, setSnap, setChatStatus, terms, setTerms, layout, setLayout, toast, setToast, sidebarW, setSidebarW, startSidebarResize, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, setTools, toolsDismissed, setToolsDismissed, switcher, setSwitcher, goToFile, setGoToFile, exits, setExits, sessions, setSessions, sessionErr, setSessionErr, sessionsOpen, setSessionsOpen, wtClosed, setWtClosed, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, cleanupOpen, setCleanupOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, usage, setUsage, menu, setMenu, drag, setDrag, dropHint, setDropHint, resizing, setResizing, termsRef, layoutRef, configRef, worktreesRef, snapRef, sessionsOpenRef, areaRef, bindingsRef, showError, updateLayout, activeId, activeTerm, sel }
 }
 
 export type M1 = ReturnType<typeof useAppState>

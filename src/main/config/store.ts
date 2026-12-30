@@ -1,13 +1,14 @@
 import { sanitizeAllow } from '../../shared/chatAllow'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { sanitizeSpaces } from '../../shared/spaces'
 import { sanitizeSettings } from '../../shared/settingsValidation'
 import { GROUP_SLUG_RE } from '../../shared/groupTemplates'
 import { sanitizeWorkspaces } from '../../shared/workspaces'
 import { DEFAULT_SETTINGS, type Config, type Group } from '../../shared/types'
 
 export function defaultConfig(): Config {
-  return { schemaVersion: 1, projects: [], groups: [], workspaces: [], ui: { collapsed: {}, sidebarHidden: false }, settings: { ...DEFAULT_SETTINGS } }
+  return { schemaVersion: 1, projects: [], spaces: [], groups: [], workspaces: [], ui: { collapsed: {}, sidebarHidden: false }, settings: { ...DEFAULT_SETTINGS } }
 }
 
 function isGroup(g: unknown): g is Group {
@@ -21,15 +22,20 @@ function normalize(raw: unknown): Config {
   if (!raw || typeof raw !== 'object') throw new Error('config is not an object')
   const r = raw as Partial<Config>
   if (r.schemaVersion !== 1) throw new Error(`unsupported schemaVersion ${String(r.schemaVersion)}`)
+  const spaces = sanitizeSpaces(r.spaces)
+  const projects = Array.isArray(r.projects) ? r.projects.filter((p) => p && typeof p.id === 'string' && typeof p.repoPath === 'string') : d.projects
+  for (const p of projects) if (p.spaceId !== undefined && !spaces.some((s) => s.id === p.spaceId)) delete p.spaceId
   return {
     schemaVersion: 1,
-    projects: Array.isArray(r.projects) ? r.projects.filter((p) => p && typeof p.id === 'string' && typeof p.repoPath === 'string').map((p) => (p.chatAllow === undefined ? p : { ...p, chatAllow: sanitizeAllow(p.chatAllow) })) : d.projects,
+    projects: projects.map((p) => (p.chatAllow === undefined ? p : { ...p, chatAllow: sanitizeAllow(p.chatAllow) })),
+    spaces,
     groups: Array.isArray(r.groups) ? r.groups.filter(isGroup) : d.groups,
     workspaces: sanitizeWorkspaces(r.workspaces),
     // Additive fields fall back to defaults here, so no schema bump is needed for them.
     ui: {
       collapsed: { ...(r.ui?.collapsed ?? {}) },
       sidebarHidden: r.ui?.sidebarHidden === true,
+      ...(spaces.some((s) => s.id === r.ui?.activeSpace) ? { activeSpace: r.ui!.activeSpace } : {}),
       ...(typeof r.ui?.updateCheckedAt === 'number' && Number.isFinite(r.ui.updateCheckedAt) ? { updateCheckedAt: r.ui.updateCheckedAt } : {})
     },
     // Hand-edited garbage falls back per field (and numbers are clamped) instead of reaching the app.

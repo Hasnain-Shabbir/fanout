@@ -29,7 +29,7 @@ async function start(p: Project, cwd: string, model?: string, resume?: string): 
   const one = validateModel(model)
   if (!one.ok) throw new Error(one.error)
   const fallback = validateModel(p.model)
-  const configDir = configDirFor(ctx.store.get().settings, p)
+  const configDir = configDirFor(ctx.store.get(), p)
   const binary = await resolveTool('claude')
   if (!binary) throw new Error('Claude Code (claude) was not found: check Settings > tools')
   const env = cleanEnv(await shellEnv())
@@ -46,7 +46,7 @@ export function registerChat(): void {
   handle('chat:resume', async (projectId: string, path: string, sessionId: string): Promise<ChatResumed> => {
     const { p, wt } = await knownWorktree(projectId, path)
     if (!isSessionId(sessionId)) throw new Error('Not a session id')
-    const baseDir = sessionsDirFor(ctx.store.get().settings, p)
+    const baseDir = sessionsDirFor(ctx.store.get(), p)
     if (!(await listSessions(wt.path, { baseDir })).some((s) => s.id === sessionId)) throw new Error('That session does not belong to this worktree')
     const items = await readHistory(wt.path, baseDir, sessionId)
     return { id: await start(p, wt.path, undefined, sessionId), items }

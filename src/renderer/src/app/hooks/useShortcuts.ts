@@ -1,5 +1,6 @@
 import type { Project, Worktree } from '@shared/types'
 import { useEffect, useRef } from 'react'
+import { inView } from '@shared/spaces'
 import { closePane, paneCount } from '../../lib/panes'
 import { keyToAction } from '../../lib/shortcuts'
 import { applyAppTheme } from '../../lib/theme'
@@ -22,7 +23,7 @@ export function useShortcuts(m: M5) {
       return
     }
     if (dialogOpen || settingsOpen) return // a dialog owns the keyboard
-    const visible = visibleWorktrees(c.projects, worktrees, c.ui.collapsed)
+    const visible = visibleWorktrees(inView(c.projects, c.ui.activeSpace ?? null), worktrees, c.ui.collapsed)
     const goto = (v?: { p: Project; wt: Worktree }) => v && void openTerminal(v.p, v.wt, 'claude')
     if (action.startsWith('jump:')) return goto(visible[Number(action.slice(5)) - 1])
     switch (action) {
@@ -63,7 +64,7 @@ export function useShortcuts(m: M5) {
       case 'next-attention':
         return jumpAttention()
       case 'new-worktree':
-        return setCreateFor(selProject ?? c.projects[0] ?? null)
+        return setCreateFor(selProject ?? inView(c.projects, c.ui.activeSpace ?? null)[0] ?? null)
       case 'open-editor':
         if (selProject && selWt) void openEditor(selProject, selWt)
         return

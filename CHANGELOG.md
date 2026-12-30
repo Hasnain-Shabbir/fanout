@@ -16,6 +16,7 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 - Reopen a past session as a chat, with its messages: from History in the sidebar or the clock button in a chat.
 - Editor: brackets and quotes close themselves, ⌥-click adds cursors, ⌃G goes to a line, word wrap (⌥Z), auto save (off by default), and colours for Ruby, shell, YAML, TOML, Go, Rust, Swift, SQL, XML and Dockerfiles.
 - Clean up worktrees: one screen for every project's worktrees, showing what is in each, to remove several at once after a confirmation that names the files.
+- Spaces: keep work and personal apart. A space has a logo, its own projects, one Claude account and its own screen; sessions in hidden spaces keep running and show on the logo when they need you.
 
 ### Changed
 - The file tree moved from the Files tab into the sidebar; the Files tab is now the editor.

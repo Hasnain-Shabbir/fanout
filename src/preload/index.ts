@@ -11,6 +11,7 @@ import type { UpdateResult } from '../main/update/check'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
 import type { NotifyTestResult } from '../shared/notifications'
 import type { NameConflict } from '../shared/worktreeName'
+import type { SpaceInput } from '../shared/spaces'
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -35,6 +36,11 @@ const api = {
   setCollapsed: (id: string, collapsed: boolean) => call<void>('ui:setCollapsed', id, collapsed),
   addProject: () => call<AddProjectResult>('projects:add'),
   initRepo: () => call<Project>('projects:initRepo'),
+  saveSpace: (id: string | null, input: SpaceInput, projectIds: string[]) => call<string>('spaces:save', id, input, projectIds),
+  removeSpace: (id: string) => call<void>('spaces:remove', id),
+  assignSpace: (projectId: string, spaceId: string | null) => call<void>('spaces:assign', projectId, spaceId),
+  pickSpacePicture: () => call<string | null>('spaces:pickPicture'),
+  setSpace: (id: string | null) => call<void>('ui:setSpace', id),
   setSidebarHidden: (hidden: boolean) => call<void>('ui:setSidebarHidden', hidden),
   setActive: (projectId: string | null, path: string | null) => call<void>('ui:setActive', projectId, path),
   setMuted: (id: string, muted: boolean) => call<void>('projects:setMuted', id, muted),

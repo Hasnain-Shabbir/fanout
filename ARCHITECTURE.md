@@ -143,6 +143,17 @@ Fire-and-forget (`ipcRenderer.send`): `pty:write`, `pty:resize`, `pty:kill` (ids
 
 Main → renderer events: `update:available` (version string only), `pty:data`, `pty:exit`, `status:update` (full snapshot), `notify:focus`, `app:action` (menu items), `app:focus`, `app:blur`.
 
+### Spaces
+| Channel | Arguments | Result |
+|---|---|---|
+| `spaces:save` | id or null, `{name, color, picture, account}`, project ids | space id (creates or updates; sets exactly these projects) |
+| `spaces:remove` | id | projects stay, outside any space |
+| `spaces:assign` | project id, space id or null | |
+| `spaces:pickPicture` | none | 64px PNG data URL of a file picked in the native dialog, or null |
+| `ui:setSpace` | space id or null (All) | |
+
+A space's `account` replaces the account of its projects (`shared/spaces.ts`). Each space has its own pane layout: the one on screen is the normal layout state, the others wait in `app/hooks/useScreens.ts`; `lib/screens.ts` moves tabs when projects change space. Terminals of hidden screens stay mounted.
+
 ## Config
 
 `~/Library/Application Support/Fanout/config.json` (`FANOUT_DATA_DIR` overrides, tests only; copied once from the pre-rename `wt-claude` folder by `config/migrateDataDir.ts`, which never touches the old one): `{schemaVersion: 1, projects[], ui, settings}`. Writes are atomic (temp file + rename) via `ConfigStore.update`. New fields are additive and get defaults/validation in `normalize()`, so no schema bump; anything else needs a migration. A corrupt file is renamed `config.json.corrupt-<ts>` and a default is used.

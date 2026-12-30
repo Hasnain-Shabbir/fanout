@@ -15,7 +15,7 @@ async function inspectProject(p: Project, out: CleanupList): Promise<void> {
   const all = await listWorktrees(p.repoPath)
   const main = all.find((w) => w.isMain)
   if (!main) throw new Error('main checkout not found')
-  const baseDir = sessionsDirFor(ctx.store.get().settings, p)
+  const baseDir = sessionsDirFor(ctx.store.get(), p)
   // One at a time: a status of every file in each worktree at once would swamp the disk.
   for (const wt of all.filter((w) => !w.isMain && !w.prunable)) {
     try {

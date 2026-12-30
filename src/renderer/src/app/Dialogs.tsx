@@ -4,6 +4,7 @@ import { GroupPromptDialog } from '../features/groups/GroupPromptDialog'
 import { GroupsDialog } from '../features/groups/GroupsDialog'
 import { HooksDialog } from '../features/hooks/HooksDialog'
 import { GroupDialog } from '../features/projects/GroupDialog'
+import { SpaceDialog } from '../features/spaces/SpaceDialog'
 import { GoToFile } from '../features/gotofile/GoToFile'
 import { worktreeLabel } from '../lib/names'
 import { ProjectSetupDialog } from '../features/projects/ProjectSetupDialog'
@@ -21,7 +22,7 @@ import type { AppModel } from './model'
 import type { Sel, Term } from './types'
 
 export function Dialogs({ m }: { m: AppModel }) {
-  const { config, setConfig, worktrees, setWorktrees, gitStatus, servers, snap, terms, layout, toast, setToast, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, switcher, goToFile, setGoToFile, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, cleanupOpen, setCleanupOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, menu, setMenu, configRef, showError, sel, refreshGit, refreshProject, recheckTools, openTerminal, openPostCreate, closeTerm, termById, reloadConfig, saveWorkspace, openWorkspace, focusTerm, openGroup, closeSwitcher, paneIds, openFileAt, selProject, selWt } = m
+  const { spaceOfProject, spaceFor, setSpaceFor, applySpaces, selectSpace, config, setConfig, worktrees, setWorktrees, gitStatus, servers, snap, terms, layout, toast, setToast, createFor, setCreateFor, removeFor, setRemoveFor, groupFor, setGroupFor, renameFor, setRenameFor, groupsOpen, setGroupsOpen, promptFor, setPromptFor, setupFor, setSetupFor, settingsOpen, setSettingsOpen, tools, switcher, goToFile, setGoToFile, hooksFor, setHooksFor, workspaceOpen, setWorkspaceOpen, serversOpen, setServersOpen, cleanupOpen, setCleanupOpen, workspacesOpen, setWorkspacesOpen, contextFor, setContextFor, menu, setMenu, configRef, showError, sel, refreshGit, refreshProject, recheckTools, openTerminal, openPostCreate, closeTerm, termById, reloadConfig, saveWorkspace, openWorkspace, focusTerm, openGroup, closeSwitcher, paneIds, openFileAt, selProject, selWt } = m
 
   return (
     <>
@@ -95,9 +96,20 @@ export function Dialogs({ m }: { m: AppModel }) {
           }}
         />
       )}
+      {spaceFor && (
+        <SpaceDialog
+          space={spaceFor === 'new' ? null : spaceFor}
+          config={config}
+          onClose={() => setSpaceFor(null)}
+          onError={showError}
+          onSaved={(id) => { setSpaceFor(null); void applySpaces().then(() => { if (spaceFor === 'new') selectSpace(id) }).catch(showError) }}
+          onRemoved={() => { setSpaceFor(null); void applySpaces().catch(showError) }}
+        />
+      )}
       {setupFor && (
         <ProjectSetupDialog
           project={config.projects.find((x) => x.id === setupFor.id) ?? setupFor}
+          spaceName={spaceOfProject(setupFor.id)?.name}
           accounts={config.settings.claudeAccounts}
           defaultAccountName={config.settings.defaultAccountName}
           onClose={() => setSetupFor(null)}
@@ -176,7 +188,7 @@ export function Dialogs({ m }: { m: AppModel }) {
       {workspacesOpen && (
         <WorkspacesDialog
           workspaces={config.workspaces}
-          openTabs={terms.length}
+          openTabs={paneIds.reduce((n, id) => n + layout.panes[id].tabs.length, 0)}
           onSave={saveWorkspace}
           onOpen={openWorkspace}
           onDelete={async (id) => { await window.api.deleteWorkspace(id); await reloadConfig() }}
