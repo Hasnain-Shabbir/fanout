@@ -1,6 +1,6 @@
 import { aggregate } from '@shared/statusRank'
 import type { Project, PtyStatus } from '@shared/types'
-import { BellOff, Bookmark, ChevronRight, Ellipsis, FileText, Folder, FolderOpen, FolderTree, GitBranch, GripVertical, History, Layers, PanelLeft, Pencil, Plus, RefreshCw, Search, Server, Settings as SettingsIcon, Wrench, X } from 'lucide-react'
+import { BellOff, ChevronRight, Ellipsis, FileText, Folder, FolderOpen, GitBranch, GripVertical, History, Layers, PanelLeft, Pencil, Plus, RefreshCw, Search, Wrench, X } from 'lucide-react'
 import { DRAG_MIME, Dot, keyOf, kindIcon } from '../../app/helpers'
 import type { AppModel } from '../../app/model'
 import { Ico, IconButton, Kbd, tintFor } from '../../components/ui/primitives'
@@ -9,11 +9,14 @@ import { sessionLabel, worktreeLabel } from '../../lib/names'
 import { paneOfTerm } from '../../lib/panes'
 import { timeAgo } from '../../lib/time'
 import { groupKey, groupSections } from '../../lib/tree'
+import { AccountBadge } from '../../components/ui/AccountBadge'
+import { ActivityRail } from './ActivityRail'
+import { WorktreePanel } from './WorktreePanel'
 import { GitBadges, ServerBadges, badgeSummary } from './Badges'
 import { RunningStrip } from './RunningStrip'
 
 export function Sidebar({ m }: { m: AppModel }) {
-  const { config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSettingsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setWorkspaceOpen, setServersOpen, setWorkspacesOpen, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, openGroupFiles, requestCloseTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, serverCount, runningRows, stopRunning, cleanUpMissing } = m
+  const { sideView, config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, openGroupFiles, requestCloseTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, runningRows, stopRunning, cleanUpMissing } = m
 
   const renderProject = (p: Project, nested: boolean) => {
     const collapsed = !!config.ui.collapsed[p.id]
@@ -27,6 +30,7 @@ export function Sidebar({ m }: { m: AppModel }) {
             <Ico as={collapsed ? Folder : FolderOpen} size={13} filled strokeWidth={2} />
           </span>
           <span className="project-name" title={p.repoPath}>{p.name}</span>
+          <AccountBadge settings={config.settings} account={p.account} />
           {p.muted && <Ico as={BellOff} size={12} className="muted-ico" />}
           {collapsed && ps && <Dot status={ps} />}
           <span className="row-actions">
@@ -158,12 +162,16 @@ export function Sidebar({ m }: { m: AppModel }) {
   return (
     <>
       {!config.ui.sidebarHidden && (
+        <>
+        <ActivityRail m={m} />
         <aside className="sidebar" style={{ width: sidebarW }}>
           <div className="sb-resize" onMouseDown={startSidebarResize} onDoubleClick={() => { setSidebarW(264); try { localStorage.removeItem('wt.sidebarW') } catch { /* ignore */ } }} title="Drag to resize (double-click to reset)" />
           <div className="sb-top">
             <span className="grow" />
             <IconButton icon={PanelLeft} title="Hide sidebar (⌘B)" onClick={toggleSidebar} />
           </div>
+          {sideView !== 'projects' ? <WorktreePanel m={m} /> : (
+          <>
           <div className="sb-search">
             <button type="button" className="search-btn" data-testid="open-switcher" onClick={() => setSwitcher(true)}>
               <Ico as={Search} size={13} strokeWidth={2} />
@@ -239,17 +247,11 @@ export function Sidebar({ m }: { m: AppModel }) {
             <button type="button" className="foot-btn" data-testid="add-project" title="Add project" aria-label="Add project" onClick={() => void addProject()}>
               <Ico as={Plus} size={13} strokeWidth={2.2} /> <span className="lbl">Add project</span>
             </button>
-            <span className="grow" />
-            <IconButton icon={Bookmark} title="Workspaces: save and reopen this screen" testid="open-workspaces" onClick={() => setWorkspacesOpen(true)} />
-            <span className="srv-btn">
-              <IconButton icon={Server} title="Running servers: see and stop dev servers in every worktree" testid="open-servers" onClick={() => setServersOpen(true)} />
-              {serverCount > 0 && <span className="srv-count" data-testid="servers-count">{serverCount}</span>}
-            </span>
-            <IconButton icon={Layers} title="Groups: one feature across several repos, with shared notes" testid="open-groups" onClick={() => setGroupsOpen(true)} />
-            <IconButton icon={FolderTree} title="Create a .code-workspace with several worktrees" testid="open-workspace" onClick={() => setWorkspaceOpen(true)} />
-            <IconButton icon={SettingsIcon} title="Settings (⌘,)" testid="open-settings" onClick={() => setSettingsOpen(true)} />
           </div>
+          </>
+          )}
         </aside>
+        </>
       )}
     </>
   )

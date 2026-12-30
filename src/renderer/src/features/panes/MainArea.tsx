@@ -3,6 +3,7 @@ import { DRAG_MIME, Dot, STATUS_LABEL, body, frame, pct } from '../../app/helper
 import type { AppModel } from '../../app/model'
 import type { Term } from '../../app/types'
 import fanoutMark from '../../assets/brand/symbol-accent.svg'
+import { AccountBadge } from '../../components/ui/AccountBadge'
 import { Ico, IconButton } from '../../components/ui/primitives'
 import { fmtTok } from '../../lib/format'
 import { closePane, collapseEmpty, equalize, focusPane, moveTab, tileGrid } from '../../lib/panes'
@@ -14,7 +15,7 @@ import { TerminalView } from '../terminal/TerminalView'
 import { PaneHead } from './PaneHead'
 
 export function MainArea({ m }: { m: AppModel }) {
-  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
 
   return (
       <main className="main">
@@ -91,12 +92,13 @@ export function MainArea({ m }: { m: AppModel }) {
                   exits={exits}
                   wtLabel={wtLabel}
                   onActivate={focusTerm}
+                  settings={config.settings}
                   onClose={requestCloseTerm}
                   onRename={renameTerm}
                   onNew={(k) => newInPane(pid, k)}
                   onDiff={() => { const c = contextOf(pid); if (c) openDiff(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
                   onReply={() => { const c = contextOf(pid); if (c) openReply(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
-                  onFiles={() => { const c = contextOf(pid); if (c) openFiles(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
+                  onFiles={() => { const c = contextOf(pid); if (!c) return setToast('Click a worktree in the sidebar first.'); setSideView('explorer'); openFiles(c.p, c.wt, pid) }}
                   onSplit={(dir) => splitPaneWith(pid, dir)}
                   onClosePane={() => updateLayout((l) => closePane(l, pid))}
                   onFocus={() => updateLayout((l) => focusPane(l, pid))}
@@ -124,7 +126,7 @@ export function MainArea({ m }: { m: AppModel }) {
             if (t.kind === 'gfiles' && t.groupId)
               return <GroupFilesView key={t.id} groupId={t.groupId} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'files')
-              return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
+              return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} onActive={(path) => setActiveFile((a) => (a[t.id] === path ? a : { ...a, [t.id]: path }))} onSaved={() => setSaveTick((n) => n + 1)} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'reply')
               return (
                 <ReplyView
@@ -147,6 +149,7 @@ export function MainArea({ m }: { m: AppModel }) {
                   rect={pid ? body(rects[pid]) : {}}
                   onFocusPane={() => focusTerm(t.id)}
                   onError={showError}
+                  request={diffRequest[t.id]}
                   onReveal={(path) => revealInTree(t.id, t.projectId, t.worktreePath, path)}
                   fontFamily={config.settings.fontFamily}
                   fontSize={Math.max(11, config.settings.fontSize - 1)}
@@ -242,6 +245,7 @@ export function MainArea({ m }: { m: AppModel }) {
           {selProject && selWt ? (
             <>
               <span className="sb-proj">{selProject.name}</span>
+              <AccountBadge settings={config.settings} account={activeTerm ? activeTerm.account : selProject.account} />
               <span>branch: {selWt.branch ?? 'detached'}</span>
               {selGit && <span data-testid="git-summary">{selGit.dirty} changed{selGit.upstream ? ` · ↑${selGit.ahead} ↓${selGit.behind}` : ' · no upstream'}</span>}
               {usage && (

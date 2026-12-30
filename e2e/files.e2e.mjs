@@ -1,4 +1,4 @@
-// Files tab: the worktree's tracked + untracked (not ignored) files as a folder tree with git badges; filter; click opens the in-app editor (edit + save); closing kills nothing.
+// Explorer (sidebar) + Files tab (editor): the worktree's tracked + untracked (not ignored) files as a folder tree with git badges; filter; click opens the in-app editor (edit + save); closing kills nothing.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,7 +25,7 @@ try {
   const procsBefore = ptyChildren(pid).length
 
   await page.click('[data-testid="open-files"]')
-  await page.waitForSelector('[data-testid="files-view"][data-visible="true"] [data-testid="fv-folder"]')
+  await page.waitForSelector('[data-testid="fv-explorer"] [data-testid="fv-folder"]')
   check('folders are collapsed by default (leaf not rendered)', (await page.locator('[data-testid="fv-file"][data-path="deep/er/leaf.ts"]').count()) === 0)
   check('top-level files are listed', (await page.locator('[data-testid="fv-file"][data-path="fresh.md"]').count()) === 1 && (await page.locator('[data-testid="fv-file"][data-path="README.md"]').count()) === 1)
   check('ignored folders never show', (await page.locator('[data-path^="ignored-dir"]').count()) === 0)
@@ -55,8 +55,11 @@ try {
   check('Cmd+S saves the file on disk', readFileSync(join(wt, 'deep/er/leaf.ts'), 'utf8').includes('// edited'))
   writeFileSync(join(wt, 'deep/er/leaf.ts'), 'export {}\n') // back to committed, so the changed-only checks below are unaffected
   await page.click('[data-testid="fv-open-vscode"]')
-  await sleep(800)
-  const log = readFileSync(join(sb.root, 'code-args.log'), 'utf8')
+  let log = ''
+  for (let i = 0; i < 100 && !log.includes('leaf.ts'); i++) {
+    await sleep(100)
+    try { log = readFileSync(join(sb.root, 'code-args.log'), 'utf8') } catch { /* not written yet */ }
+  }
   check('the external-editor button still opens VS Code', log.includes('deep/er/leaf.ts'), log)
 
   // Changed folders open by themselves; the changed-only view lists just the changed and new files in their folders.
@@ -80,7 +83,7 @@ try {
   await page.waitForSelector('[data-testid="diff-file-feature/ui/Widget.tsx"]', { timeout: 10000 })
   await page.click('[data-testid="diff-file-feature/ui/Widget.tsx"]')
   await page.click('[data-testid="diff-reveal"]')
-  await page.waitForSelector('[data-testid="files-view"][data-visible="true"] [data-testid="fv-file"][data-path="feature/ui/Widget.tsx"][data-selected="true"]', { timeout: 10000 })
+  await page.waitForSelector('[data-testid="fv-explorer"] [data-testid="fv-file"][data-path="feature/ui/Widget.tsx"][data-selected="true"]', { timeout: 10000 })
   check('"Show in tree" opens the tree on that file, selected', true)
 
   await page.click('.tab[data-kind="files"] .tab-x')
