@@ -20,14 +20,36 @@ A new feature, the same day:
 
 8. I don't know which file to review first. I want to review a change flow by flow, later with the UI beside the code. Full note: [FLOW_REVIEW.md](FLOW_REVIEW.md).
 
-All feedback stays in this file until it is built. More chat UI feedback will follow after more use.
+All feedback stays in this file until it is built.
+
+## Chat and app feedback after more use (2026-12-29)
+
+9. The chat hangs: Claude has finished but it still says it is working.
+10. It shows wrong information.
+11. It doesn't show what is going on.
+12. It asks for permission a lot, even after I allowed it.
+13. The Stop button doesn't stop the running work.
+14. It should have a mic button (same as item 5, C3).
+15. It should have an option to upload an image.
+16. An uploaded image should open in full view when clicked.
+17. Chat history should be kept.
+18. One shared place to clean up all worktrees, with a button to delete them even with untracked changes.
+19. Opening a chat should have some fanout animation.
+20. Cool brand animations to use across the app.
+
+From reading the code (not reproduced yet):
+- 9, 13: `ChatManager` counts one expected reply per message sent. If Claude answers a message queued during a turn together with another, only one reply comes back and the chat stays "working", also after Stop.
+- 11: the chat shows only "Claude is working…". Subagent activity is dropped in `chat/normalize.ts`; there is no current step, elapsed time or queued-message mark.
+- 12: "Allow for this session" keeps only the narrow rule Claude suggests, in that one chat.
+- 15: built in C2 (picture button under the message box); confirm it shows in the installed app.
+- 10: needs an example or a screenshot.
 
 ## Already there
 ⌘⇧P quick switcher, ⌘J next session that needs input, ⌘1–9, status dots, saved workspaces (by hand), History per worktree, the Changes view with a whole-branch mode.
 
 ## Plan, in build order
 
-Order: C1, C2, S1, F1, C3, N1, F2, S2, N2, N3, then F3 and F4. F1 to F4 are the stages in [FLOW_REVIEW.md](FLOW_REVIEW.md).
+Order: R1, R2, R3, H1, S1, W1, C3, F1, N1, A1, F2, S2, N2, N3, then F3 and F4. F1 to F4 are the stages in [FLOW_REVIEW.md](FLOW_REVIEW.md).
 
 ### C1. Slash commands in chat (item 7): built 2026-12-29, awaiting a real-use try
 Checked 2026-12-29 with the real CLI (2.1.325) through the SDK, without a login: it lists 48 commands for an empty account, and `/context` and `/usage` return output. `/help` answers "isn't available in this environment". Not yet reproduced in the app's own chat view.
@@ -42,7 +64,32 @@ Gaps: no `/` menu in the composer; some command messages are dropped by `chat/no
 - Type, size and count checked in main; never logged or stored.
 - Done when: a pasted screenshot gets an answer about its contents.
 
-### C3. Voice input (item 5)
+### R1. The chat tells the truth (items 9, 10, 11, 13): 9, 11, 13 built 2026-12-29, awaiting a real-use try
+Cause, reproduced with the real CLI (2.1.325) and a fake model server: queued messages are answered in one result, so the app's count never reached zero; Stop ended only the current turn, so queued messages ran next. Item 10 still needs an example.
+- Working and idle follow what Claude reports, not a count of messages; Stop always ends the turn and drops queued messages.
+- Show the current step, subagent activity, elapsed time and queued messages.
+- Done when: a message sent mid-turn and a Stop mid-turn both leave the chat idle, covered by tests.
+
+### R2. Fewer permission prompts (item 12)
+- Find which prompts repeat, then make "Allow for this session" cover them and say what it will allow.
+- Stays in memory only, never written to a settings file.
+
+### R3. Images open in full view (item 16)
+- Click a thumbnail, sent or not yet sent, to see it full size; Esc closes.
+
+### H1. Chat history (item 17)
+- A list of this worktree's past chats; reopen one with its messages and continue it.
+- Reads the sessions Claude already stores; the app keeps no copy of conversation text.
+
+### W1. Worktree cleanup (item 18)
+- One screen with every worktree of every project: changed and untracked counts, unpushed commits, running sessions, last used.
+- Select several and delete, including ones with untracked changes. That loss is permanent, so the confirmation names the files. The main checkout is never offered.
+
+### A1. Brand animations (items 19, 20)
+- A fanout motion (one line branching into many) for a new chat, the working state, a new worktree and empty screens.
+- To choose from a few samples first. Plays once or only while working, respects reduced motion, idle CPU stays near zero.
+
+### C3. Voice input (items 5, 14)
 - The VS Code extension's dictation needs a claude.ai login and is part of Anthropic's own clients. No way for an SDK app to use it was found in the SDK types.
 - The browser speech API is reported not to work in Electron.
 - Today: macOS Dictation in the message box (not yet tried in Fanout).
