@@ -4,6 +4,12 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Added
+- Explorer file operations: new file and folder, rename, move by dragging, duplicate, move to Trash, copy path, reveal in Finder, and a right-click menu. Open editor tabs and unsaved edits follow a rename or move, and are kept when a file is trashed.
+
+### Fixed
+- The editor refuses files inside `.git` in any letter case.
+
 ## [0.2.0]
 
 First public release (0.1.0 was only used internally and was never published).
