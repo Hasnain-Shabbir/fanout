@@ -287,6 +287,8 @@ The speech-bubble button in a pane's header (or **New chat** in a worktree's men
 
 Commands that need a terminal, such as `/resume` or `/login`, answer that they are not available here.
 
+While Claude works, the line under the conversation shows the current step, the time so far and any running subagents. A message you send meanwhile is marked **Queued** until Claude takes it. **Stop** (or Esc) ends the work, including subagents, and drops queued messages.
+
 Not there yet: `@` file mentions, a mic, and reopening an earlier chat (use a terminal's History for that). Chats are not saved in workspaces, extra `claude` arguments from Settings apply to terminals only, and `/login` has to be done in a terminal.
 
 ## Two Claude accounts

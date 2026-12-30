@@ -48,3 +48,34 @@ describe('command messages', () => {
     expect(n({ type: 'system', subtype: 'local_command_output', content: 'done', uuid: 'x' })).toMatchObject([{ item: { kind: 'assistant', id: 'local-x', text: 'done' } }])
   })
 })
+
+describe('turn state', () => {
+  const state = (s: string) => ({ type: 'system', subtype: 'session_state_changed', state: s })
+  const result = (extra: object = {}) => ({ type: 'result', subtype: 'success', ...extra })
+
+  it('follows what the CLI reports, not the number of results', () => {
+    const n = createNormalizer('/w')
+    expect(n(state('running'))).toEqual([{ type: 'state', state: 'working' }])
+    expect(n(state('requires_action'))).toEqual([{ type: 'state', state: 'working' }])
+    expect(n(result({ queued_turn_count: 0 }))).toEqual([])
+    expect(n(state('idle'))).toEqual([{ type: 'state', state: 'idle' }])
+  })
+  it('without those reports, stays working while messages are queued', () => {
+    const n = createNormalizer('/w')
+    expect(n(result({ queued_turn_count: 2 }))).toEqual([])
+    expect(n(result({ queued_turn_count: 0 }))).toEqual([{ type: 'state', state: 'idle' }])
+  })
+  it('reports a stop as a stop, not as an error', () => {
+    const out = createNormalizer('/w')({ type: 'result', subtype: 'error_during_execution', terminal_reason: 'aborted_tools', errors: ['[ede] internal'] })
+    expect(out[0]).toMatchObject({ item: { kind: 'notice', text: 'Stopped.' } })
+    expect(out[0]).not.toHaveProperty('item.error')
+  })
+  it('tracks subagents and leaves background shell commands out', () => {
+    const n = createNormalizer('/w')
+    const task = (subtype: string, extra: object) => n({ type: 'system', subtype, task_id: 'a', ...extra })
+    expect(n({ type: 'system', subtype: 'task_started', task_id: 'sh', task_type: 'local_bash', description: 'dev server' })).toEqual([])
+    expect(task('task_started', { task_type: 'local_agent', description: 'look around' })).toEqual([{ type: 'task', task: { id: 'a', label: 'look around' } }])
+    expect(task('task_progress', { description: 'look around', last_tool_name: 'Read' })).toMatchObject([{ task: { lastTool: 'Read' } }])
+    expect(task('task_notification', { status: 'completed' })).toEqual([{ type: 'taskDone', id: 'a' }])
+  })
+})

@@ -15,6 +15,12 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 
 - The file tree moved from the Files tab into the sidebar; the Files tab is now the editor.
 
+### Fixed
+
+- Chat no longer stays on "working" when Claude answers several messages in one reply.
+- Stop in chat now also drops queued messages and running subagents, and is not shown as an error.
+- Chat shows the current step, elapsed time, running subagents and which messages are queued.
+
 ## [0.2.0]
 
 First public release (0.1.0 was only used internally and was never published).

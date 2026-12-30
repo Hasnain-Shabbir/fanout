@@ -44,6 +44,7 @@ export const ChatEntry = memo(function ChatEntry({ item }: { item: ChatItem }) {
       <div className="chat-user" data-testid="chat-user">
         {item.images && <div className="chat-thumbs">{item.images.map((image, i) => <span key={i} className="chat-thumb"><img src={imageSrc(image)} alt={`Attached image ${i + 1}`} /></span>)}</div>}
         {item.text}
+        {item.pending && <div className="chat-pending" data-testid="chat-pending">{item.pending === 'queued' ? 'Queued' : 'Not sent: stopped before Claude read it'}</div>}
       </div>
     )
   if (item.kind === 'notice') return <div className={`chat-notice ${item.error ? 'error' : ''}`} data-testid="chat-notice">{item.text}</div>

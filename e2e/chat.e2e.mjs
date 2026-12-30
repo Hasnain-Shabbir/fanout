@@ -54,6 +54,15 @@ try {
   check('messages survive switching tabs', (await page.locator('[data-testid="chat-user"]').count()) === 3)
 
   const input = '[data-testid="chat-input"]'
+  await send('take your time')
+  await send('and this too')
+  await page.waitForSelector('[data-testid="chat-pending"] >> text=Queued')
+  check('a message sent mid-turn is shown as queued', (await page.textContent('[data-testid="chat-working"]')).includes('Claude is working… · '))
+  await page.click('[data-testid="chat-stop"]')
+  await page.waitForSelector('[data-testid="chat-working"]', { state: 'detached' })
+  check('Stop ends the turn and drops the queued message', (await page.textContent('[data-testid="chat-pending"]')).startsWith('Not sent'))
+  check('a stop is not shown as an error', (await page.locator('[data-testid="chat-notice"] >> text=Stopped.').count()) === 1 && (await page.locator('.chat-notice.error').count()) === 0)
+
   // A real PNG, made large enough that it has to be scaled down.
   const png = await page.evaluate(() => {
     const c = document.createElement('canvas')

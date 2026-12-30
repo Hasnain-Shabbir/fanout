@@ -26,11 +26,36 @@ export function createNormalizer(cwd: string): (message: unknown) => ChatEvent[]
   let current = ''
   let notices = 0
   let lastText = ''
+  // Once the CLI reports running/idle itself, that is the truth: one result can answer several messages,
+  // and a background subagent can start a turn nobody sent.
+  let reportsState = false
+  const tasks = new Set<string>()
 
   return (message) => {
     const m = (message ?? {}) as Record<string, any>
     if (m.parent_tool_use_id) return []
     if (m.type === 'system' && m.subtype === 'init') return [{ type: 'session', sessionId: String(m.session_id), model: String(m.model ?? '') }]
+    if (m.type === 'system' && m.subtype === 'session_state_changed') {
+      reportsState = true
+      return [{ type: 'state', state: m.state === 'idle' ? 'idle' : 'working' }]
+    }
+    if (m.type === 'command_lifecycle') {
+      const state = m.state === 'queued' || m.state === 'started' || m.state === 'cancelled' ? m.state : null
+      return state ? [{ type: 'delivery', id: String(m.command_uuid), state }] : []
+    }
+    if (m.type === 'system' && String(m.subtype).startsWith('task_')) {
+      const id = String(m.task_id)
+      // Background shell commands are tasks too, but they do not keep Claude busy.
+      if (m.subtype === 'task_started' && (m.task_type === 'local_agent' || m.task_type === 'local_workflow') && !m.ambient) tasks.add(id)
+      if (!tasks.has(id)) return []
+      const over = m.subtype === 'task_notification' || ['completed', 'failed', 'killed'].includes(m.patch?.status)
+      if (over) {
+        tasks.delete(id)
+        return [{ type: 'taskDone', id }]
+      }
+      if (m.subtype === 'task_updated') return []
+      return [{ type: 'task', task: { id, label: cap(String(m.description ?? ''), 200), ...(m.last_tool_name ? { lastTool: String(m.last_tool_name) } : {}) } }]
+    }
     if (m.type === 'conversation_reset') return [{ type: 'reset' }]
     if (m.type === 'system' && m.subtype === 'compact_boundary') {
       const before = Number(m.compact_metadata?.pre_tokens)
@@ -61,13 +86,15 @@ export function createNormalizer(cwd: string): (message: unknown) => ChatEvent[]
     }
     if (m.type === 'result') {
       const out: ChatEvent[] = []
-      if (m.subtype !== 'success' || m.is_error) {
+      if (String(m.terminal_reason).startsWith('aborted')) out.push({ type: 'item', item: { kind: 'notice', id: `notice-${notices++}`, text: 'Stopped.' } })
+      else if (m.subtype !== 'success' || m.is_error) {
         const why = typeof m.result === 'string' && m.result ? m.result : Array.isArray(m.errors) && m.errors.length ? m.errors.join('\n') : String(m.subtype)
         // The CLI often says the same thing as a reply first (e.g. "Not logged in"): show it once.
         if (why !== lastText) out.push({ type: 'item', item: { kind: 'notice', id: `notice-${notices++}`, text: cap(why, MAX_OUTPUT), error: true } })
         if (why.includes('/login')) out.push({ type: 'item', item: { kind: 'notice', id: `notice-${notices++}`, text: 'To log in, start a Claude session in a terminal for this project and type /login there, then open a new chat.' } })
       }
-      out.push({ type: 'state', state: 'idle' })
+      // Older CLIs only: a result ends the work unless more of the user's messages are waiting.
+      if (!reportsState && !(m.queued_turn_count > 0)) out.push({ type: 'state', state: 'idle' })
       return out
     }
     return []

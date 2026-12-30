@@ -6,6 +6,10 @@
 .chat-column .md { max-width: none; margin: 0; font-size: 14px; min-width: 0; }
 .chat-column .md > :last-child { margin-bottom: 0; }
 .chat-empty, .chat-working { margin: 0; color: var(--dim); }
+.chat-working { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chat-activity, .chat-task { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-task { padding-left: 17px; font-size: 12.5px; }
+.chat-pending { margin-top: 4px; font-size: 12px; color: var(--dim); }
 .chat-user { background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px; padding: 9px 12px; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-assistant { display: flex; gap: 10px; }
 .chat-bullet { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--faint); }

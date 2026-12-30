@@ -5,6 +5,7 @@ import { Ico } from '../../components/ui/primitives'
 import { chatStatusOf } from '../../lib/chatStatus'
 import { ChatEntry } from './ChatItems'
 import { ChatRequestCard } from './ChatRequestCard'
+import { ChatWorking } from './ChatWorking'
 import { Composer } from './Composer'
 import { useAttachments } from './useAttachments'
 import { useChat } from './useChat'
@@ -38,6 +39,8 @@ export function ChatView({ chatId, account, visible, focused, rect, onFocusPane,
   }, [chat.items, chat.requests, visible])
 
   const working = chat.state === 'working'
+  const since = useRef(0)
+  since.current = working ? since.current || Date.now() : 0
   return (
     <div className="chatview" data-testid="chat-view" style={{ ...rect, display: visible ? 'flex' : 'none' }} onMouseDown={onFocusPane}
       onDragOver={(e) => {
@@ -71,7 +74,7 @@ export function ChatView({ chatId, account, visible, focused, rect, onFocusPane,
           {chat.items.length === 0 && <p className="chat-empty">Ask Claude about this worktree.</p>}
           {chat.items.map((item) => <ChatEntry key={item.id} item={item} />)}
           {chat.requests.map((r) => <ChatRequestCard key={r.id} request={r} onAnswer={(a) => answer(r, a)} />)}
-          {working && !chat.requests.length && <div className="chat-working" data-testid="chat-working">Claude is working…</div>}
+          {visible && working && !chat.requests.length && <ChatWorking chat={chat} since={since.current} />}
         </div>
       </div>
       <Composer

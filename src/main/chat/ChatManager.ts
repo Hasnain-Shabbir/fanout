@@ -29,7 +29,8 @@ interface Chat {
   abort: AbortController
   query: ReturnType<QueryFn>
   pending: Map<string, Pending>
-  turns: number
+  working: boolean
+  tasks: Set<string>
 }
 
 /** A queue the SDK reads user messages from; `null` ends the input, which ends the session. */
@@ -87,7 +88,8 @@ export class ChatManager {
 
     const options: Options = {
       cwd: opts.cwd,
-      env: opts.env,
+      // Without this the CLI does not say when it is running or idle.
+      env: { ...opts.env, CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1' },
       pathToClaudeCodeExecutable: opts.binary,
       // The same behaviour and settings files as `claude` in a terminal.
       systemPrompt: { type: 'preset', preset: 'claude_code' },
@@ -99,7 +101,7 @@ export class ChatManager {
       ...(opts.model ? { model: opts.model } : {}),
       ...(opts.resume ? { resume: opts.resume } : {})
     }
-    const chat: Chat = { projectId: opts.projectId, cwd: opts.cwd, push: input.push, abort, pending, turns: 0, query: run({ prompt: input.read(), options }) }
+    const chat: Chat = { projectId: opts.projectId, cwd: opts.cwd, push: input.push, abort, pending, working: false, tasks: new Set(), query: run({ prompt: input.read(), options }) }
     this.chats.set(id, chat)
     void this.consume(id, chat)
     return id
@@ -112,10 +114,11 @@ export class ChatManager {
       for await (const message of chat.query) {
         if (!this.chats.has(id)) return
         for (const e of normalize(message)) {
-          if (e.type === 'state' && e.state === 'idle') {
-            chat.turns = Math.max(0, chat.turns - 1)
-            if (chat.turns > 0) continue // a queued message is still to be answered
-            this.onAttention(chat.projectId, chat.cwd, 'finished')
+          if (e.type === 'task') chat.tasks.add(e.task.id)
+          if (e.type === 'taskDone') chat.tasks.delete(e.id)
+          if (e.type === 'state') {
+            if (e.state === 'idle' && chat.working) this.onAttention(chat.projectId, chat.cwd, 'finished')
+            chat.working = e.state === 'working'
           }
           this.onEvent(id, e)
         }
@@ -137,7 +140,7 @@ export class ChatManager {
   send(id: string, text: string, images: ChatImage[] = []): void {
     const chat = this.get(id)
     const uuid = randomUUID()
-    chat.turns++
+    chat.working = true
     this.onEvent(id, { type: 'item', item: { kind: 'user', id: uuid, text, ...(images.length ? { images } : {}) } })
     this.onEvent(id, { type: 'state', state: 'working' })
     const content = images.length
@@ -171,8 +174,14 @@ export class ChatManager {
     this.onEvent(id, { type: 'requestDone', id: requestId })
   }
 
+  /** Stop means everything: the current turn, the messages waiting behind it and running subagents. */
   async interrupt(id: string): Promise<void> {
-    await this.get(id).query.interrupt()
+    const chat = this.get(id)
+    const tasks = [...chat.tasks]
+    // The SDK passes `cancelQueued` through but does not declare it.
+    await (chat.query as unknown as { interrupt: (o: { cancelQueued: boolean }) => Promise<unknown> }).interrupt({ cancelQueued: true })
+    // A task may already have ended with the turn.
+    await Promise.all(tasks.map((t) => chat.query.stopTask(t).catch(() => {})))
   }
 
   async setMode(id: string, mode: ChatMode): Promise<void> {

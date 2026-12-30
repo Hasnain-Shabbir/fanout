@@ -29,3 +29,24 @@ describe('applyChatEvent', () => {
     expect(s.requests).toEqual([])
   })
 })
+
+describe('queued messages and stop', () => {
+  const user: ChatEvent = { type: 'item', item: { kind: 'user', id: 'u', text: 'hi' } }
+  const delivery = (state: 'queued' | 'started' | 'cancelled'): ChatEvent => ({ type: 'delivery', id: 'u', state })
+  const pending = (events: ChatEvent[]) => (run([user, ...events]).items[0] as { pending?: string }).pending
+
+  it('marks a waiting message until Claude takes it, and one that Stop dropped', () => {
+    expect(pending([delivery('queued')])).toBe('queued')
+    expect(pending([delivery('queued'), delivery('started')])).toBeUndefined()
+    expect(pending([delivery('queued'), delivery('cancelled')])).toBe('cancelled')
+    expect(pending([delivery('queued'), delivery('started'), delivery('cancelled')])).toBeUndefined()
+  })
+  it('leaves nothing running once idle', () => {
+    const s = run([
+      { type: 'item', item: { kind: 'tool', id: 't', name: 'Bash', summary: 'ls', status: 'running' } },
+      { type: 'task', task: { id: 'a', label: 'x' } },
+      { type: 'state', state: 'idle' }
+    ])
+    expect([(s.items[0] as { status: string }).status, s.tasks]).toEqual(['error', []])
+  })
+})

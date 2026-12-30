@@ -65,3 +65,52 @@ describe('ChatManager', () => {
     expect(() => manager.send(id, 'again')).toThrow(/ended/)
   })
 })
+
+describe('ChatManager turn state', () => {
+  /** Plays back scripted CLI messages and records what Stop asked for. */
+  async function scripted() {
+    const out: unknown[] = []
+    let wake = () => {}
+    const interrupt = vi.fn(async () => undefined)
+    const stopTask = vi.fn(async () => undefined)
+    const run = (() => {
+      const gen = (async function* () {
+        for (;;) {
+          while (!out.length) await new Promise<void>((r) => (wake = r))
+          yield out.shift()
+        }
+      })()
+      return Object.assign(gen, { interrupt, stopTask })
+    }) as unknown as QueryFn
+    const events: ChatEvent[] = []
+    const attention = vi.fn()
+    const manager = new ChatManager(async () => run, (_id, e) => events.push(e), attention)
+    const id = await manager.start({ projectId: 'p', cwd: '/w', binary: '/bin/claude', env: {} })
+    const emit = async (...messages: unknown[]) => {
+      out.push(...messages)
+      wake()
+      await tick()
+    }
+    const state = () => events.flatMap((e) => (e.type === 'state' ? [e.state] : [])).at(-1)
+    return { manager, id, emit, state, attention, interrupt, stopTask }
+  }
+  const running = { type: 'system', subtype: 'session_state_changed', state: 'running' }
+  const idle = { type: 'system', subtype: 'session_state_changed', state: 'idle' }
+
+  it('goes idle when one reply answers several messages, and notifies once', async () => {
+    const { manager, id, emit, state, attention } = await scripted()
+    manager.send(id, 'one')
+    manager.send(id, 'two')
+    await emit(running, { type: 'result', subtype: 'success', queued_turn_count: 0 }, idle, idle)
+    expect(state()).toBe('idle')
+    expect(attention).toHaveBeenCalledTimes(1)
+  })
+  it('stops the turn, the queued messages and running subagents', async () => {
+    const { manager, id, emit, interrupt, stopTask } = await scripted()
+    manager.send(id, 'go')
+    await emit(running, { type: 'system', subtype: 'task_started', task_id: 'a', task_type: 'local_agent', description: 'x' })
+    await manager.interrupt(id)
+    expect(interrupt).toHaveBeenCalledWith({ cancelQueued: true })
+    expect(stopTask).toHaveBeenCalledWith('a')
+  })
+})
