@@ -22,7 +22,7 @@ export function WorktreePanel({ m }: { m: AppModel }) {
   const key = keyOf({ projectId: selProject.id, path: selWt.path })
   const filesTab = terms.find((t) => t.kind === 'files' && t.projectId === selProject.id && t.worktreePath === selWt.path)
   // Opening from the sidebar keeps a running terminal visible: the file or diff goes beside it.
-  const besideOf = activeTerm && (activeTerm.kind === 'claude' || activeTerm.kind === 'shell') ? activeTerm.id : undefined
+  const besideOf = activeTerm && (activeTerm.kind === 'claude' || activeTerm.kind === 'shell' || activeTerm.kind === 'chat') ? activeTerm.id : undefined
   const refreshKey = `${selGit?.dirty ?? ''}:${selGit?.ahead ?? ''}:${saveTick}`
   return (
     <div className="side-panel">

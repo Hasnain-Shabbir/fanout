@@ -32,7 +32,7 @@ try {
 
   await page.locator('[data-testid="pane-more"]').first().click()
   await page.waitForSelector('[data-testid="pm-shell"]')
-  check('the ⋯ menu offers shell, changes, reply, files and splits', (await page.locator('[data-testid^="pm-"]').count()) === 6)
+  check('the ⋯ menu offers chat, shell, changes, reply, files and splits', (await page.locator('[data-testid^="pm-"]').count()) === 7)
   await page.click('[data-testid="pm-shell"]')
   await page.waitForFunction(() => document.querySelectorAll('.tab.shell').length === 1)
   check('a menu action works (New shell)', true)

@@ -51,6 +51,7 @@ export function registerGit(): void {
     const { p } = await knownWorktree(projectId, input.path)
     const res = await removeWorktree({ repoPath: p.repoPath, ...input })
     ctx.ptys.killForWorktree(input.path)
+    ctx.chats.closeFor(input.path)
     await refreshProjectWorkspace(p)
     return res
   })

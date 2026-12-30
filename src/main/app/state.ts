@@ -3,6 +3,7 @@ import type { ConfigStore } from '../config/store'
 import type { Notifier } from '../notify/notify'
 import type { TrayIcon } from '../notify/tray'
 import type { PtyManager } from '../pty/PtyManager'
+import type { ChatManager } from '../chat/ChatManager'
 import type { StatusService } from '../status/service'
 import type { EventsWatcher } from '../hooks/files'
 import type { PtyStatus } from '../../shared/types'
@@ -16,6 +17,7 @@ export const ctx = {
   store: undefined as unknown as ConfigStore,
   ptys: undefined as unknown as PtyManager,
   status: undefined as unknown as StatusService,
+  chats: undefined as unknown as ChatManager,
   notifier: undefined as unknown as Notifier,
   tray: undefined as unknown as TrayIcon,
   hookWatcher: null as EventsWatcher | null,

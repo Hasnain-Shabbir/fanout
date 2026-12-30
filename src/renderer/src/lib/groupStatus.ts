@@ -8,7 +8,7 @@ export interface GroupTerm {
   id: string
   projectId: string
   worktreePath: string
-  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files' | 'gfiles'
+  kind: 'claude' | 'shell' | 'chat' | 'diff' | 'reply' | 'files' | 'gfiles'
   groupId?: string
 }
 

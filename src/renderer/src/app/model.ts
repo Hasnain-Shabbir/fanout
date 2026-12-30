@@ -1,6 +1,6 @@
 import { aggregate } from '@shared/statusRank'
 import type { Config, Project, PtyStatus, Worktree } from '@shared/types'
-import { Bell, BellOff, BookOpenText, Code, Columns2, CopyPlus, ExternalLink, GitCompare, Globe, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench } from 'lucide-react'
+import { Bell, BellOff, BookOpenText, Code, Columns2, CopyPlus, ExternalLink, GitCompare, Globe, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench, MessagesSquare } from 'lucide-react'
 import { menuAt } from '../components/ui/primitives'
 import type { MenuItem } from '../components/ui/primitives'
 import type { RunningRow } from '../features/sidebar/RunningStrip'
@@ -13,7 +13,7 @@ import type { M6 } from './hooks/useShortcuts'
 
 /** Values derived from the hook state once the config is loaded (plain function: no hooks, safe after the early return). */
 export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
-  const { config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, setToast, showError, refreshGit, refreshProject, openTerminal, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
+  const { config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, setToast, showError, refreshGit, refreshProject, openTerminal, openChat, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
 
   const wtStatus = (p: Project, wt: Worktree) => snap.worktree[keyOf({ projectId: p.id, path: wt.path })]
   const projectStatus = (p: Project) => aggregate((worktrees[p.id] ?? []).map((w) => wtStatus(p, w)).filter((s): s is PtyStatus => !!s))
@@ -70,6 +70,7 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
     ]),
     { sep: true },
     { label: 'View changes', icon: GitCompare, hint: '⇧⌘D', testid: 'wt-diff', onClick: () => openDiff(p, wt) },
+    { label: 'New chat', icon: MessagesSquare, testid: 'wt-chat', onClick: () => void openChat(p, wt) },
     { label: 'Read latest reply', icon: BookOpenText, testid: 'wt-reply', onClick: () => openReply(p, wt) },
     { label: 'Open in VS Code', icon: Code, hint: '⇧⌘O', onClick: () => void openEditor(p, wt) },
     { label: 'Reveal in Finder', icon: ExternalLink, onClick: () => void window.api.reveal(p.id, wt.path).catch(showError) },
