@@ -1,4 +1,4 @@
-import { ChevronRight, Code, Equal, FolderGit2, FolderTree, Layers, LayoutGrid, PanelLeft, Sparkles, SquareTerminal, X } from 'lucide-react'
+import { ChevronRight, Code, Equal, FolderGit2, FolderTree, Layers, LayoutGrid, MessagesSquare, PanelLeft, Sparkles, SquareTerminal, X } from 'lucide-react'
 import { DRAG_MIME, Dot, STATUS_LABEL, body, frame, pct } from '../../app/helpers'
 import type { AppModel } from '../../app/model'
 import type { Term } from '../../app/types'
@@ -7,6 +7,7 @@ import { AccountBadge } from '../../components/ui/AccountBadge'
 import { Ico, IconButton } from '../../components/ui/primitives'
 import { fmtTok } from '../../lib/format'
 import { closePane, collapseEmpty, equalize, focusPane, moveTab, tileGrid } from '../../lib/panes'
+import { ChatView } from '../chat/ChatView'
 import { ChangesView } from '../diff/ChangesView'
 import { FilesView } from '../files/FilesView'
 import { GroupFilesView } from '../groups/GroupFilesView'
@@ -15,7 +16,7 @@ import { TerminalView } from '../terminal/TerminalView'
 import { PaneHead } from './PaneHead'
 
 export function MainArea({ m }: { m: AppModel }) {
-  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, newChatInPane, chatToTerminal, setChatStatus, refreshGit, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
 
   return (
       <main className="main">
@@ -96,6 +97,7 @@ export function MainArea({ m }: { m: AppModel }) {
                   onClose={requestCloseTerm}
                   onRename={renameTerm}
                   onNew={(k) => newInPane(pid, k)}
+                  onChat={() => newChatInPane(pid)}
                   onDiff={() => { const c = contextOf(pid); if (c) openDiff(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
                   onReply={() => { const c = contextOf(pid); if (c) openReply(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
                   onFiles={() => { const c = contextOf(pid); if (!c) return setToast('Click a worktree in the sidebar first.'); setSideView('explorer'); openFiles(c.p, c.wt, pid) }}
@@ -113,6 +115,7 @@ export function MainArea({ m }: { m: AppModel }) {
                     <span>{config.projects.length === 0 ? 'Add a project, then click a worktree to start Claude.' : 'Click a worktree, or drop a tab or worktree here.'}</span>
                     <span className="row">
                       <button type="button" onClick={() => newInPane(pid, 'claude')}><Ico as={Sparkles} size={13} /> New Claude session</button>
+                      <button type="button" data-testid="empty-chat" onClick={() => newChatInPane(pid)}><Ico as={MessagesSquare} size={13} /> New chat</button>
                       <button type="button" onClick={() => newInPane(pid, 'shell')}><Ico as={SquareTerminal} size={13} /> New shell</button>
                     </span>
                   </div>
@@ -125,6 +128,22 @@ export function MainArea({ m }: { m: AppModel }) {
             const visible = !!pid && layout.panes[pid].active === t.id
             if (t.kind === 'gfiles' && t.groupId)
               return <GroupFilesView key={t.id} groupId={t.groupId} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
+            if (t.kind === 'chat')
+              return (
+                <ChatView
+                  key={t.id}
+                  chatId={t.id}
+                  account={<AccountBadge settings={config.settings} account={t.account} />}
+                  visible={visible}
+                  focused={t.id === activeId}
+                  rect={pid ? body(rects[pid]) : {}}
+                  onFocusPane={() => focusTerm(t.id)}
+                  onError={showError}
+                  onStatus={(status) => setChatStatus((s) => (s[t.id] === status ? s : { ...s, [t.id]: status }))}
+                  onTurnEnd={() => void refreshGit(t.projectId)}
+                  onContinueInTerminal={(sessionId) => void chatToTerminal(t, sessionId)}
+                />
+              )
             if (t.kind === 'files')
               return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} onActive={(path) => setActiveFile((a) => (a[t.id] === path ? a : { ...a, [t.id]: path }))} onSaved={() => setSaveTick((n) => n + 1)} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'reply')

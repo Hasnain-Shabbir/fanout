@@ -89,13 +89,41 @@ export function useTerminals(m: M2) {
     if (open) void refreshSessions(p.id, wt.path)
   }
 
+  /** A new chat tab (Agent SDK, project's account). Claude only starts working on the first message. */
+  const openChat = useCallback(
+    async (p: Project, wt: Worktree, paneId?: string) => {
+      try {
+        const id = await window.api.chat.start(p.id, wt.path)
+        const n = termsRef.current.filter((t) => t.kind === 'chat' && t.projectId === p.id && t.worktreePath === wt.path).length
+        termsRef.current = [...termsRef.current, { id, projectId: p.id, worktreePath: wt.path, kind: 'chat', title: n ? `chat ${n + 1}` : 'chat', account: p.account }]
+        setTerms(termsRef.current)
+        updateLayout((l) => addTab(l, id, paneId))
+      } catch (e) {
+        showError(e)
+      }
+    },
+    [showError, updateLayout]
+  )
+
+  /** Carry a chat's conversation on in a terminal, in the same pane. */
+  const chatToTerminal = async (t: Term, sessionId: string) => {
+    const c = target(t.projectId, t.worktreePath)
+    if (!c) return
+    const paneId = paneOfTerm(layoutRef.current, t.id) ?? undefined
+    if (await openTerminal(c.p, c.wt, 'claude', true, { mode: 'resume', id: sessionId }, t.title, paneId)) closeTerm(t.id)
+  }
+
   // Clicking a notification focuses that worktree.
   useEffect(
     () =>
       window.api.onNotifyFocus((projectId, path) => {
         const p = configRef.current?.projects.find((x) => x.id === projectId)
         const wt = worktreesRef.current[projectId]?.find((w) => w.path === path)
-        if (p && wt) void openTerminal(p, wt, 'claude')
+        if (!p || !wt) return
+        const here = termsRef.current.filter((t) => t.projectId === projectId && t.worktreePath === path)
+        const chat = here.find((t) => t.kind === 'chat')
+        if (chat && !here.some((t) => t.kind === 'claude')) updateLayout((l) => (paneOfTerm(l, chat.id) ? activateTerm(l, chat.id) : addTab(l, chat.id)))
+        else void openTerminal(p, wt, 'claude')
       }),
     [openTerminal]
   )
@@ -202,7 +230,8 @@ export function useTerminals(m: M2) {
     if (dirtyGfiles.current.has(id) && !window.confirm('This tab has unsaved edits. Close it and lose them?')) return
     dirtyGfiles.current.delete(id)
     const k = termsRef.current.find((t) => t.id === id)?.kind
-    if (k !== 'diff' && k !== 'reply' && k !== 'files' && k !== 'gfiles') window.api.pty.kill(id)
+    if (k === 'chat') void window.api.chat.close(id).catch(showError)
+    else if (k !== 'diff' && k !== 'reply' && k !== 'files' && k !== 'gfiles') window.api.pty.kill(id)
     termsRef.current = termsRef.current.filter((t) => t.id !== id)
     setTerms(termsRef.current)
     updateLayout((l) => collapseEmpty(removeTerm(l, id)))
@@ -216,7 +245,7 @@ export function useTerminals(m: M2) {
     closeTerm(id)
   }
 
-  return { openTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openFileAt, openDiffAt, diffRequest, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
+  return { openTerminal, openChat, chatToTerminal, openPostCreate, respawn, toggleSessions, openDiff, openReply, openFiles, filesReveal, setFilesReveal, revealInTree, openFileAt, openDiffAt, diffRequest, openGroupFiles, dirtyGfiles, closeTerm, requestCloseTerm }
 }
 
 export type M3 = M2 & ReturnType<typeof useTerminals>

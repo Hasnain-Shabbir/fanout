@@ -138,6 +138,7 @@ export function registerProjects(): void {
   handle('projects:remove', (id: string) => {
     const p = project(id)
     ctx.ptys.killForWorktree(p.repoPath)
+    ctx.chats.closeFor(p.repoPath)
     ctx.store.update((c) => {
       c.projects = c.projects.filter((x) => x.id !== id)
       delete c.ui.collapsed[id]
@@ -160,8 +161,7 @@ export function registerProjects(): void {
       else if (account === null) delete p.account
       if (v.value) p.postCreateCommand = v.value
       else delete p.postCreateCommand
-      if (input.copyEnv === true) p.copyEnv = true
-      else delete p.copyEnv
+      p.copyEnv = input.copyEnv === true
       if (mv?.ok) {
         if (mv.value) p.model = mv.value
         else delete p.model

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 
 const MAX = 400
 const CHECKED = /\.(ts|tsx|css|mjs|js)$/
-const EXEMPT = [/\.d\.ts$/, /^out\//, /^dist\//]
+const EXEMPT = [/\.d\.ts$/, /^out\//, /^dist\//, /^site\/vendor\//]
 
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
   .split('\0')

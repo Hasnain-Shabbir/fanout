@@ -2,13 +2,24 @@
 
 All notable changes to Fanout. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+
 ## [Unreleased]
 
 ### Added
 - Explorer file operations: new file and folder, rename, move by dragging, duplicate, move to Trash, copy path, reveal in Finder, and a right-click menu. Open editor tabs and unsaved edits follow a rename or move, and are kept when a file is trashed.
+- Chat tabs: talk to Claude in a readable chat view (streaming replies, folded tool calls, Allow/Deny, slash commands, images) instead of a terminal, using the same `claude` and project account.
+- A second (or third) Claude account: add it under Settings > Claude and pick it per project. Terminals, session history and the context view use that account's own config folder.
+- An activity rail with Explorer and Changes views for the current worktree.
+
+### Changed
+- The file tree moved from the Files tab into the sidebar; the Files tab is now the editor.
 
 ### Fixed
 - The editor refuses files inside `.git` in any letter case.
+- Chat no longer stays on "working" when Claude answers several messages in one reply.
+- Stop in chat now also drops queued messages and running subagents, and is not shown as an error.
+- Chat shows the current step, elapsed time, running subagents and which messages are queued.
+- New worktrees now get your local files by default, including `.claude` and `.agents` skills and `.env*`. **Copy local files from main** in a worktree's menu does it for existing ones.
 
 ## [0.2.0]
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import type { LatestReply } from '@shared/types'
+import { Markdown } from '../../components/ui/Markdown'
 import { Ico } from '../../components/ui/primitives'
 import { Copy, RefreshCw } from 'lucide-react'
 import { timeAgo } from '../../lib/time'
@@ -16,7 +15,6 @@ interface Props {
 }
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
-const PLUGINS = [remarkGfm]
 
 /**
  * Read-only markdown view of the newest Claude reply in a worktree (PR titles and descriptions, summaries, tables).
@@ -70,15 +68,7 @@ export function ReplyView({ projectId, worktreePath, visible, rect, onFocusPane,
         {reply && (
           <article className="md" data-testid="reply-body">
             {reply.truncated && <p className="md-note">Showing part of a long reply.</p>}
-            <ReactMarkdown
-              remarkPlugins={PLUGINS}
-              components={{
-                a: ({ href, children }) => <span className="md-link" title={href}>{children}</span>,
-                img: ({ alt }) => <span className="md-link">{alt ?? 'image'}</span>
-              }}
-            >
-              {reply.text}
-            </ReactMarkdown>
+            <Markdown text={reply.text} />
           </article>
         )}
       </div>

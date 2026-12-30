@@ -2,7 +2,7 @@
 
 Fanout (repo `fanout`) is a Mac app for running many Claude Code sessions at the same time. Each session lives in its own **git worktree**, so several features, or the frontend and backend of one feature, can be worked on in parallel without the sessions stepping on each other.
 
-It runs the real `claude` command-line tool inside real terminals. It is not a chat window and it does not talk to any service itself: no accounts, no network calls, no telemetry. Your files stay in your editor (VS Code by default); this app is where the Claude sessions live.
+It runs the real `claude` command-line tool, in real terminals or, if you prefer, in a chat tab. The app does not talk to any service itself and has no telemetry; `claude` uses your own login. Your files stay in your editor (VS Code by default); this app is where the Claude sessions live.
 
 **Contents**
 
@@ -108,7 +108,7 @@ The default location is a sibling folder: `../<repo>-worktrees/<name>`. You can 
 
 The dialog also shows two optional helpers, exactly as they will run:
 
-- **Copy local files**: git only checks out tracked files, so untracked local files such as `.env*`, `.agents/` or `.claude/settings.local.json` are missing from a new worktree. Tick this to copy them from the main checkout. Files are never overwritten, symlinks are skipped, `.git` and `node_modules` are never copied, and there is a limit of 2000 files / 50 MB. The list is per project (default `.env*`); edit it in the project's settings, where the app also suggests untracked entries it finds.
+- **Copy local files**: git only checks out tracked files, so untracked local files such as `.env*`, `.agents/` or `.claude/settings.local.json` are missing from a new worktree. They are copied from the main checkout unless you untick this. For a worktree that already exists, use **Copy local files from main** in its menu. Files are never overwritten, symlinks are skipped, `.git`, `node_modules` and `.claude/worktrees` are never copied, and there is a limit of 2000 files / 50 MB. The list is per project (default `.env*`, `.claude`, `.agents`, `CLAUDE.local.md`); edit it in the project's settings, where the app also suggests untracked entries it finds.
 - **Post-create command**: a command you saved on the project (for example `npm install`). It runs in a new **setup** shell tab once, only for a worktree created through this dialog. The dialog shows the exact command first and lets you skip it. It is one line; chain steps with `&&`.
 
 ### Worktrees created elsewhere
@@ -260,15 +260,48 @@ Open from the pane's diff button, **⇧⌘D**, or **View changes** in a worktree
 
 ![Diff, split](screenshots/07-diff-split.png)
 
-### Files tab
+### Explorer, Changes and the Files tab
 
-![Files](screenshots/08-files-tree-material-icons-and-reveal.png)
+The icon rail on the left switches the sidebar between **Projects**, **Explorer** and **Changes**. Explorer and Changes show the worktree of the terminal you are looking at, so click a worktree under Projects first.
 
-A read-only tree of the worktree's files (what git tracks plus untracked files, capped for size), with file-type icons. Toggle **changed only** to show just modified files.
+- **Explorer:** the worktree's files (what git tracks plus untracked files, capped for size). Toggle **changed only** to show just modified and new files.
+- **Changes:** the changed files, uncommitted or against the base branch. A click shows that file's diff.
 
-![Changed only](screenshots/09-files-changed-only.png)
+Opening a file or diff keeps your running terminal visible: it appears in a pane beside it. The **Files tab** is a small editor for existing text files; **⌘S** saves.
 
-Click a file to open it in your editor. Only files inside the worktree can be opened.
+![Explorer beside a running session](screenshots/18-explorer.png)
+
+![Changes beside a running session](screenshots/19-changes.png)
+
+## Chat instead of a terminal
+
+The speech-bubble button in a pane's header (or **New chat** in a worktree's menu) opens a chat with Claude for that worktree. It runs your installed `claude` with the same settings, memory files, connectors and project account as a terminal.
+
+- **Enter** sends, **Shift+Enter** adds a line, **Esc** or the stop button interrupts.
+- Type **/** for Claude's commands, including your project's own commands and skills. Arrows move, **Tab** completes, **Enter** picks. `/model ` lists the models, `/clear` empties the conversation.
+- Paste, drop or pick images (the picture button). Up to five per message; large ones are scaled down.
+- Each tool call is one line; click it to see the command or edit and its output.
+- When Claude needs permission you get **Allow**, **Deny** and, where Claude suggests a rule, **Allow for this session**. Its questions appear as buttons with an "Other" box.
+- The selector picks **Ask before edits**, **Edit automatically** or **Plan mode**.
+- The terminal button at the top right continues the same conversation in a terminal.
+
+Commands that need a terminal, such as `/resume` or `/login`, answer that they are not available here.
+
+While Claude works, the line under the conversation shows the current step, the time so far and any running subagents. A message you send meanwhile is marked **Queued** until Claude takes it. **Stop** (or Esc) ends the work, including subagents, and drops queued messages.
+
+Not there yet: `@` file mentions, a mic, and reopening an earlier chat (use a terminal's History for that). Chats are not saved in workspaces, extra `claude` arguments from Settings apply to terminals only, and `/login` has to be done in a terminal.
+
+## Two Claude accounts
+
+Keep, say, a company login and a personal one, each with its own connectors and history.
+
+1. **Settings → Claude → Other Claude accounts:** add a line such as `Personal = ~/.claude-personal`. Name your default login (`~/.claude`) in the field above it.
+2. On a project: **⋯ → Project settings → Claude account**.
+3. The first terminal in a new account folder asks you to `/login`. Fanout never sees or stores your credentials.
+
+Badges on the project, tab and status bar show which account you are in. Changing a project's account affects new terminals only. To rename an account, assign it again in the projects that used it.
+
+![Account badges on the project and tabs](screenshots/16-account-badges.png)
 
 ### Reply tab
 
@@ -481,7 +514,7 @@ All app shortcuts can be changed in Settings → Keyboard. The app menu always s
 
 | It does | It never does |
 |---|---|
-| Runs `git`, `claude` and your shell on your machine | Make network calls, send telemetry, or call any Claude API itself |
+| Runs `git`, `claude` and your shell on your machine | Make network calls of its own (beyond the optional update check), send telemetry, or call any Claude API itself |
 | Read `~/.claude/projects` (session titles, counts, latest reply) | Write, move or delete anything under `~/.claude` |
 | Store its own settings in `~/Library/Application Support/Fanout/` (written atomically) | Change your repos except through worktree add/remove that you ask for |
 | Write status hooks to a worktree's `.claude/settings.local.json`, after showing you the diff | Log or store terminal contents or prompts |
@@ -501,7 +534,7 @@ If the config file is damaged, it is renamed `config.json.corrupt-<time>` and a 
 | No notifications | System Settings → Notifications, find the app. Check Settings → Notifications is on and the project is not muted. |
 | A session says Idle but is waiting for me | The prose-question case. Install status hooks (⚑) for exact status. |
 | Status hooks show nothing | Hooks only apply to sessions started after installing and after accepting Claude's trust prompt. Restart the session. |
-| New worktree is missing `.env` | Tick **Copy local files** in the create dialog, or add the file to the project's copy list. |
+| New worktree is missing `.env` | Run **Copy local files from main** in the worktree's menu. If the file is not in the project's copy list (for example a `.env` in a subfolder), add it there first. |
 | A worktree made elsewhere is missing | Press ↻ or focus the window. |
 | Remove says the worktree has changes | Read git's message. Commit or stash, or choose Force remove. |
 | Blank terminal after reinstalling dependencies | Run `npx electron-builder install-app-deps`. |

@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ToolStatus } from '../shared/tools'
+import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode } from '../shared/chat'
+import type { ChatImage } from '../shared/chatImages'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { UpdateResult } from '../main/update/check'
@@ -94,6 +96,7 @@ const api = {
   serversList: (projectId: string, fresh?: boolean) => call<Record<string, ServerInfo[]>>('servers:list', projectId, fresh),
   serverOpen: (projectId: string, path: string, port: number) => call<void>('servers:open', projectId, path, port),
   serverStop: (projectId: string, path: string, pid: number) => call<void>('servers:stop', projectId, path, pid),
+  copyLocalFiles: (projectId: string, path: string) => call<{ count: number; truncated: boolean }>('worktree:copyLocal', projectId, path),
   copyCandidates: (projectId: string) => call<{ name: string; dir: boolean }[]>('worktree:copyCandidates', projectId),
   checkTools: () => call<ToolStatus[]>('tools:check'),
   updateCheck: () => call<UpdateResult>('update:check'),
@@ -125,6 +128,22 @@ const api = {
       ipcRenderer.on('pty:exit', h)
       return () => {
         ipcRenderer.removeListener('pty:exit', h)
+      }
+    }
+  },
+  chat: {
+    start: (projectId: string, path: string, model?: string) => call<string>('chat:start', projectId, path, model),
+    send: (id: string, text: string, images?: ChatImage[]) => call<void>('chat:send', id, text, images),
+    commands: (id: string) => call<ChatMenu>('chat:commands', id),
+    answer: (id: string, requestId: string, answer: ChatAnswer) => call<void>('chat:answer', id, requestId, answer),
+    interrupt: (id: string) => call<void>('chat:interrupt', id),
+    setMode: (id: string, mode: ChatMode) => call<void>('chat:setMode', id, mode),
+    close: (id: string) => call<void>('chat:close', id),
+    onEvent: (cb: (id: string, event: ChatEvent) => void) => {
+      const h = (_: unknown, id: string, event: ChatEvent) => cb(id, event)
+      ipcRenderer.on('chat:event', h)
+      return () => {
+        ipcRenderer.removeListener('chat:event', h)
       }
     }
   },
