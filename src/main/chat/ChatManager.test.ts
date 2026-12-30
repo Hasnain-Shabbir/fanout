@@ -1,32 +1,38 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ChatEvent } from '../../shared/chat'
+import { emptyAllow, mergeAllow, type ChatAllow } from '../../shared/chatAllow'
 import { ChatManager, type QueryFn } from './ChatManager'
 
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
 /** Fake SDK: each user message asks permission for a command, then answers with what was decided. */
-function fakeQuery(seen: { options?: any; decisions: any[] }): QueryFn {
+function fakeQuery(seen: { options?: any; decisions: any[]; apply?: any }): QueryFn {
   return (({ prompt, options }: any) => {
     seen.options = options
     const gen = (async function* () {
       for await (const _m of prompt) {
-        const d = await options.canUseTool('Bash', { command: 'rm x' }, { signal: new AbortController().signal, suggestions: [{ type: 'addRules', destination: 'localSettings' }] })
+        const d = await options.canUseTool('Bash', { command: 'rm x' }, { signal: new AbortController().signal, suggestions: [{ type: 'addRules', behavior: 'allow', destination: 'localSettings', rules: [{ toolName: 'Bash', ruleContent: 'rm *' }] }] })
         seen.decisions.push(d)
         yield { type: 'result', subtype: 'success' }
       }
     })()
-    return Object.assign(gen, { interrupt: vi.fn(), setPermissionMode: vi.fn() })
+    return Object.assign(gen, { interrupt: vi.fn(), setPermissionMode: vi.fn(), applyFlagSettings: (seen.apply ??= vi.fn()) })
   }) as unknown as QueryFn
 }
 
-async function setup() {
-  const seen = { decisions: [] as any[], options: undefined as any }
+function memoryFor(start = emptyAllow()) {
+  let saved = start
+  return { get: () => saved, add: (_p: string, a: ChatAllow) => (saved = mergeAllow(saved, a)) }
+}
+
+async function setup(memory = memoryFor()) {
+  const seen = { decisions: [] as any[], options: undefined as any, apply: vi.fn() }
   const events: ChatEvent[] = []
   const attention = vi.fn()
-  const manager = new ChatManager(async () => fakeQuery(seen), (_id, e) => events.push(e), attention)
+  const manager = new ChatManager(async () => fakeQuery(seen), (_id, e) => events.push(e), attention, memory)
   const id = await manager.start({ projectId: 'p', cwd: '/w', binary: '/bin/claude', env: { CLAUDE_CONFIG_DIR: '/acct' } })
   const request = () => events.flatMap((e) => (e.type === 'request' ? [e.request] : [])).at(-1)!
-  return { seen, events, attention, manager, id, request }
+  return { seen, events, attention, manager, id, request, memory }
 }
 
 describe('ChatManager', () => {
@@ -39,19 +45,35 @@ describe('ChatManager', () => {
     manager.send(id, 'go')
     await tick()
     expect(seen.decisions).toEqual([])
-    expect(request()).toMatchObject({ toolName: 'Bash', detail: { kind: 'text', text: 'rm x' }, canAlways: true })
+    expect(request()).toMatchObject({ toolName: 'Bash', detail: { kind: 'text', text: 'rm x' }, always: 'Always allow rm …' })
     expect(attention).toHaveBeenCalledWith('p', '/w', 'needs-input')
     manager.answer(id, request().id, { behavior: 'deny' })
     await tick()
     expect(seen.decisions[0]).toMatchObject({ behavior: 'deny' })
   })
-  it('keeps "allow for this session" out of settings files', async () => {
-    const { seen, manager, id, request } = await setup()
+  it('saves "always allow", applies it to the running chat and writes no settings file', async () => {
+    const { seen, manager, id, request, memory } = await setup()
     manager.send(id, 'go')
     await tick()
-    manager.answer(id, request().id, { behavior: 'session' })
+    await manager.answer(id, request().id, { behavior: 'always' })
     await tick()
-    expect(seen.decisions[0].updatedPermissions).toEqual([{ type: 'addRules', destination: 'session' }])
+    expect(memory.get()).toMatchObject({ rules: ['Bash(rm *)'], commands: ['rm x'] })
+    expect(seen.apply).toHaveBeenCalledWith({ permissions: { allow: ['Bash(rm *)'], additionalDirectories: [] } })
+    expect(seen.decisions[0]).toEqual({ behavior: 'allow', updatedInput: { command: 'rm x' } })
+  })
+  it('does not ask again for a saved command in a new chat', async () => {
+    const { seen, events, manager, id } = await setup(memoryFor({ ...emptyAllow(), commands: ['rm x'] }))
+    manager.send(id, 'go')
+    await tick()
+    expect(seen.decisions[0]).toMatchObject({ behavior: 'allow' })
+    expect(events.some((e) => e.type === 'request')).toBe(false)
+  })
+  it('starts a new chat with saved rules and edits, and says which mode it is in', async () => {
+    const { seen, events, manager, id } = await setup(memoryFor({ ...emptyAllow(), rules: ['WebSearch'], edits: true }))
+    expect(seen.options.permissionMode).toBe('acceptEdits')
+    expect(seen.apply).toHaveBeenCalledWith({ permissions: { allow: ['WebSearch'], additionalDirectories: [] } })
+    manager.send(id, 'go')
+    expect(events).toContainEqual({ type: 'mode', mode: 'acceptEdits' })
   })
   it('denies what is pending when the chat closes, and stays quiet afterwards', async () => {
     const { seen, events, manager, id } = await setup()
@@ -84,7 +106,7 @@ describe('ChatManager turn state', () => {
     }) as unknown as QueryFn
     const events: ChatEvent[] = []
     const attention = vi.fn()
-    const manager = new ChatManager(async () => run, (_id, e) => events.push(e), attention)
+    const manager = new ChatManager(async () => run, (_id, e) => events.push(e), attention, memoryFor())
     const id = await manager.start({ projectId: 'p', cwd: '/w', binary: '/bin/claude', env: {} })
     const emit = async (...messages: unknown[]) => {
       out.push(...messages)

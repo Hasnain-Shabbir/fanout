@@ -281,7 +281,7 @@ The speech-bubble button in a pane's header (or **New chat** in a worktree's men
 - Type **/** for Claude's commands, including your project's own commands and skills. Arrows move, **Tab** completes, **Enter** picks. `/model ` lists the models, `/clear` empties the conversation.
 - Paste, drop or pick images (the picture button). Up to five per message; large ones are scaled down.
 - Each tool call is one line; click it to see the command or edit and its output.
-- When Claude needs permission you get **Allow**, **Deny** and, where Claude suggests a rule, **Allow for this session**. Its questions appear as buttons with an "Other" box.
+- When Claude needs permission you get **Allow**, **Deny** and usually **Always allow …**, which says what it will cover (for example `npm test …`, this exact command, or all file edits). It is remembered for every chat of the project, also after you quit; see and remove the entries under the project's settings, **Always allowed in chat**. Terminal sessions do not use this list. Its questions appear as buttons with an "Other" box.
 - The selector picks **Ask before edits**, **Edit automatically** or **Plan mode**.
 - The terminal button at the top right continues the same conversation in a terminal.
 

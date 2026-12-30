@@ -17,7 +17,7 @@ renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> ma
 | `src/main/tools/resolve.ts` | Tool resolution via the login shell (`resolveTool`, `checkTools`, `run`) |
 | `src/main/git/git.ts` | The only code that runs git: `execFile('git', args[])`, never a shell string. Worktree list/add/remove, branch info, `status --porcelain=v2` (with `--no-optional-locks`). Rejects refs starting with `-`, passes paths after `--` |
 | `src/main/pty/PtyManager.ts` | Spawns `$SHELL -l -i` in a node-pty per terminal, then types the start line (`exec claude …`, or the post-create command) once the shell is quiet. Resize/write/kill, `killAll` on quit |
-| `src/main/chat/` | Chat tabs: `ChatManager.ts` (one Agent SDK query per tab, pending permissions), `normalize.ts` (SDK messages → `shared/chat.ts` events), `describe.ts` (tool summaries). `tools/shellEnv.ts` reads the login-shell environment for it |
+| `src/main/chat/` | Chat tabs: `ChatManager.ts` (one Agent SDK query per tab, pending permissions), `normalize.ts` (SDK messages → `shared/chat.ts` events), `describe.ts` (tool summaries), `allowStore.ts` (the saved "Always allow" list). `tools/shellEnv.ts` reads the login-shell environment for it |
 | `src/main/claude/command.ts` | `shQuote`, `buildClaudeCommand` (every arg quoted, `exec claude …`), `buildPostCreateInput` (single line, typed as-is) |
 | `src/main/claude/sessions.ts` | Read-only reader for `~/.claude/projects` (see below). Pure Node |
 | `src/main/claude/accounts.ts` | A project's account → `CLAUDE_CONFIG_DIR` and its sessions folder (`shared/accounts.ts` validates the list) |
@@ -115,6 +115,7 @@ Renderer → main, request/response:
 | `chat:start` | projectId, path, model? → chat id | `knownWorktree()`; account and binary decided in main; nothing runs a turn until the first message |
 | `chat:commands` | chat id → commands and models | what the live session reports; feeds the composer's `/` menu |
 | `chat:send` / `chat:answer` / `chat:interrupt` / `chat:setMode` / `chat:close` | chat id, … | prompt length, images (`shared/chatImages.ts`: type, magic bytes, size, count), answer shape and mode validated; events come back on `chat:event` (id, `ChatEvent`) |
+| `chat:allowed` / `chat:forget` | projectId, (kind, value) → `ChatAllow` | the project's saved "Always allow" list (`shared/chatAllow.ts`); forget removes one entry and re-applies the list to running chats |
 | `editor:open` | projectId, path | `editorCmd` resolved through the login shell; falls back to `open -a "Visual Studio Code"` |
 | `editor:openProject` | projectId | writes `<data>/workspaces/<project>-all-worktrees.code-workspace` (folders = git's worktree list; app-managed, rewritten atomically) and opens it with the editor; a single-worktree project just opens the folder |
 | `link:check` | projectId, path, candidates[] → boolean[] | which candidates are real files inside the worktree |

@@ -5,7 +5,7 @@ import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, se
 
 const sb = makeSandbox('chat')
 seedConfig(sb, { settings: { claudeAccounts: [{ name: 'Personal', configDir: join(sb.root, 'claude-personal') }] } })
-const { app, page, pid } = await launch(sb)
+let { app, page, pid } = await launch(sb)
 const view = '[data-testid="chat-view"]'
 const send = async (text) => {
   await page.fill('[data-testid="chat-input"]', text)
@@ -94,6 +94,44 @@ try {
   await page.click('.tab[data-kind="chat"] .tab-x')
   await page.waitForSelector(view, { state: 'detached' })
   check('closing the tab removes the chat', true)
+
+  // "Always allow" is remembered for the project: in this chat, in a new one and after a restart, until removed.
+  const ran = async (n) => page.waitForFunction((count) => document.querySelectorAll('[data-testid="chat-assistant"]').length >= count && !document.querySelector('[data-testid="chat-working"]'), n)
+  await page.click('[data-testid="new-chat"] >> nth=0')
+  await send('run the tests')
+  const always = await page.textContent('[data-testid="chat-allow-always"]')
+  check('the button says what it will allow', always === 'Always allow npm test …', always)
+  await page.click('[data-testid="chat-allow-always"]')
+  await ran(1)
+  await send('run the tests')
+  await ran(2)
+  check('the same command is not asked again', (await page.locator('[data-testid="chat-request"]').count()) === 0)
+
+  await closeApp(app, pid, 'chat')
+  ;({ app, page, pid } = await launch(sb))
+  await page.click('text=chat-wt')
+  await waitTerm(page, /FAKE-CLAUDE-READY/)
+  await page.click('[data-testid="new-chat"] >> nth=0')
+  await send('run the tests')
+  await ran(1)
+  check('nor after quitting and opening a new chat', (await page.locator('[data-testid="chat-request"]').count()) === 0)
+  const saved = await page.textContent('[data-testid="chat-assistant"]')
+  check('a new chat is given the saved rules', saved.includes('Bash(npm test *)'), saved)
+
+  await page.hover('.project-row')
+  await page.click('[data-testid="project-more"]')
+  await page.click('[data-testid="project-settings"]')
+  await page.waitForSelector('[data-testid="chat-allow-row"]')
+  check('project settings list what is allowed', (await page.locator('[data-testid="chat-allow-row"]').count()) === 2)
+  while (await page.locator('[data-testid="chat-allow-row"] button').count()) {
+    const left = await page.locator('[data-testid="chat-allow-row"]').count()
+    await page.click('[data-testid="chat-allow-row"] button >> nth=0')
+    await page.waitForFunction((n) => document.querySelectorAll('[data-testid="chat-allow-row"]').length < n, left)
+  }
+  await page.locator('[data-testid="project-setup"]').evaluate((f) => f.requestSubmit())
+  await send('run the tests')
+  await page.waitForSelector('[data-testid="chat-request"]')
+  check('after removing it, Claude asks again', true)
 } catch (e) {
   check('chat flow ran without exception', false, String(e))
 } finally {

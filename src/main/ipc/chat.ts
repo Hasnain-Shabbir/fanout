@@ -1,18 +1,21 @@
 import { CHAT_MODES, MAX_PROMPT_CHARS, type ChatAnswer, type ChatMode } from '../../shared/chat'
+import { removeAllow, sanitizeAllow, type ChatAllowKind } from '../../shared/chatAllow'
 import { validateImages, type ChatImage } from '../../shared/chatImages'
 import { validateModel } from '../../shared/models'
 import { ctx } from '../app/state'
+import { saveAllow } from '../chat/allowStore'
 import { configDirFor } from '../claude/accounts'
 import { cleanEnv } from '../pty/PtyManager'
 import { resolveTool } from '../tools/resolve'
 import { shellEnv } from '../tools/shellEnv'
-import { knownWorktree } from './guards'
+import { knownWorktree, project } from './guards'
 import { handle } from './handle'
 
+const KINDS: ChatAllowKind[] = ['rules', 'commands', 'folders', 'edits']
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max
 
 function validAnswer(a: ChatAnswer): ChatAnswer {
-  if (a?.behavior !== 'allow' && a?.behavior !== 'session' && a?.behavior !== 'deny') throw new Error('Invalid answer')
+  if (a?.behavior !== 'allow' && a?.behavior !== 'always' && a?.behavior !== 'deny') throw new Error('Invalid answer')
   if (a.answers === undefined) return { behavior: a.behavior }
   const entries = Object.entries(a.answers)
   if (entries.length > 4 || !entries.every(([k, v]) => text(k, 2000) && text(v, 4000))) throw new Error('Invalid answer')
@@ -45,4 +48,13 @@ export function registerChat(): void {
     return ctx.chats.setMode(id, mode)
   })
   handle('chat:close', (id: string) => ctx.chats.close(id))
+  // The saved "Always allow" list: read and take entries out. Only answering a request adds to it.
+  handle('chat:allowed', (projectId: string) => sanitizeAllow(project(projectId).chatAllow))
+  handle('chat:forget', async (projectId: string, kind: ChatAllowKind, value: string) => {
+    if (!KINDS.includes(kind) || !text(value, 2000)) throw new Error('Invalid entry')
+    const next = removeAllow(sanitizeAllow(project(projectId).chatAllow), kind, value)
+    saveAllow(projectId, next)
+    await ctx.chats.refresh(projectId)
+    return next
+  })
 }

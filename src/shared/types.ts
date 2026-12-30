@@ -1,3 +1,4 @@
+import type { ChatAllow } from './chatAllow'
 import { DEFAULT_NOTIFY_SOUNDS, type NotifySounds } from './notifications'
 import { DEFAULT_TERMINAL_KEYS } from './keybindings'
 import type { AppThemeId } from './appThemes'
@@ -17,6 +18,8 @@ export interface Project {
   /** What to copy: paths relative to the main checkout (`.claude`, `.agents`, `.env*`). Absent = [`.env*`]. */
   copyPaths?: string[]
   muted?: boolean
+  /** What "Always allow" in a chat remembered; used by every chat of the project. */
+  chatAllow?: ChatAllow
   /** Name of the `Settings.claudeAccounts` entry its terminals sign in as. Absent = the default login (~/.claude). */
   account?: string
   /** Display-only names, keyed by worktree path. The real branch/folder is never renamed. */

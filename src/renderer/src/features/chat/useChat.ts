@@ -13,6 +13,7 @@ export function useChat(chatId: string, onError: (e: unknown) => void, onTurnEnd
       window.api.chat.onEvent((id, event) => {
         if (id !== chatId) return
         dispatch(event)
+        if (event.type === 'mode') setMode(event.mode)
         if (event.type === 'state' && event.state !== 'working') turnEnd.current()
       }),
     [chatId]

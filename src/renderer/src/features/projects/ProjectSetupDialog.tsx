@@ -4,6 +4,7 @@ import { validatePostCreateCommand } from '@shared/settingsValidation'
 import type { ClaudeAccount, Project } from '@shared/types'
 import { useEffect, useState } from 'react'
 import { errMsg } from '../../app/helpers'
+import { ChatAllowList } from './ChatAllowList'
 
 export function ProjectSetupDialog({ project, accounts, defaultAccountName, onClose, onSave }: { project: Project; accounts: ClaudeAccount[]; defaultAccountName: string; onClose: () => void; onSave: (cmd: string | null, copyEnv: boolean, copyPaths: string[], model: string | null, account: string | null) => void }) {
   const [account, setAccount] = useState(accounts.some((a) => a.name === project.account) ? project.account! : '')
@@ -65,6 +66,7 @@ export function ProjectSetupDialog({ project, accounts, defaultAccountName, onCl
             </button>
           ))}
         </div>
+        <ChatAllowList projectId={project.id} />
         <div className="row">
           <button type="button" onClick={onClose}>Cancel</button>
           <button type="submit" className="primary" disabled={!v.ok || !pv.ok || !mv.ok}>Save</button>

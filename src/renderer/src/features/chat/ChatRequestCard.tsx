@@ -61,7 +61,7 @@ export function ChatRequestCard({ request, onAnswer }: { request: ChatRequest; o
           {plan !== null ? <div className="md"><Markdown text={plan} /></div> : request.detail && <ToolDetail detail={request.detail} />}
           <div className="chat-card-actions">
             <button type="button" className="primary" data-testid="chat-allow" onClick={() => onAnswer({ behavior: 'allow' })}>{plan !== null ? 'Approve plan' : 'Allow'}</button>
-            {request.canAlways && <button type="button" data-testid="chat-allow-session" onClick={() => onAnswer({ behavior: 'session' })}>Allow for this session</button>}
+            {request.always && <button type="button" data-testid="chat-allow-always" title="Saved for every chat of this project. Remove it in the project's settings." onClick={() => onAnswer({ behavior: 'always' })}>{request.always}</button>}
             <button type="button" data-testid="chat-deny" onClick={() => onAnswer({ behavior: 'deny' })}>{plan !== null ? 'Keep planning' : 'Deny'}</button>
           </div>
         </>
