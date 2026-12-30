@@ -284,6 +284,7 @@ The speech-bubble button in a pane's header (or **New chat** in a worktree's men
 - When Claude needs permission you get **Allow**, **Deny** and, where Claude suggests a rule, **Allow for this session**. Its questions appear as buttons with an "Other" box.
 - The selector picks **Ask before edits**, **Edit automatically** or **Plan mode**.
 - The terminal button at the top right continues the same conversation in a terminal.
+- The clock button lists this worktree's past sessions, from chats and terminals; pick one to read it and carry on. In the sidebar's **History**, the chat button on a row (or right-click) does the same.
 
 Commands that need a terminal, such as `/resume` or `/login`, answer that they are not available here.
 
