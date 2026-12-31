@@ -85,10 +85,21 @@ export function makeSandbox(label = 'e2e', { minimalPath = false } = {}) {
   //                                       every matching hook command with JSON on stdin (prints "hook-ran:<Event>:<n>")
   //   bell   prints BEL (a terminal bell)      size   prints the pty size (`stty size`), to check resize   cat:<file> prints a file
   writeFileSync(join(bin, 'fake-claude-hooks.cjs'), FAKE_HOOK_RUNNER)
+  // A turn that prints until it is interrupted with Esc.
+  writeFileSync(join(bin, 'fake-busy.cjs'), `process.stdin.setRawMode(true)
+const tick = setInterval(() => process.stdout.write('thinking '), 150)
+process.stdin.on('data', (d) => {
+  if (!d.includes(27)) return
+  clearInterval(tick)
+  process.stdout.write('\\r\\nINTERRUPTED\\r\\n')
+  process.stdin.setRawMode(false)
+  process.exit(0)
+})
+`)
   writeFileSync(join(bin, 'fake-prompt.cjs'), FAKE_PROMPT)
   writeFileSync(
     join(bin, 'claude'),
-    `#!/bin/sh\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; prompt) "${process.execPath}" "${join(bin, 'fake-prompt.cjs')}";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
+    `#!/bin/sh\ncase "$*" in *--json-schema*) cat >> "${join(root, 'flow-prompt.log')}"; cat "${join(root, 'flows.json')}"; exit 0;; *--input-format*) exec "${process.execPath}" "${join(ROOT, 'e2e/fake-chat.cjs')}" "$@";; esac\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\necho "account-dir: \${CLAUDE_CONFIG_DIR##*/}."\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; prompt) "${process.execPath}" "${join(bin, 'fake-prompt.cjs')}";; busy) "${process.execPath}" "${join(bin, 'fake-busy.cjs')}";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
   )
   chmodSync(join(bin, 'claude'), 0o755)
   // What `claude -p "/context"` prints (a real report, paths made neutral); the fake answers it and logs its arguments.
@@ -114,15 +125,17 @@ export function seedConfig(sb, patch = {}) {
 }
 
 export async function launch(sb, { packaged = !!process.env.FANOUT_E2E_PACKAGED, extraEnv = {} } = {}) {
-  // Flows that did not seed a config run on the plain terminal baseline (no width cap, 100% line height, no markdown colour),
+  // Flows that did not seed a config run on the plain terminal baseline (no width cap, 100% line height),
   // so they test their own feature and not the readable defaults; flows that seed their own config see the real defaults.
-  if (!existsSync(join(sb.data, 'config.json'))) seedConfig(sb, { settings: { fontSize: 13, lineHeightPct: 100, readingWidthCols: 0, minimumContrastRatio: 1, markdownStyling: false } })
+  if (!existsSync(join(sb.data, 'config.json'))) seedConfig(sb, { settings: { fontSize: 13, lineHeightPct: 100, readingWidthCols: 0, minimumContrastRatio: 1 } })
   const env = {
     ...process.env,
     SHELL: '/bin/zsh',
     ZDOTDIR: sb.zdot,
     FANOUT_DATA_DIR: sb.data,
     FANOUT_SESSIONS_DIR: sb.sessions,
+    // Never the real speech helper: tests must not open the microphone.
+    FANOUT_SPEECH_BIN: join(sb.root, 'fake-speech'),
     // Background by default: the app window is never shown or focused. FANOUT_E2E_VISIBLE=1 shows it (to watch a run).
     FANOUT_E2E_BG: process.env.FANOUT_E2E_VISIBLE ? '' : '1',
     ...extraEnv
@@ -169,7 +182,7 @@ export function ptyChildren(pid) {
   return out
     .split('\n')
     .map((l) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(l))
-    .filter((m) => m && Number(m[2]) === pid && !/Helper|crashpad/i.test(m[3]) && !/^(\/\S*\/)?(git|lsof)\s/.test(m[3] + ' ') && !/\s-c\s/.test(m[3]))
+    .filter((m) => m && Number(m[2]) === pid && !/^\(.*\)$|Helper|crashpad/i.test(m[3]) && !/^(\/\S*\/)?(git|lsof|afplay)\s/.test(m[3] + ' ') && !/\s-c\s/.test(m[3]) && !m[3].includes('--no-session-persistence'))
     .map((m) => ({ pid: Number(m[1]), cmd: m[3] }))
 }
 

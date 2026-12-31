@@ -1,6 +1,6 @@
 import { aggregate } from '@shared/statusRank'
 import type { Project, PtyStatus } from '@shared/types'
-import { BellOff, Bookmark, ChevronRight, Ellipsis, FileText, Folder, FolderOpen, FolderTree, GitBranch, GripVertical, History, Layers, PanelLeft, Pencil, Plus, RefreshCw, Search, Server, Settings as SettingsIcon, Wrench, X } from 'lucide-react'
+import { BellOff, ChevronRight, Ellipsis, FileText, Folder, FolderOpen, GitBranch, GripVertical, History, Layers, MessagesSquare, PanelLeft, Pencil, Plus, RefreshCw, Search, Wrench, X } from 'lucide-react'
 import { DRAG_MIME, Dot, keyOf, kindIcon } from '../../app/helpers'
 import type { AppModel } from '../../app/model'
 import { Ico, IconButton, Kbd, tintFor } from '../../components/ui/primitives'
@@ -9,11 +9,15 @@ import { sessionLabel, worktreeLabel } from '../../lib/names'
 import { paneOfTerm } from '../../lib/panes'
 import { timeAgo } from '../../lib/time'
 import { groupKey, groupSections } from '../../lib/tree'
+import { AccountBadge } from '../../components/ui/AccountBadge'
+import { ActivityRail } from './ActivityRail'
+import { SpaceStrip } from './SpaceStrip'
+import { WorktreePanel } from './WorktreePanel'
 import { GitBadges, ServerBadges, badgeSummary } from './Badges'
 import { RunningStrip } from './RunningStrip'
 
 export function Sidebar({ m }: { m: AppModel }) {
-  const { config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSettingsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setWorkspaceOpen, setServersOpen, setWorkspacesOpen, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, openGroupFiles, requestCloseTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, serverCount, runningRows, stopRunning, cleanUpMissing } = m
+  const { view, viewProjects, accountOf, sideView, config, worktrees, gitStatus, servers, snap, terms, layout, sidebarW, setSidebarW, startSidebarResize, setCreateFor, setGroupsOpen, setSwitcher, sessions, sessionErr, sessionsOpen, wtClosed, setWtClosed, setDrag, layoutRef, showError, activeId, activeTerm, sel, refreshSessions, openTerminal, toggleSessions, resumeChat, openGroupFiles, requestCloseTerm, addProject, setCollapsed, selProject, renameSession, renameTerm, focusTerm, openGroup, endDrag, jumpAttention, wtStatus, projectStatus, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, runningRows, stopRunning, cleanUpMissing } = m
 
   const renderProject = (p: Project, nested: boolean) => {
     const collapsed = !!config.ui.collapsed[p.id]
@@ -27,6 +31,7 @@ export function Sidebar({ m }: { m: AppModel }) {
             <Ico as={collapsed ? Folder : FolderOpen} size={13} filled strokeWidth={2} />
           </span>
           <span className="project-name" title={p.repoPath}>{p.name}</span>
+          <AccountBadge settings={config.settings} account={accountOf(p)} />
           {p.muted && <Ico as={BellOff} size={12} className="muted-ico" />}
           {collapsed && ps && <Dot status={ps} />}
           <span className="row-actions">
@@ -69,7 +74,7 @@ export function Sidebar({ m }: { m: AppModel }) {
                   </span>
                   <GitBadges g={g} />
                   <ServerBadges list={servers[p.id]?.[wt.path]} />
-                  {st && st !== 'idle' ? <Dot status={st} /> : live.length > 0 ? <Dot live /> : null}
+                  {st && st !== 'idle' ? <Dot status={st} /> : live.some((t) => !t.waiting) ? <Dot live /> : null}
                   <span className="row-actions">
                     <IconButton icon={Plus} title="New Claude session in this worktree" size={14} testid="wt-new-claude" onClick={stop(() => void openTerminal(p, wt, 'claude', true, { mode: 'new' }))} />
                     <IconButton icon={Ellipsis} title="More" size={14} testid="wt-more" onClick={(e) => popup(e, worktreeMenu(p, wt))} />
@@ -88,7 +93,7 @@ export function Sidebar({ m }: { m: AppModel }) {
                       return (
                         <div
                           key={t.id}
-                          className={`live-row ${t.id === activeId ? 'active' : shown ? 'shown' : ''}`}
+                          className={`live-row ${t.id === activeId ? 'active' : shown ? 'shown' : ''} ${t.waiting ? 'waiting' : ''}`}
                           data-testid="live-session"
                           data-kind={t.kind}
                           draggable
@@ -103,7 +108,7 @@ export function Sidebar({ m }: { m: AppModel }) {
                         >
                           <span className="live-ico"><Ico as={kindIcon(t.kind)} size={12} filled={t.id === activeId} /></span>
                           <span className="live-title">{t.title}</span>
-                          {ts ? <Dot status={ts} shell={t.kind === 'shell'} /> : null}
+                          {t.waiting ? <span className="dot waiting" title="Starts when you open it" /> : ts ? <Dot status={ts} shell={t.kind === 'shell'} /> : null}
                           <span className="row-actions">
                             <IconButton icon={X} title="Close session" size={12} onClick={stop(() => requestCloseTerm(t.id))} />
                           </span>
@@ -136,11 +141,16 @@ export function Sidebar({ m }: { m: AppModel }) {
                             onClick={() => void openTerminal(p, wt, 'claude', true, { mode: 'resume', id: m.id }, label)}
                             onContextMenu={(e) => {
                               e.preventDefault()
-                              popup(e, [{ label: 'Rename session…', icon: Pencil, testid: 'session-rename', onClick: () => renameSession(p, m.id, label) }])
+                              popup(e, [...(m.unreadable ? [] : [{ label: 'Open in chat', icon: MessagesSquare, testid: 'session-open-chat', onClick: () => void resumeChat(p, wt, m.id, label) }]), { label: 'Rename session…', icon: Pencil, testid: 'session-rename', onClick: () => renameSession(p, m.id, label) }])
                             }}
                           >
                             <span className="sess-title">{label}</span>
                             <span className="sess-meta">{m.unreadable ? '' : `${m.messageCount} msg · `}{timeAgo(m.updatedAt)}</span>
+                            {!m.unreadable && (
+                              <span className="row-actions">
+                                <IconButton icon={MessagesSquare} title="Open in chat" size={12} testid="session-chat" onClick={stop(() => void resumeChat(p, wt, m.id, label))} />
+                              </span>
+                            )}
                           </div>
                         )
                       })}
@@ -155,22 +165,29 @@ export function Sidebar({ m }: { m: AppModel }) {
     )
   }
 
+  const groups = view ? config.groups.filter((g) => g.members.some((mb) => viewProjects.some((p) => p.id === mb.projectId))) : config.groups
+
   return (
     <>
       {!config.ui.sidebarHidden && (
+        <>
+        <SpaceStrip m={m} />
+        <ActivityRail m={m} />
         <aside className="sidebar" style={{ width: sidebarW }}>
           <div className="sb-resize" onMouseDown={startSidebarResize} onDoubleClick={() => { setSidebarW(264); try { localStorage.removeItem('wt.sidebarW') } catch { /* ignore */ } }} title="Drag to resize (double-click to reset)" />
           <div className="sb-top">
             <span className="grow" />
             <IconButton icon={PanelLeft} title="Hide sidebar (⌘B)" onClick={toggleSidebar} />
           </div>
+          {sideView !== 'projects' ? <WorktreePanel m={m} /> : (
+          <>
           <div className="sb-search">
             <button type="button" className="search-btn" data-testid="open-switcher" onClick={() => setSwitcher(true)}>
               <Ico as={Search} size={13} strokeWidth={2} />
               <span className="grow">Search worktrees</span>
               <Kbd>⌘P</Kbd>
             </button>
-            <IconButton icon={Plus} title="New worktree (⌘N)" className="boxed" onClick={() => setCreateFor(selProject ?? config.projects[0] ?? null)} disabled={config.projects.length === 0} />
+            <IconButton icon={Plus} title="New worktree (⌘N)" className="boxed" onClick={() => setCreateFor(selProject ?? viewProjects[0] ?? null)} disabled={viewProjects.length === 0} />
           </div>
           {needsCount > 0 && (
             <div className="sb-attn">
@@ -182,11 +199,11 @@ export function Sidebar({ m }: { m: AppModel }) {
             </div>
           )}
           <div className="tree">
-            {config.groups.length > 0 && (
+            {groups.length > 0 && (
               <div className="grp-section" data-testid="sb-groups">
                 <div className="group-row grp-head"><span className="group-name">Feature groups</span></div>
-                {config.groups.map((g) => {
-                  const sum = summarizeGroup(g, terms, snap.pty, gitStatus, (pid, path) => !!worktrees[pid]?.some((w) => w.path === path))
+                {groups.map((g) => {
+                  const sum = summarizeGroup(g, terms.filter((t) => !t.waiting), snap.pty, gitStatus, (pid, path) => !!worktrees[pid]?.some((w) => w.path === path))
                   return (
                     <div
                       key={g.id}
@@ -217,7 +234,8 @@ export function Sidebar({ m }: { m: AppModel }) {
               </div>
             )}
             {config.projects.length === 0 && <div className="hint">No projects yet. Add a git repository to begin.</div>}
-            {groupSections(config.projects).map((s) => {
+            {view && viewProjects.length === 0 && <div className="hint" data-testid="space-empty">No projects in this space yet. Right-click its logo to add some.</div>}
+            {groupSections(viewProjects).map((s) => {
               if (s.group === null) return renderProject(s.projects[0], false)
               const gk = groupKey(s.group)
               const collapsed = !!config.ui.collapsed[gk]
@@ -239,17 +257,11 @@ export function Sidebar({ m }: { m: AppModel }) {
             <button type="button" className="foot-btn" data-testid="add-project" title="Add project" aria-label="Add project" onClick={() => void addProject()}>
               <Ico as={Plus} size={13} strokeWidth={2.2} /> <span className="lbl">Add project</span>
             </button>
-            <span className="grow" />
-            <IconButton icon={Bookmark} title="Workspaces: save and reopen this screen" testid="open-workspaces" onClick={() => setWorkspacesOpen(true)} />
-            <span className="srv-btn">
-              <IconButton icon={Server} title="Running servers: see and stop dev servers in every worktree" testid="open-servers" onClick={() => setServersOpen(true)} />
-              {serverCount > 0 && <span className="srv-count" data-testid="servers-count">{serverCount}</span>}
-            </span>
-            <IconButton icon={Layers} title="Groups: one feature across several repos, with shared notes" testid="open-groups" onClick={() => setGroupsOpen(true)} />
-            <IconButton icon={FolderTree} title="Create a .code-workspace with several worktrees" testid="open-workspace" onClick={() => setWorkspaceOpen(true)} />
-            <IconButton icon={SettingsIcon} title="Settings (⌘,)" testid="open-settings" onClick={() => setSettingsOpen(true)} />
           </div>
+          </>
+          )}
         </aside>
+        </>
       )}
     </>
   )

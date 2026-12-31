@@ -4,11 +4,14 @@ import type { TerminalThemeId } from '@shared/terminalThemes'
 import type { NotifySounds } from '@shared/notifications'
 import type { Settings } from '@shared/types'
 
-export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; updateCheck: string; cursorBlink: string; copyClean: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
+export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; reopenOnLaunch: string; notifyEnabled: string; updateCheck: string; stopAtLimit: string; cursorBlink: string; copyClean: string; editorWordWrap: string; editorAutoSave: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
 
 export const toDraft = (s: Settings): Draft => ({
   autoStartClaude: String(s.autoStartClaude),
+  reopenOnLaunch: String(s.reopenOnLaunch),
   claudeArgs: s.claudeArgs.join('\n'),
+  claudeAccounts: s.claudeAccounts.map((a) => `${a.name} = ${a.configDir}`).join('\n'),
+  defaultAccountName: s.defaultAccountName,
   editorCmd: s.editorCmd,
   worktreeBaseDir: s.worktreeBaseDir ?? '',
   scrollback: String(s.scrollback),
@@ -22,7 +25,8 @@ export const toDraft = (s: Settings): Draft => ({
   terminalTheme: s.terminalTheme,
   readingWidthCols: String(s.readingWidthCols),
   minimumContrastRatio: String(s.minimumContrastRatio),
-  markdownStyling: String(s.markdownStyling),
+  editorWordWrap: String(s.editorWordWrap),
+  editorAutoSave: String(s.editorAutoSave),
   keybindings: JSON.stringify(s.keybindings),
   terminalKeys: Object.entries(s.terminalKeys).map(([k, v]) => `${k} = ${encodeSend(v)}`).join('\n'),
   statusQuietMs: String(s.statusQuietMs),
@@ -32,6 +36,7 @@ export const toDraft = (s: Settings): Draft => ({
   notifySounds: JSON.stringify(s.notifySounds),
   fileLinks: s.fileLinks,
   updateCheck: String(s.updateCheck),
+  stopAtLimit: String(s.stopAtLimit),
   gitPollMs: String(s.gitPollMs)
 })
 
@@ -61,7 +66,13 @@ export const num = (x: string) => (x.trim() === '' ? NaN : Number(x))
 
 export const fromDraft = (d: Draft) => ({
   autoStartClaude: d.autoStartClaude === 'true',
+  reopenOnLaunch: d.reopenOnLaunch === 'true',
   claudeArgs: d.claudeArgs.split('\n').map((l) => l.trim()).filter(Boolean),
+  claudeAccounts: d.claudeAccounts.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf('=')
+    return { name: l.slice(0, Math.max(i, 0)).trim(), configDir: l.slice(i + 1).trim() }
+  }),
+  defaultAccountName: d.defaultAccountName,
   editorCmd: d.editorCmd.trim(),
   worktreeBaseDir: d.worktreeBaseDir.trim(),
   scrollback: num(d.scrollback),
@@ -73,7 +84,8 @@ export const fromDraft = (d: Draft) => ({
   letterSpacing: num(d.letterSpacing),
   readingWidthCols: num(d.readingWidthCols),
   minimumContrastRatio: num(d.minimumContrastRatio),
-  markdownStyling: d.markdownStyling === 'true',
+  editorWordWrap: d.editorWordWrap === 'true',
+  editorAutoSave: d.editorAutoSave === 'true',
   keybindings: parseJsonObject(d.keybindings),
   terminalKeys: parseKeyLines(d.terminalKeys),
   appTheme: d.appTheme as AppThemeId,
@@ -85,5 +97,6 @@ export const fromDraft = (d: Draft) => ({
   fileLinks: d.fileLinks as Settings['fileLinks'],
   notifyEnabled: d.notifyEnabled === 'true',
   updateCheck: d.updateCheck === 'true',
+  stopAtLimit: d.stopAtLimit === 'true',
   gitPollMs: num(d.gitPollMs)
 })

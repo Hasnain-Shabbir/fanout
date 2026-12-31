@@ -1,23 +1,32 @@
-import { ChevronRight, Code, Equal, FolderGit2, FolderTree, Layers, LayoutGrid, PanelLeft, Sparkles, SquareTerminal, X } from 'lucide-react'
+import { ChevronRight, Code, Equal, FolderGit2, FolderTree, Layers, LayoutGrid, MessagesSquare, PanelLeft, Sparkles, SquareTerminal, X } from 'lucide-react'
 import { DRAG_MIME, Dot, STATUS_LABEL, body, frame, pct } from '../../app/helpers'
 import type { AppModel } from '../../app/model'
 import type { Term } from '../../app/types'
 import fanoutMark from '../../assets/brand/symbol-accent.svg'
-import { Ico, IconButton } from '../../components/ui/primitives'
+import { AccountBadge } from '../../components/ui/AccountBadge'
+import { Ico, IconButton, tintAt } from '../../components/ui/primitives'
 import { fmtTok } from '../../lib/format'
 import { closePane, collapseEmpty, equalize, focusPane, moveTab, tileGrid } from '../../lib/panes'
+import { ChatView } from '../chat/ChatView'
 import { ChangesView } from '../diff/ChangesView'
 import { FilesView } from '../files/FilesView'
+import { LimitBanner, LimitMeters } from '../limits/Limits'
+import { useLimits } from '../limits/useLimits'
 import { GroupFilesView } from '../groups/GroupFilesView'
 import { ReplyView } from '../reply/ReplyView'
 import { TerminalView } from '../terminal/TerminalView'
 import { PaneHead } from './PaneHead'
 
 export function MainArea({ m }: { m: AppModel }) {
-  const { config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+  const { startErrors, startWaiting, accountOf, spaceOfProject, config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, saveEditorSettings, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, newChatInPane, chatToTerminal, setChatSession, pastChats, setChatStatus, refreshGit, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+
+  const limits = useLimits(selProject ? (activeTerm ? activeTerm.account : accountOf(selProject)) ?? '' : undefined, showError)
+  const space = selProject && spaceOfProject(selProject.id)
+  const spaceStyle = space && { borderTop: `2px solid ${tintAt(space.color).fg}` }
 
   return (
       <main className="main">
+        <LimitBanner limits={limits} stopping={config.settings.stopAtLimit} />
         <div className="topbar">
           <div className="drag-fill" />
           {config.ui.sidebarHidden && <IconButton icon={PanelLeft} title="Show sidebar (⌘B)" onClick={toggleSidebar} />}
@@ -90,13 +99,17 @@ export function MainArea({ m }: { m: AppModel }) {
                   snap={snap}
                   exits={exits}
                   wtLabel={wtLabel}
+                  spaceColor={(t) => { const s = spaceOfProject(t.projectId); return s && tintAt(s.color).fg }}
                   onActivate={focusTerm}
+                  settings={config.settings}
                   onClose={requestCloseTerm}
                   onRename={renameTerm}
                   onNew={(k) => newInPane(pid, k)}
+                  onChat={() => newChatInPane(pid)}
                   onDiff={() => { const c = contextOf(pid); if (c) openDiff(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
+                  onReview={() => { const c = contextOf(pid); if (c) m.setReview({ projectId: c.p.id, path: c.wt.path }); else setToast('Click a worktree in the sidebar first.') }}
                   onReply={() => { const c = contextOf(pid); if (c) openReply(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
-                  onFiles={() => { const c = contextOf(pid); if (c) openFiles(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
+                  onFiles={() => { const c = contextOf(pid); if (!c) return setToast('Click a worktree in the sidebar first.'); setSideView('explorer'); openFiles(c.p, c.wt, pid) }}
                   onSplit={(dir) => splitPaneWith(pid, dir)}
                   onClosePane={() => updateLayout((l) => closePane(l, pid))}
                   onFocus={() => updateLayout((l) => focusPane(l, pid))}
@@ -111,6 +124,7 @@ export function MainArea({ m }: { m: AppModel }) {
                     <span>{config.projects.length === 0 ? 'Add a project, then click a worktree to start Claude.' : 'Click a worktree, or drop a tab or worktree here.'}</span>
                     <span className="row">
                       <button type="button" onClick={() => newInPane(pid, 'claude')}><Ico as={Sparkles} size={13} /> New Claude session</button>
+                      <button type="button" data-testid="empty-chat" onClick={() => newChatInPane(pid)}><Ico as={MessagesSquare} size={13} /> New chat</button>
                       <button type="button" onClick={() => newInPane(pid, 'shell')}><Ico as={SquareTerminal} size={13} /> New shell</button>
                     </span>
                   </div>
@@ -121,10 +135,31 @@ export function MainArea({ m }: { m: AppModel }) {
           {terms.map((t) => {
             const pid = termPane(t.id)
             const visible = !!pid && layout.panes[pid].active === t.id
+            if (t.waiting) return null
             if (t.kind === 'gfiles' && t.groupId)
               return <GroupFilesView key={t.id} groupId={t.groupId} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
+            if (t.kind === 'chat')
+              return (
+                <ChatView
+                  key={t.id}
+                  chatId={t.id}
+                  past={t.past}
+                  sessionId={t.sessionId}
+                  onSession={(sessionId) => setChatSession(t.id, sessionId)}
+                  onHistory={(e) => void pastChats(e, t.projectId, t.worktreePath, pid ?? undefined)}
+                  account={<AccountBadge settings={config.settings} account={t.account} />}
+                  visible={visible}
+                  focused={t.id === activeId}
+                  rect={pid ? body(rects[pid]) : {}}
+                  onFocusPane={() => focusTerm(t.id)}
+                  onError={showError}
+                  onStatus={(status) => setChatStatus((s) => (s[t.id] === status ? s : { ...s, [t.id]: status }))}
+                  onTurnEnd={() => void refreshGit(t.projectId)}
+                  onContinueInTerminal={(sessionId) => void chatToTerminal(t, sessionId)}
+                />
+              )
             if (t.kind === 'files')
-              return <FilesView key={t.id} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
+              return <FilesView key={t.id} wordWrap={config.settings.editorWordWrap} autoSave={config.settings.editorAutoSave} onEditorSettings={(patch) => void saveEditorSettings(patch)} projectId={t.projectId} worktreePath={t.worktreePath} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} reveal={filesReveal[t.id]} onActive={(path) => setActiveFile((a) => (a[t.id] === path ? a : { ...a, [t.id]: path }))} onSaved={() => setSaveTick((n) => n + 1)} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'reply')
               return (
                 <ReplyView
@@ -147,6 +182,7 @@ export function MainArea({ m }: { m: AppModel }) {
                   rect={pid ? body(rects[pid]) : {}}
                   onFocusPane={() => focusTerm(t.id)}
                   onError={showError}
+                  request={diffRequest[t.id]}
                   onReveal={(path) => revealInTree(t.id, t.projectId, t.worktreePath, path)}
                   fontFamily={config.settings.fontFamily}
                   fontSize={Math.max(11, config.settings.fontSize - 1)}
@@ -179,7 +215,6 @@ export function MainArea({ m }: { m: AppModel }) {
                 appTheme={config.settings.appTheme}
                 readingWidthCols={config.settings.readingWidthCols}
                 minimumContrastRatio={config.settings.minimumContrastRatio}
-                markdownStyling={config.settings.markdownStyling && t.kind === 'claude'}
                 promptEdit={t.kind === 'claude'}
                 terminalKeys={config.settings.terminalKeys}
               />
@@ -195,6 +230,20 @@ export function MainArea({ m }: { m: AppModel }) {
                   <button className="primary" onClick={() => void respawn(t, t.launch)}>Restart</button>
                   <button onClick={() => void respawn(t, { mode: 'continue' })} title="claude --continue">Resume last</button>
                   <button onClick={() => closeTerm(t.id)}>Close tab</button>
+                </div>
+              </div>
+            )
+          })}
+          {paneIds.map((pid) => {
+            const t = termById(layout.panes[pid].active ?? '')
+            if (!t?.waiting) return null
+            const failed = startErrors[t.id]
+            return (
+              <div key={`wait-${pid}`} className="pane-overlay" style={frame(rects[pid])}>
+                <div className="ended" data-testid="session-waiting">
+                  <span>{failed ? `Could not start: ${failed}` : 'Starting…'}</span>
+                  {failed && <button className="primary" onClick={() => void startWaiting(t)}>Retry</button>}
+                  {failed && <button onClick={() => closeTerm(t.id)}>Close tab</button>}
                 </div>
               </div>
             )
@@ -238,10 +287,12 @@ export function MainArea({ m }: { m: AppModel }) {
               </div>
             ))}
         </div>
-        <div className="statusbar">
+        <div className="statusbar" style={spaceStyle}>
           {selProject && selWt ? (
             <>
+              {space && <span className="sb-space" data-testid="sb-space" style={{ color: tintAt(space.color).fg }}>{space.name}</span>}
               <span className="sb-proj">{selProject.name}</span>
+              <AccountBadge settings={config.settings} account={activeTerm ? activeTerm.account : accountOf(selProject)} />
               <span>branch: {selWt.branch ?? 'detached'}</span>
               {selGit && <span data-testid="git-summary">{selGit.dirty} changed{selGit.upstream ? ` · ↑${selGit.ahead} ↓${selGit.behind}` : ' · no upstream'}</span>}
               {usage && (
@@ -249,6 +300,7 @@ export function MainArea({ m }: { m: AppModel }) {
                   ctx {fmtTok(usage.contextTokens)} / {fmtTok(usage.windowTokens)} · {Math.round((usage.contextTokens / usage.windowTokens) * 100)}%
                 </button>
               )}
+              <LimitMeters limits={limits.current} />
               {selStatus && <span className={`st st-${selStatus}`} data-testid="wt-status">{STATUS_LABEL[selStatus]}</span>}
               {(servers[selProject.id]?.[selWt.path] ?? []).length > 0 && (
                 <span className="srv-status" data-testid="srv-summary">
@@ -261,7 +313,7 @@ export function MainArea({ m }: { m: AppModel }) {
                 </span>
               )}
               <span className="path">{selWt.path}</span>
-              <span className="sb-count">{terms.length} open · {paneIds.length} pane{paneIds.length === 1 ? '' : 's'}</span>
+              <span className="sb-count">{paneIds.reduce((n, id) => n + layout.panes[id].tabs.length, 0)} open · {paneIds.length} pane{paneIds.length === 1 ? '' : 's'}</span>
             </>
           ) : (
             <span>No worktree selected</span>

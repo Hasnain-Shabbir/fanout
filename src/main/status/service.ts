@@ -47,6 +47,10 @@ export class StatusService {
     if (this.tracker.hookEvent(id, event, notificationType, Date.now())) this.tick()
   }
 
+  working(): ReturnType<StatusTracker['working']> {
+    return this.tracker.working()
+  }
+
   meta(id: string): TermMeta | undefined {
     return this.tracker.meta(id)
   }

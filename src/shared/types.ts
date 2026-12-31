@@ -1,7 +1,11 @@
+import type { SavedFlows } from './flows'
+import type { ChatAllow } from './chatAllow'
 import { DEFAULT_NOTIFY_SOUNDS, type NotifySounds } from './notifications'
 import { DEFAULT_TERMINAL_KEYS } from './keybindings'
 import type { AppThemeId } from './appThemes'
 import type { TerminalThemeId } from './terminalThemes'
+import type { Space } from './spaces'
+import type { Group } from './groupTypes'
 
 export interface Project {
   id: string
@@ -12,11 +16,17 @@ export interface Project {
   postCreateCommand?: string
   /** Default `--model` for new Claude sessions of this project (alias or model id; validated by `validateModel` on save and on use). */
   model?: string
-  /** Copy the files in `copyPaths` from the main checkout into new worktrees by default (plain file copy, never overwrites). */
+  /** Copy the files in `copyPaths` from the main checkout into new worktrees (plain file copy, never overwrites). Absent means yes. */
   copyEnv?: boolean
   /** What to copy: paths relative to the main checkout (`.claude`, `.agents`, `.env*`). Absent = [`.env*`]. */
   copyPaths?: string[]
   muted?: boolean
+  /** What "Always allow" in a chat remembered; used by every chat of the project. */
+  chatAllow?: ChatAllow
+  /** Name of the `Settings.claudeAccounts` entry its terminals sign in as. Absent = the default login (~/.claude). */
+  account?: string
+  /** The space this project is in; the space then decides the account. */
+  spaceId?: string
   /** Display-only names, keyed by worktree path. The real branch/folder is never renamed. */
   worktreeNames?: Record<string, string>
   /** Display-only names for Claude sessions, keyed by session id (kept here: we never write under ~/.claude). */
@@ -33,8 +43,19 @@ export interface Worktree {
   prunable: boolean
 }
 
+/** A second Claude login: its own config folder, used as CLAUDE_CONFIG_DIR. The app never reads or stores credentials. */
+export interface ClaudeAccount {
+  name: string
+  configDir: string // absolute, or starting with ~/
+}
+
 export interface Settings {
+  claudeAccounts: ClaudeAccount[]
+  /** What to call the default login (~/.claude) in badges. */
+  defaultAccountName: string
   autoStartClaude: boolean
+  /** Bring back the last tabs and splits at launch. */
+  reopenOnLaunch: boolean
   claudeArgs: string[]
   editorCmd: string // 'code' | 'code-insiders' | 'cursor'
   worktreeBaseDir?: string // default: sibling "<repo>-worktrees"
@@ -52,6 +73,8 @@ export interface Settings {
   fileLinks: 'fanout' | 'editor'
   /** Opt-in: ask GitHub once a day whether a newer release exists (the app's only network request). Applies live. */
   updateCheck: boolean
+  /** Interrupt working sessions when a plan limit is used up. */
+  stopAtLimit: boolean
   /** Git status polling interval for expanded projects. Clamped to >= 5000. */
   gitPollMs: number
   /** Blinking cursor repaints the terminal ~2x/sec forever, costing ~7% CPU per visible idle terminal. Off by default. */
@@ -71,75 +94,23 @@ export interface Settings {
   readingWidthCols: number
   /** xterm minimumContrastRatio: 1 = off, up to 21 (4.5 = WCAG AA). Lifts dim text without recolouring everything. Applies live. */
   minimumContrastRatio: number
-  /** Colour raw markdown in Claude's output (headings, **bold**, `code`, diff blocks) and add a copy button on code fences. Colour only; no text changes. Claude terminals only. Applies live. */
-  markdownStyling: boolean
+  /** The Files editor. Both apply live. */
+  editorWordWrap: boolean
+  editorAutoSave: boolean
   /** App shortcut overrides: action id -> combo like "Cmd+Shift+P" (defaults in shared/keybindings.ts). Applies live. */
   keybindings: Record<string, string>
   /** Keys typed into the terminal: combo -> text (e.g. "Shift+Enter" -> ESC CR). Applies live. */
   terminalKeys: Record<string, string>
 }
 
-/** One worktree taking part in a group, with the role it plays ("Frontend", "Backend"). */
-export interface GroupMember {
-  projectId: string
-  worktreePath: string
-  role: string
-}
-
-/**
- * A group: one feature worked on in several repos at once. It owns a folder in the app's data dir (never in a repo) that
- * holds the shared memory (scope copy, brief, contract, ADRs). Claude sessions only ever get that folder.
- */
-export interface Group {
-  id: string
-  name: string
-  /** Folder name under <data>/groups/. */
-  slug: string
-  members: GroupMember[]
-  /** Folder the scope is imported from. Read by the app only, never given to a session. */
-  referenceDir?: string
-  /** Files inside referenceDir (relative, posix) the import starts from. */
-  scopeEntries?: string[]
-  createdAt: number
-}
-
-/** A prompt for a group session. Never sent for the user: the renderer puts it in the session's input box. */
-export interface GroupPromptResult {
-  text: string
-  /** The member the text is for. */
-  target: GroupMember
-}
-
-export interface ScopeUnresolved {
-  from: string
-  raw: string
-  reason: string
-  severity: 'missed' | 'skipped'
-}
-export interface ScopeImportResult {
-  importedAt: string
-  entries: number
-  slices: number
-  /** Approximate tokens if every copied file were read (characters / 4). */
-  tokens: number
-  unresolved: ScopeUnresolved[]
-  truncated: boolean
-}
-export interface ScopeStatusInfo {
-  importedAt: string
-  referenceName: string
-  entries: string[]
-  items: { file: string; kind: 'entry' | 'slice'; source: string; section?: string; lines?: [number, number]; tokens: number; state: 'same' | 'changed' | 'missing' }[]
-  unresolved: ScopeUnresolved[]
-  truncated: boolean
-}
+export type { GroupMember, Group, GroupPromptResult, ScopeUnresolved, ScopeImportResult, ScopeStatusInfo } from './groupTypes'
 
 /** One tab of a saved workspace. Claude tabs carry the id of the session to resume (when it had one). */
 /** Result of choosing a project folder: added, or a folder that is not a repository yet (main remembers it for `projects:initRepo`). */
 export type AddProjectResult = { project: Project } | { needsInit: string } | null
 
 export interface SavedTab {
-  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files' | 'gfiles'
+  kind: 'claude' | 'shell' | 'chat' | 'diff' | 'reply' | 'files' | 'gfiles'
   projectId: string
   worktreePath: string
   title: string
@@ -163,13 +134,25 @@ export interface SavedWorkspace {
   appTheme?: AppThemeId
 }
 
+/** What was on screen when the app was last used: one saved layout per space ('' = outside any space). */
+export interface LastSession {
+  screen: string
+  screens: Record<string, SavedWorkspace>
+}
+
 export interface Config {
   schemaVersion: 1
   projects: Project[]
+  spaces: Space[]
   groups: Group[]
   workspaces: SavedWorkspace[]
+  lastSession?: LastSession
   /** collapsed: project ids and `group:<name>` keys. */
-  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
+  ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; activeSpace?: string; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
+  /** Review marks: worktree path -> file -> signature of the content that was reviewed. */
+  reviewed?: Record<string, Record<string, string>>
+  /** Review flows built by Claude, by worktree path and diff mode. */
+  flows?: Record<string, SavedFlows>
   settings: Settings
 }
 
@@ -247,6 +230,8 @@ export interface LatestReply {
 /** Files of a worktree for the Files tab: tracked + untracked-not-ignored paths (relative), with git status per changed path. */
 export interface FileList {
   paths: string[]
+  /** Folders with no listed files in them (git does not know them). */
+  dirs: string[]
   truncated: boolean
   status: Record<string, DiffStatus>
 }
@@ -327,7 +312,10 @@ export interface WorktreeGitStatus {
 
 export const DEFAULT_SETTINGS: Settings = {
   autoStartClaude: true,
+  reopenOnLaunch: true,
   claudeArgs: [],
+  claudeAccounts: [],
+  defaultAccountName: 'Default',
   editorCmd: 'code',
   scrollback: 10000,
   fontSize: 14,
@@ -338,6 +326,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifySounds: { ...DEFAULT_NOTIFY_SOUNDS },
   fileLinks: 'fanout',
   updateCheck: false,
+  stopAtLimit: true,
   gitPollMs: 12000,
   cursorBlink: false,
   copyClean: false,
@@ -348,7 +337,8 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalTheme: 'midnight',
   readingWidthCols: 110,
   minimumContrastRatio: 4.5,
-  markdownStyling: true,
+  editorWordWrap: false,
+  editorAutoSave: false,
   keybindings: {},
   terminalKeys: { ...DEFAULT_TERMINAL_KEYS }
 }
@@ -374,4 +364,14 @@ export interface WorkspacePreview {
   exists: boolean
   content: string
   folders: { path: string; name: string }[]
+}
+
+export interface ReviewFile extends DiffFile {
+  /** Changes when the file's content does; a mark holds only for the signature it was made on. */
+  sig: string
+  reviewed: boolean
+}
+
+export interface ReviewSummary extends Omit<DiffSummary, 'files'> {
+  files: ReviewFile[]
 }

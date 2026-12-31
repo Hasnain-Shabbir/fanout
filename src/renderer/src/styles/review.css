@@ -1,0 +1,52 @@
+/* ---- focused review (see ReviewView.tsx) ---- */
+.review { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--bg); color: var(--text-2); outline: none; }
+.review-head { flex: none; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 84px; background: var(--panel); border-bottom: 1px solid var(--line); -webkit-app-region: drag; }
+.review-head button, .review-head .seg { -webkit-app-region: no-drag; }
+.review-head strong { color: var(--text-hi); }
+.review-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+.review-space { flex: 1; }
+.review-needs { background: transparent; border: 0; color: var(--amber); white-space: nowrap; }
+.review-body { flex: 1; min-height: 0; display: flex; }
+.review-files { width: min(320px, 36vw); flex: none; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); font-size: 12px; }
+.review-progress { padding: 10px 12px; color: var(--text); }
+.review-progress progress { display: block; appearance: none; width: 100%; height: 4px; margin-top: 8px; border: 0; border-radius: 2px; overflow: hidden; }
+.review-progress progress::-webkit-progress-bar { background: var(--line-2); }
+.review-progress progress::-webkit-progress-value { background: var(--green); }
+.review-files h3 { margin: 0; padding: 10px 12px 4px; font-size: 11px; font-weight: 600; color: var(--dim); }
+.review-files section button { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--text); text-align: left; font-size: 12px; }
+.review-files section button:hover { background: var(--hover); }
+.review-files section button.sel { background: var(--active); color: var(--text-hi); }
+.review-tick { width: 13px; flex: none; color: var(--green); }
+.review-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-risk { flex: none; font-size: 11px; color: var(--amber); }
+.review-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.review-title { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--text); }
+.review-pos { margin-left: auto; color: var(--dim); white-space: nowrap; }
+.review-lines { flex: 1; min-height: 0; overflow: auto; font: 12.5px var(--mono); }
+.review-foot { flex: none; display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+.review-mark { margin-left: auto; background: var(--accent-strong); border-color: var(--accent-strong-border); color: var(--text-hi); }
+.flow-start { padding: 12px; color: var(--text); }
+.flow-start .hint { color: var(--dim); }
+.flow-nav { display: flex; flex-direction: column; height: 100%; }
+.flow-head { flex: none; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.flow-head select { width: 100%; margin-bottom: 4px; }
+.flow-steps { flex: 1; min-height: 0; overflow: auto; padding: 6px 0; }
+.flow-steps button { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--text); text-align: left; font-size: 12px; }
+.flow-steps button:hover { background: var(--hover); }
+.flow-steps button.sel { background: var(--active); color: var(--text-hi); }
+.flow-mark { flex: none; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-2); border-radius: 50%; font-size: 11px; }
+.flow-steps button[data-reviewed='true'] .flow-mark { border-color: var(--green); color: var(--green); }
+.flow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.flow-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-foot { flex: none; padding: 10px 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.flow-link { padding: 0; border: 0; background: transparent; color: var(--accent); font-size: inherit; }
+.flow-step-head { flex: none; max-height: 40%; overflow: auto; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.flow-step-head h2 { margin: 10px 0 0; font-size: 16px; color: var(--text-hi); }
+.flow-step-head p { margin: 8px 0 0; max-width: 760px; color: var(--text); }
+.flow-track { display: flex; gap: 6px; }
+.flow-track span { flex: 1; height: 4px; border-radius: 2px; background: var(--line-2); }
+.flow-track span.done { background: var(--green); }
+.flow-track span.at { background: var(--accent); }
+.flow-io { display: flex; gap: 12px; margin-top: 10px; }
+.flow-io > div { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 6px; background: var(--panel); color: var(--text); }
+.flow-io .dim { display: block; font-size: 11px; }

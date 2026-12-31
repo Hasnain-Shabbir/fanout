@@ -1,5 +1,5 @@
 import { realpathSync } from 'node:fs'
-import type { Project, Worktree } from '../../shared/types'
+import type { DiffMode, Project, Worktree } from '../../shared/types'
 import { ctx } from '../app/state'
 import { listWorktrees } from '../git/git'
 
@@ -23,4 +23,9 @@ export function safeReal(p: string): string | null {
   } catch {
     return null
   }
+}
+
+export function diffMode(m: unknown): DiffMode {
+  if (m !== 'changes' && m !== 'branch') throw new Error('Unknown diff mode')
+  return m
 }

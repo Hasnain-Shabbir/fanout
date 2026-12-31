@@ -1,3 +1,4 @@
+import { projectLabel } from '../../shared/spaces'
 import type { WaitingItem } from '../notify/tray'
 import { needsInputCount } from '../status/status'
 import { E2E_BACKGROUND, ctx } from './state'
@@ -14,7 +15,7 @@ export function updateBadge(): void {
     const path = rest.join('::')
     const p = projects.find((x) => x.id === projectId)
     if (!p || muted.has(projectId)) continue
-    waiting.push({ projectId, path, label: `${p.name} / ${path.split('/').pop() || path}` })
+    waiting.push({ projectId, path, label: `${projectLabel(ctx.store.get().spaces, p)} / ${path.split('/').pop() || path}` })
   }
   ctx.tray.update(waiting)
 }

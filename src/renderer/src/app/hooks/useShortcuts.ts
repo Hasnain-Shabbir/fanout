@@ -1,5 +1,6 @@
 import type { Project, Worktree } from '@shared/types'
 import { useEffect, useRef } from 'react'
+import { inView } from '@shared/spaces'
 import { closePane, paneCount } from '../../lib/panes'
 import { keyToAction } from '../../lib/shortcuts'
 import { applyAppTheme } from '../../lib/theme'
@@ -7,14 +8,21 @@ import { cycleIndex, visibleWorktrees } from '../../lib/tree'
 import type { M5 } from './usePanesGroups'
 
 export function useShortcuts(m: M5) {
-  const { config, setConfig, worktrees, snap, setToast, createFor, setCreateFor, removeFor, groupFor, setupFor, settingsOpen, setSettingsOpen, switcher, setSwitcher, setGoToFile, hooksFor, workspaceOpen, serversOpen, workspacesOpen, contextFor, setUsage, layoutRef, configRef, bindingsRef, updateLayout, activeTerm, sel, openTerminal, openDiff, openGroupFiles, requestCloseTerm, openEditor, selProject, selWt, newInPane, splitPaneWith, jumpAttention } = m
+  const { config, setConfig, worktrees, snap, setToast, createFor, setCreateFor, removeFor, groupFor, setupFor, settingsOpen, setSettingsOpen, switcher, setSwitcher, setGoToFile, setSideView, setSearchFocus, hooksFor, workspaceOpen, cleanupOpen, serversOpen, workspacesOpen, contextFor, review, setReview, setUsage, layoutRef, configRef, bindingsRef, updateLayout, activeTerm, sel, openTerminal, openDiff, openGroupFiles, requestCloseTerm, openEditor, selProject, selWt, newInPane, splitPaneWith, jumpAttention } = m
 
   // ---- keyboard shortcuts (spec 4.7a). `act` is refreshed every render so handlers never see stale state. ----
   const act = useRef<(a: string) => void>(() => undefined)
   act.current = (action: string) => {
     const c = config
     if (!c) return
-    const dialogOpen = serversOpen || workspacesOpen || !!contextFor || switcher || createFor || removeFor || groupFor || setupFor || hooksFor || workspaceOpen
+    // The review covers the window: other shortcuts would act on panes and tabs nobody can see.
+    if (review) {
+      if (action === 'open-review') return setReview(null)
+      if (action !== 'next-attention') return
+      setReview(null)
+      return jumpAttention()
+    }
+    const dialogOpen = cleanupOpen || serversOpen || workspacesOpen || !!contextFor || switcher || createFor || removeFor || groupFor || setupFor || hooksFor || workspaceOpen
     if (action === 'quick-switch') return setSwitcher((v) => !v)
     if (action === 'go-to-file') return sel ? setGoToFile((v) => !v) : setToast('Open a worktree first: Go to file searches the focused worktree.')
     if (action === 'open-settings') {
@@ -22,10 +30,16 @@ export function useShortcuts(m: M5) {
       return
     }
     if (dialogOpen || settingsOpen) return // a dialog owns the keyboard
-    const visible = visibleWorktrees(c.projects, worktrees, c.ui.collapsed)
+    const visible = visibleWorktrees(inView(c.projects, c.ui.activeSpace ?? null), worktrees, c.ui.collapsed)
     const goto = (v?: { p: Project; wt: Worktree }) => v && void openTerminal(v.p, v.wt, 'claude')
     if (action.startsWith('jump:')) return goto(visible[Number(action.slice(5)) - 1])
     switch (action) {
+      case 'search-files':
+        if (!sel) return setToast('Open a worktree first: search looks through the focused worktree.')
+        if (c.ui.sidebarHidden) act.current('toggle-sidebar')
+        setSideView('search')
+        setSearchFocus((n) => n + 1)
+        return
       case 'prev-worktree':
       case 'next-worktree': {
         const cur = visible.findIndex((v) => sel && v.p.id === sel.projectId && v.wt.path === sel.path)
@@ -57,13 +71,16 @@ export function useShortcuts(m: M5) {
       case 'next-attention':
         return jumpAttention()
       case 'new-worktree':
-        return setCreateFor(selProject ?? c.projects[0] ?? null)
+        return setCreateFor(selProject ?? inView(c.projects, c.ui.activeSpace ?? null)[0] ?? null)
       case 'open-editor':
         if (selProject && selWt) void openEditor(selProject, selWt)
         return
       case 'open-diff':
         if (selProject && selWt) openDiff(selProject, selWt)
         return
+      case 'open-review':
+        if (sel) return setReview(sel)
+        return setToast('Open a worktree first: review shows the changes of the focused worktree.')
       case 'toggle-sidebar': {
         const hidden = !c.ui.sidebarHidden
         const next = { ...c, ui: { ...c.ui, sidebarHidden: hidden } }

@@ -1,19 +1,21 @@
 import { aggregate } from '@shared/statusRank'
 import type { Config, Project, PtyStatus, Worktree } from '@shared/types'
-import { Bell, BellOff, BookOpenText, Code, Columns2, ExternalLink, GitCompare, Globe, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench } from 'lucide-react'
+import { Bell, BellOff, BookOpenText, Code, Columns2, CopyPlus, ExternalLink, GitCompare, Globe, ListChecks, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench, MessagesSquare, Boxes } from 'lucide-react'
 import { menuAt } from '../components/ui/primitives'
 import type { MenuItem } from '../components/ui/primitives'
 import type { RunningRow } from '../features/sidebar/RunningStrip'
 import { confirmPrune } from '../features/worktrees/prune'
 import { MODEL_ALIASES, modelLabel } from '@shared/models'
-import { worktreeLabel } from '../lib/names'
+import { sessionLabel, worktreeLabel } from '../lib/names'
+import { timeAgo } from '../lib/time'
+import { accountName, inView, spaceOf } from '@shared/spaces'
 import { computeLayout, leaves, paneOfTerm } from '../lib/panes'
 import { keyOf } from './helpers'
 import type { M6 } from './hooks/useShortcuts'
 
 /** Values derived from the hook state once the config is loaded (plain function: no hooks, safe after the early return). */
 export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
-  const { config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, showError, refreshGit, refreshProject, openTerminal, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
+  const { applySpaces, config, worktrees, gitStatus, servers, snap, layout, setCreateFor, setRemoveFor, setGroupFor, setSetupFor, setSwitcher, setHooksFor, setMenu, setToast, showError, refreshGit, refreshProject, openTerminal, openChat, resumeChat, openDiff, openReply, removeProject, toggleMute, openEditor, openProjectEditor, selProject, selWt, renameProject, renameWorktree, splitWithWorktree, act } = m
 
   const wtStatus = (p: Project, wt: Worktree) => snap.worktree[keyOf({ projectId: p.id, path: wt.path })]
   const projectStatus = (p: Project) => aggregate((worktrees[p.id] ?? []).map((w) => wtStatus(p, w)).filter((s): s is PtyStatus => !!s))
@@ -31,6 +33,33 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
     e.stopPropagation()
     setMenu(menuAt(e, items))
   }
+  /** The chat view's history button. The position is taken before the listing: the event is gone after it. */
+  const pastChats = async (e: React.MouseEvent<HTMLElement>, projectId: string, path: string, paneId?: string) => {
+    const p = config.projects.find((x) => x.id === projectId)
+    const wt = worktrees[projectId]?.find((w) => w.path === path)
+    if (!p || !wt) return
+    const at = menuAt(e, [])
+    try {
+      const list = (await window.api.listSessions(p.id, wt.path)).filter((s) => !s.unreadable).slice(0, 15)
+      const items = list.map((s): MenuItem => {
+        const label = sessionLabel(p, s.id, s.title)
+        return { label, hint: timeAgo(s.updatedAt), testid: 'chat-past', onClick: () => void resumeChat(p, wt, s.id, label, paneId) }
+      })
+      setMenu({ ...at, items: items.length ? items : [{ label: 'No past chats in this worktree' }] })
+    } catch (err) {
+      showError(err)
+    }
+  }
+
+  const moveTo = (p: Project, spaceId: string | null) => void window.api.assignSpace(p.id, spaceId).then(applySpaces).catch(showError)
+  const spaceItems = (p: Project): MenuItem[] => {
+    if (config.spaces.length === 0) return []
+    return [
+      { sep: true },
+      ...config.spaces.filter((s) => s.id !== p.spaceId).map((s): MenuItem => ({ label: `Move to space: ${s.name}`, icon: Boxes, testid: `project-space-${s.name}`, onClick: () => moveTo(p, s.id) })),
+      ...(p.spaceId ? [{ label: 'Take out of its space', icon: Boxes, testid: 'project-space-none', onClick: () => moveTo(p, null) } as MenuItem] : [])
+    ]
+  }
 
   const projectMenu = (p: Project): MenuItem[] => [
     { label: 'Open all worktrees in VS Code', icon: Code, onClick: () => void openProjectEditor(p), testid: 'project-open-vscode' },
@@ -42,12 +71,22 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
     { label: p.group ? `Group: ${p.group}` : 'Set group…', icon: Tags, onClick: () => setGroupFor(p) },
     { label: 'Project settings…', icon: Wrench, onClick: () => setSetupFor(p), testid: 'project-settings', hint: p.postCreateCommand ? 'post-create set' : undefined },
     { label: 'Status hooks…', icon: Webhook, onClick: () => setHooksFor(p), testid: 'project-hooks' },
+    ...spaceItems(p),
     { sep: true },
     { label: 'Remove project', icon: Trash2, danger: true, onClick: () => void removeProject(p) }
   ]
   const cleanUpMissing = (p: Project, wt: Worktree) => {
     if (confirmPrune(wt.path)) void window.api.pruneWorktrees(p.id).then(() => refreshProject(p)).catch(showError)
   }
+
+  const copyLocal = (p: Project, wt: Worktree) =>
+    void window.api
+      .copyLocalFiles(p.id, wt.path)
+      .then(({ count, truncated }) => {
+        setToast(count ? `Copied ${count} file(s) from the main checkout${truncated ? ' (stopped at the size limit)' : ''}` : 'Nothing to copy: this worktree already has them')
+        return refreshGit(p.id)
+      })
+      .catch(showError)
 
   const worktreeMenu = (p: Project, wt: Worktree): MenuItem[] => [
     { label: 'New Claude session', icon: Sparkles, hint: p.model ? modelLabel(p.model) : undefined, onClick: () => void openTerminal(p, wt, 'claude', true, { mode: 'new' }) },
@@ -61,9 +100,12 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
     ]),
     { sep: true },
     { label: 'View changes', icon: GitCompare, hint: '⇧⌘D', testid: 'wt-diff', onClick: () => openDiff(p, wt) },
+    { label: 'Review changes', icon: ListChecks, hint: '⇧⌘R', testid: 'wt-review', onClick: () => m.setReview({ projectId: p.id, path: wt.path }) },
+    { label: 'New chat', icon: MessagesSquare, testid: 'wt-chat', onClick: () => void openChat(p, wt) },
     { label: 'Read latest reply', icon: BookOpenText, testid: 'wt-reply', onClick: () => openReply(p, wt) },
     { label: 'Open in VS Code', icon: Code, hint: '⇧⌘O', onClick: () => void openEditor(p, wt) },
     { label: 'Reveal in Finder', icon: ExternalLink, onClick: () => void window.api.reveal(p.id, wt.path).catch(showError) },
+    ...(wt.isMain ? [] : [{ label: 'Copy local files from main', icon: CopyPlus, testid: 'wt-copy-local', onClick: () => copyLocal(p, wt) } as MenuItem]),
     ...(wt.isMain ? [] : [{ sep: true } as MenuItem, { label: 'Remove worktree…', icon: Trash2, danger: true, testid: 'wt-remove', onClick: () => setRemoveFor({ p, wt }) } as MenuItem])
   ]
 
@@ -73,7 +115,11 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
   const paneIds = leaves(layout.tree)
   const multi = paneIds.length > 1
   const serverCount = Object.values(servers).reduce((n, byWt) => n + Object.values(byWt).reduce((m, l) => m + l.length, 0), 0)
-  const runningRows: RunningRow[] = config.projects.flatMap((p) =>
+  const view = config.ui.activeSpace ?? null
+  const viewProjects = inView(config.projects, view)
+  const accountOf = (p: Project) => accountName(config.spaces, p)
+  const spaceOfProject = (projectId: string) => spaceOf(config.spaces, config.projects.find((p) => p.id === projectId))
+  const runningRows: RunningRow[] = viewProjects.flatMap((p) =>
     Object.entries(servers[p.id] ?? {}).flatMap(([path, list]) => {
       const wt = worktrees[p.id]?.find((w) => w.path === path)
       return list.map((server) => ({ projectId: p.id, path, label: `${p.name} / ${wt ? worktreeLabel(p, wt) : path.split('/').pop() || path}`, server }))
@@ -84,7 +130,7 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
   }
   const termPane = (id: string) => paneOfTerm(layout, id)
 
-  return { cleanUpMissing, wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane }
+  return { view, viewProjects, accountOf, spaceOfProject, cleanUpMissing, wtStatus, projectStatus, closeSwitcher, needsCount, toggleSidebar, stop, popup, projectMenu, worktreeMenu, pastChats, selGit, selStatus, rects, dividers, paneIds, multi, serverCount, runningRows, stopRunning, termPane }
 }
 
 export type AppModel = Omit<M6, 'config'> & { config: Config } & ReturnType<typeof buildModel>

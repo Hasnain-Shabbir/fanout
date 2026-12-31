@@ -138,13 +138,14 @@ export function registerProjects(): void {
   handle('projects:remove', (id: string) => {
     const p = project(id)
     ctx.ptys.killForWorktree(p.repoPath)
+    ctx.chats.closeFor(p.repoPath)
     ctx.store.update((c) => {
       c.projects = c.projects.filter((x) => x.id !== id)
       delete c.ui.collapsed[id]
     })
   })
 
-  handle('projects:setSetup', (id: string, input: { postCreateCommand: string | null; copyEnv: boolean; copyPaths?: string[]; model?: string | null }) => {
+  handle('projects:setSetup', (id: string, input: { postCreateCommand: string | null; copyEnv: boolean; copyPaths?: string[]; model?: string | null; account?: string | null }) => {
     project(id)
     const v = validatePostCreateCommand(input?.postCreateCommand)
     if (!v.ok) throw new Error(v.error)
@@ -152,12 +153,15 @@ export function registerProjects(): void {
     if (mv && !mv.ok) throw new Error(mv.error)
     const cp = input?.copyPaths === undefined ? undefined : validateCopyPatterns(input.copyPaths)
     if (cp && !cp.ok) throw new Error(cp.error)
+    const account = input?.account
+    if (account && !ctx.store.get().settings.claudeAccounts.some((a) => a.name === account)) throw new Error('Unknown Claude account')
     ctx.store.update((c) => {
       const p = c.projects.find((x) => x.id === id)!
+      if (account) p.account = account
+      else if (account === null) delete p.account
       if (v.value) p.postCreateCommand = v.value
       else delete p.postCreateCommand
-      if (input.copyEnv === true) p.copyEnv = true
-      else delete p.copyEnv
+      p.copyEnv = input.copyEnv === true
       if (mv?.ok) {
         if (mv.value) p.model = mv.value
         else delete p.model

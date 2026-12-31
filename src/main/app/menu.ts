@@ -42,6 +42,7 @@ export function buildMenu(): void {
           item('New Shell Tab', 'new-shell', 'CmdOrCtrl+T'),
           item('New Claude Session', 'new-claude', 'CmdOrCtrl+Shift+T'),
           item('Edit Group Files', 'group-files', 'CmdOrCtrl+Shift+G'),
+          item('Search in Files', 'search-files', 'CmdOrCtrl+Shift+F'),
           item('Close Tab', 'close-tab', 'CmdOrCtrl+W'),
           { type: 'separator' },
           item('Open in VS Code', 'open-editor', 'CmdOrCtrl+Shift+O')
@@ -54,6 +55,7 @@ export function buildMenu(): void {
           item('Go to File…', 'go-to-file', 'CmdOrCtrl+P'),
           item('Switch Worktree…', 'quick-switch', 'CmdOrCtrl+Shift+P'),
           item('Toggle Sidebar', 'toggle-sidebar', 'CmdOrCtrl+B'),
+          item('Review Changes', 'open-review', 'CmdOrCtrl+Shift+R'),
           item('Split Right / Close Pane', 'toggle-split', 'CmdOrCtrl+\\'),
           item('Split Down', 'split-down', 'CmdOrCtrl+Shift+\\'),
           item('Next Session Needing Input', 'next-attention', 'CmdOrCtrl+J'),

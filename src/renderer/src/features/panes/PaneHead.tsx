@@ -1,28 +1,34 @@
-import type { StatusSnapshot } from '@shared/types'
-import { BookOpenText, Columns2, Ellipsis, FolderTree, GitCompare, Rows2, Sparkles, SquareTerminal, X } from 'lucide-react'
+import type { Settings, StatusSnapshot } from '@shared/types'
+import { BookOpenText, Columns2, Ellipsis, FolderTree, GitCompare, ListChecks, MessagesSquare, Rows2, Sparkles, SquareTerminal, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { COMPACT_PANE_PX, DRAG_MIME, Dot, KIND_LABEL, kindIcon } from '../../app/helpers'
 import type { Term } from '../../app/types'
+import { AccountBadge } from '../../components/ui/AccountBadge'
 import { Ico, IconButton } from '../../components/ui/primitives'
 import type { MenuItem } from '../../components/ui/primitives'
 import type { Dir } from '../../lib/panes'
 
 /** One pane's strip: a horizontally scrollable row of tabs (Claude sessions and shells) plus the pane's own actions. */
-export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, exits, wtLabel, onActivate, onClose, onRename, onNew, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
+export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settings, snap, exits, wtLabel, spaceColor, onActivate, onClose, onRename, onNew, onChat, onDiff, onReview, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
   paneId: string
   tabs: Term[]
   activeId: string | undefined
   focused: boolean
   multi: boolean
   mixed: boolean
+  settings: Settings
   snap: StatusSnapshot
   exits: Record<string, number>
   wtLabel: (t: Term) => string
+  /** Colour of the space a tab belongs to, if any. */
+  spaceColor: (t: Term) => string | undefined
   onActivate: (id: string) => void
   onClose: (id: string) => void
   onRename: (id: string) => void
   onNew: (kind: 'claude' | 'shell') => void
+  onChat: () => void
   onDiff: () => void
+  onReview: () => void
   onReply: () => void
   onFiles: () => void
   onSplit: (dir: Dir) => void
@@ -79,7 +85,8 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, 
           return (
             <div
               key={t.id}
-              className={`tab ${t.kind} ${isActive ? 'active' : ''} ${slot?.id === t.id ? (slot.after ? 'drop-after' : 'drop-before') : ''}`}
+              style={spaceColor(t) ? { boxShadow: `inset 0 -2px 0 ${spaceColor(t)}` } : undefined}
+              className={`tab ${t.kind} ${isActive ? 'active' : ''} ${t.waiting ? 'waiting' : ''} ${slot?.id === t.id ? (slot.after ? 'drop-after' : 'drop-before') : ''}`}
               data-kind={t.kind}
               data-ended={exits[t.id] !== undefined}
               title={`${wtLabel(t)} · ${KIND_LABEL[t.kind]}`}
@@ -108,9 +115,11 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, 
               onDoubleClick={() => onRename(t.id)}
             >
               <Ico as={kindIcon(t.kind)} size={13} filled={isActive} className="tab-ico" />
+              {t.waiting && <span className="dot waiting" title="Starts when you open it" />}
               {ts && <Dot status={ts} shell={t.kind === 'shell'} />}
               {mixed && <span className="tab-wt">{wtLabel(t)}</span>}
               <span className="tab-title">{t.title}</span>
+              {(t.kind === 'claude' || t.kind === 'shell' || t.kind === 'chat') && <AccountBadge settings={settings} account={t.account} />}
               {snap.hooked?.[t.id] && <span className="hk" title="Status from Claude Code hooks (not output heuristics)" data-testid="hooked">●</span>}
               <button type="button" className="tab-x" title="Close tab" aria-label="Close tab" onClick={(e) => { e.stopPropagation(); onClose(t.id) }}>
                 <Ico as={X} size={12} strokeWidth={2.2} />
@@ -124,11 +133,13 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, 
         {compact ? (
           <IconButton
             icon={Ellipsis}
-            title="More: shell, changes, reply, files, split"
+            title="More: chat, shell, changes, review, reply, files, split"
             testid="pane-more"
             onClick={(e) => popup(e, [
+              { label: 'New chat', icon: MessagesSquare, testid: 'pm-chat', onClick: onChat },
               { label: 'New shell', icon: SquareTerminal, hint: '⌘T', testid: 'pm-shell', onClick: () => onNew('shell') },
               { label: 'View changes', icon: GitCompare, hint: '⇧⌘D', testid: 'pm-diff', onClick: onDiff },
+              { label: 'Review changes', icon: ListChecks, hint: '⇧⌘R', testid: 'pm-review', onClick: onReview },
               { label: 'Latest reply', icon: BookOpenText, testid: 'pm-reply', onClick: onReply },
               { label: 'Files', icon: FolderTree, testid: 'pm-files', onClick: onFiles },
               { sep: true },
@@ -138,8 +149,10 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, snap, 
           />
         ) : (
           <>
+        <IconButton icon={MessagesSquare} title="New chat with Claude in this pane" testid="new-chat" onClick={onChat} />
         <IconButton icon={SquareTerminal} title="New shell in this pane (⌘T)" testid="new-shell" onClick={() => onNew('shell')} />
         <IconButton icon={GitCompare} title="View this worktree's changes (⇧⌘D)" testid="open-diff" onClick={onDiff} />
+        <IconButton icon={ListChecks} title="Review the changes, nothing else on screen (⇧⌘R)" testid="open-review" onClick={onReview} />
         <IconButton icon={BookOpenText} title="Read the latest Claude reply as formatted text" testid="open-reply" onClick={onReply} />
         <IconButton icon={FolderTree} title="Browse the files of this worktree" testid="open-files" onClick={onFiles} />
         <span className="sep" />

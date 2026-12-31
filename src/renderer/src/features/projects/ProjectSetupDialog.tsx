@@ -1,15 +1,17 @@
-import { DEFAULT_COPY_PATHS, validateCopyPatterns } from '@shared/copyPaths'
+import { copiesLocalFiles, DEFAULT_COPY_PATHS, validateCopyPatterns } from '@shared/copyPaths'
 import { MODEL_ALIASES, validateModel } from '@shared/models'
 import { validatePostCreateCommand } from '@shared/settingsValidation'
-import type { Project } from '@shared/types'
+import type { ClaudeAccount, Project } from '@shared/types'
 import { useEffect, useState } from 'react'
 import { errMsg } from '../../app/helpers'
+import { ChatAllowList } from './ChatAllowList'
 
-export function ProjectSetupDialog({ project, onClose, onSave }: { project: Project; onClose: () => void; onSave: (cmd: string | null, copyEnv: boolean, copyPaths: string[], model: string | null) => void }) {
+export function ProjectSetupDialog({ project, spaceName, accounts, defaultAccountName, onClose, onSave }: { project: Project; spaceName?: string; accounts: ClaudeAccount[]; defaultAccountName: string; onClose: () => void; onSave: (cmd: string | null, copyEnv: boolean, copyPaths: string[], model: string | null, account: string | null) => void }) {
+  const [account, setAccount] = useState(accounts.some((a) => a.name === project.account) ? project.account! : '')
   const [cmd, setCmd] = useState(project.postCreateCommand ?? '')
   const [model, setModel] = useState(project.model ?? '')
   const mv = validateModel(model)
-  const [copyEnv, setCopyEnv] = useState(project.copyEnv === true)
+  const [copyEnv, setCopyEnv] = useState(copiesLocalFiles(project))
   const [paths, setPaths] = useState((project.copyPaths ?? [...DEFAULT_COPY_PATHS]).join('\n'))
   const [found, setFound] = useState<{ name: string; dir: boolean }[] | null>(null)
   const [foundErr, setFoundErr] = useState<string | null>(null)
@@ -25,8 +27,15 @@ export function ProjectSetupDialog({ project, onClose, onSave }: { project: Proj
   const add = (n: string) => setPaths((p) => (has(n) ? p : `${p.trim() ? p.replace(/\n*$/, '\n') : ''}${n}`))
   return (
     <div className="modal-bg" onMouseDown={onClose}>
-      <form className="modal" data-testid="project-setup" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()} onSubmit={(e) => { e.preventDefault(); if (v.ok && pv.ok && mv.ok) onSave(v.value ?? null, copyEnv, pv.value, mv.value ?? null) }}>
+      <form className="modal" data-testid="project-setup" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()} onSubmit={(e) => { e.preventDefault(); if (v.ok && pv.ok && mv.ok) onSave(v.value ?? null, copyEnv, pv.value, mv.value ?? null, account || null) }}>
         <h3>{project.name}: project settings</h3>
+        <label>Claude account
+          <select value={account} onChange={(e) => setAccount(e.target.value)} data-testid="project-account" disabled={!!spaceName}>
+            <option value="">{defaultAccountName} (~/.claude)</option>
+            {accounts.map((a) => <option key={a.name} value={a.name}>{a.name} ({a.configDir})</option>)}
+          </select>
+        </label>
+        <div className="hint tight">{spaceName ? `The space “${spaceName}” decides the account.` : accounts.length ? 'New terminals of this project sign in with this account, with its own connectors and history. Running terminals keep theirs.' : 'Add a second account under Settings > Claude to choose here.'}</div>
         <label>Default model for new Claude sessions
           <input list="model-aliases" value={model} onChange={(e) => setModel(e.target.value)} placeholder="Claude's own default" spellCheck={false} data-testid="project-model" />
           <datalist id="model-aliases">{MODEL_ALIASES.map((m) => <option key={m} value={m} />)}</datalist>
@@ -57,6 +66,7 @@ export function ProjectSetupDialog({ project, onClose, onSave }: { project: Proj
             </button>
           ))}
         </div>
+        <ChatAllowList projectId={project.id} />
         <div className="row">
           <button type="button" onClick={onClose}>Cancel</button>
           <button type="submit" className="primary" disabled={!v.ok || !pv.ok || !mv.ok}>Save</button>

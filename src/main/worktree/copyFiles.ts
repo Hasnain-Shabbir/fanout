@@ -18,7 +18,7 @@ export interface CopyResult {
 /**
  * Plain file copy (no shell) of the user's chosen paths from the main checkout into a new worktree. Files and folders
  * (recursively); COPYFILE_EXCL so anything git already checked out, or already there, is never overwritten; symlinks
- * are never followed or copied (source or destination side); `.git` and `node_modules` are skipped; bounded by file
+ * are never followed or copied (source or destination side); `.git`, `node_modules` and `.claude/worktrees` are skipped; bounded by file
  * count and total size. `mainDir`/`destDir` come from git's worktree list and the patterns from config, in main.
  */
 export function copyIntoWorktree(mainDir: string, destDir: string, patterns: readonly string[], limits: { files: number; bytes: number } = LIMITS): CopyResult {
@@ -73,6 +73,8 @@ export function copyIntoWorktree(mainDir: string, destDir: string, patterns: rea
     }
     if (st.isDirectory()) {
       if (SKIP_DIRS.has(rel[rel.length - 1])) return
+      // Claude Code's own worktrees: whole checkouts, not config.
+      if (rel[rel.length - 1] === 'worktrees' && rel[rel.length - 2] === '.claude') return
       let names: string[]
       try {
         names = readdirSync(from)

@@ -4,6 +4,7 @@ import { modelArgs, validateModel } from '../../shared/models'
 import { validatePostCreateCommand } from '../../shared/settingsValidation'
 import type { CreatePtyInput } from '../../shared/types'
 import { ctx, pendingPostCreate } from '../app/state'
+import { configDirFor } from '../claude/accounts'
 import { isSessionId } from '../claude/sessions'
 import { userShell } from '../tools/resolve'
 import { groupFolder } from './groupLookup'
@@ -55,6 +56,7 @@ export function registerPty(): void {
       shell: userShell(),
       autoStartClaude: s.autoStartClaude,
       claudeArgs: [...s.claudeArgs, ...modelArgs(sessionModel.value, projectModel.ok ? projectModel.value : undefined)],
+      configDir: configDirFor(ctx.store.get(), p),
       groupArgs,
       session: launch,
       newSessionId: input.newSessionId,

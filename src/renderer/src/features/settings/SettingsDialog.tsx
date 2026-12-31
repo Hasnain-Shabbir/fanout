@@ -28,8 +28,8 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
   const errors = sanitizeSettings(fromDraft(d), settings).errors
   const set = (k: keyof Draft, v: string) => { setD((x) => ({ ...x, [k]: v })); setSaved(null) }
   /** One click to the settings that read best: bigger text, roomier lines, soft theme. Still needs Save like any edit. */
-  const applyReadable = () => { setD((x) => ({ ...x, fontSize: '14', lineHeightPct: '125', letterSpacing: '0', terminalTheme: 'reading', readingWidthCols: '110', minimumContrastRatio: '4.5', markdownStyling: 'true', fontFamily: '"SF Mono", Menlo, Monaco, monospace' })); setSaved(null) }
-  const bool = (k: 'autoStartClaude' | 'notifyEnabled' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'markdownStyling') => (
+  const applyReadable = () => { setD((x) => ({ ...x, fontSize: '14', lineHeightPct: '125', letterSpacing: '0', terminalTheme: 'reading', readingWidthCols: '110', minimumContrastRatio: '4.5', fontFamily: '"SF Mono", Menlo, Monaco, monospace' })); setSaved(null) }
+  const bool = (k: 'autoStartClaude' | 'reopenOnLaunch' | 'notifyEnabled' | 'stopAtLimit' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'editorWordWrap' | 'editorAutoSave') => (
     <input type="checkbox" checked={d[k] === 'true'} onChange={(e) => set(k, String(e.target.checked))} data-testid={`set-${k}`} />
   )
   const numField = (k: keyof typeof NUMBER_LIMITS, label: string, hint: string) => (
@@ -101,9 +101,19 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
           <legend>Claude</legend>
           <label><span className="inline">{bool('autoStartClaude')} Start claude automatically when a worktree is opened</span>
             <small>Applies to new terminals. New session / Resume / Continue always start claude.</small></label>
+          <label><span className="inline">{bool('reopenOnLaunch')} Reopen my tabs and splits when Fanout starts</span>
+            <small>Claude sessions and chats resume their conversation; shells start fresh. Applies from the next launch.</small></label>
           <label>Extra claude arguments (one per line)
             <textarea rows={3} value={d.claudeArgs} onChange={(e) => set('claudeArgs', e.target.value)} placeholder={'--model\nopus'} data-testid="set-claudeArgs" />
             <small>{errors.claudeArgs ?? 'Applies to new terminals. Each line is one argument, passed quoted (no shell syntax).'}</small>
+          </label>
+          <label>Name of your default login (~/.claude)
+            <input value={d.defaultAccountName} onChange={(e) => set('defaultAccountName', e.target.value)} placeholder="Work" data-testid="set-defaultAccountName" />
+            <small>{errors.defaultAccountName ?? 'Shown in the account badge, once you add a second account.'}</small>
+          </label>
+          <label>Other Claude accounts (one per line: Name = folder)
+            <textarea rows={3} value={d.claudeAccounts} onChange={(e) => set('claudeAccounts', e.target.value)} placeholder="Personal = ~/.claude-personal" spellCheck={false} data-testid="set-claudeAccounts" />
+            <small>{errors.claudeAccounts ?? 'Each folder keeps its own login, connectors and history. Choose an account per project in Project settings. A new folder asks you to /login the first time.'}</small>
           </label>
         </fieldset>
 
@@ -162,9 +172,10 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
               <small>{errors.minimumContrastRatio ?? `1 = off, up to ${CONTRAST_RATIO.max}. 4.5 lifts dim grey text to a readable level. Applies live.`}</small>
             </label>
           </div>
-          <label><span className="inline">{bool('markdownStyling')} Colour markdown and diffs in Claude's output</span><small>Applies live, Claude terminals only. Leftover markdown (## headings, **bold**, `code`) and ```diff blocks get colour, and code blocks get a copy button. Colour only: no text is changed or sent anywhere.</small></label>
           <label><span className="inline">{bool('cursorBlink')} Blinking cursor</span><small>Applies live. Costs idle CPU (~7% per visible terminal).</small></label>
           <label><span className="inline">{bool('copyClean')} Copy clean by default</span><small>Applies live. ⌘C unwraps lines and removes the indent and borders (code blocks are kept). ⌘⇧C always copies clean.</small></label>
+          <label><span className="inline">{bool('editorWordWrap')} Wrap long lines in the file editor</span><small>Applies live. ⌥Z in the editor switches it too.</small></label>
+          <label><span className="inline">{bool('editorAutoSave')} Auto save in the file editor</span><small>Applies live. Saves a second after you stop typing. A file that changed on disk is never overwritten.</small></label>
         </fieldset>
 
         <fieldset id="set-sec-keyboard">
@@ -220,6 +231,7 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
             {numField('statusEchoMs', 'Echo window (ms)', 'Applies live.')}
             {numField('gitPollMs', 'Git refresh interval (ms)', 'Applies live. Never faster than 5 s.')}
           </div>
+          <label><span className="inline">{bool('stopAtLimit')} Stop sessions at the plan limit</span><small>Applies live. At 98% of the session or weekly limit, working sessions are interrupted (and stay open), so work does not spill into paid extra usage. You are alerted either way.</small></label>
           <label><span className="inline">{bool('notifyEnabled')} macOS notifications</span><small>Applies live.</small></label>
           <NotifyControls sounds={parseJsonObject(d.notifySounds)} onSounds={(v) => set('notifySounds', JSON.stringify(v))} error={errors.notifySounds} />
         </fieldset>

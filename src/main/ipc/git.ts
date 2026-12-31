@@ -1,5 +1,5 @@
 import { DEFAULT_COPY_PATHS } from '../../shared/copyPaths'
-import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, RemoveWorktreeInput, WorktreeGitStatus } from '../../shared/types'
+import type { AddWorktreeInput, AddWorktreeResult, BranchInfo, Project, RemoveWorktreeInput, WorktreeGitStatus } from '../../shared/types'
 import { ctx, pendingPostCreate } from '../app/state'
 import { addWorktree, branchInfo, copyCandidates, listWorktrees, pruneWorktrees, removeWorktree, repoStatuses } from '../git/git'
 import { checkWorktreeName } from '../worktree/nameCheck'
@@ -7,6 +7,22 @@ import { refreshProjectWorkspace } from '../workspace/projectWorkspace'
 import { copyIntoWorktree } from '../worktree/copyFiles'
 import { knownWorktree, project } from './guards'
 import { handle } from './handle'
+
+/** Source = the main checkout from git's own list; the list of paths comes from config, never from the renderer. */
+async function copyLocalFiles(p: Project, dest: string) {
+  const main = (await listWorktrees(p.repoPath)).find((w) => w.isMain)
+  if (!main) throw new Error('main checkout not found')
+  return copyIntoWorktree(main.path, dest, p.copyPaths ?? DEFAULT_COPY_PATHS)
+}
+
+/** The one way a worktree goes away, so what runs in it is ended the same way from every screen. */
+export async function removeAndCleanUp(p: Project, input: RemoveWorktreeInput): Promise<{ branchWarning?: string }> {
+  const res = await removeWorktree({ repoPath: p.repoPath, ...input })
+  ctx.ptys.killForWorktree(input.path)
+  ctx.chats.closeFor(input.path)
+  await refreshProjectWorkspace(p)
+  return res
+}
 
 export function registerGit(): void {
   handle('git:worktrees', (projectId: string) => listWorktrees(project(projectId).repoPath))
@@ -22,10 +38,7 @@ export function registerGit(): void {
     const result: AddWorktreeResult = { path, envCopied: [] }
     if (copyEnv === true) {
       try {
-        // Source = the main checkout from git's own list; destination = the path git just created.
-        const main = (await listWorktrees(p.repoPath)).find((w) => w.isMain)
-        if (!main) throw new Error('main checkout not found')
-        const r = copyIntoWorktree(main.path, path, p.copyPaths ?? DEFAULT_COPY_PATHS) // list comes from config here, never from the renderer
+        const r = await copyLocalFiles(p, path)
         result.envCopied = r.copied
         if (r.truncated) result.copyTruncated = true
       } catch (e) {
@@ -35,12 +48,17 @@ export function registerGit(): void {
     return result
   })
 
+  // For worktrees that exist already (made before copying was on, or outside the app). Never overwrites.
+  handle('worktree:copyLocal', async (projectId: string, path: string) => {
+    const { p, wt } = await knownWorktree(projectId, path)
+    if (wt.isMain) throw new Error('This is the main checkout: there is nothing to copy into it')
+    const r = await copyLocalFiles(p, wt.path)
+    return { count: r.count, truncated: r.truncated }
+  })
+
   handle('git:removeWorktree', async (projectId: string, input: RemoveWorktreeInput) => {
     const { p } = await knownWorktree(projectId, input.path)
-    const res = await removeWorktree({ repoPath: p.repoPath, ...input })
-    ctx.ptys.killForWorktree(input.path)
-    await refreshProjectWorkspace(p)
-    return res
+    return removeAndCleanUp(p, input)
   })
 
   // Read-only: the create dialog asks this as you type.

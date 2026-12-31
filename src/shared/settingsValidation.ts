@@ -1,3 +1,4 @@
+import { validateAccountName, validateAccounts } from './accounts'
 import { validateKeybindings, validateTerminalKeys } from './keybindings'
 import { isAppThemeId } from './appThemes'
 import { isThemeId } from './terminalThemes'
@@ -105,7 +106,7 @@ export function validateLabel(v: unknown, required = false): FieldResult<string 
   return { ok: true, value: t }
 }
 
-const BOOLEANS = ['autoStartClaude', 'notifyEnabled', 'updateCheck', 'cursorBlink', 'copyClean', 'markdownStyling'] as const
+const BOOLEANS = ['autoStartClaude', 'reopenOnLaunch', 'notifyEnabled', 'stopAtLimit', 'updateCheck', 'cursorBlink', 'copyClean', 'editorWordWrap', 'editorAutoSave'] as const
 const NUMBERS = Object.keys(NUMBER_LIMITS) as (keyof typeof NUMBER_LIMITS)[]
 
 /**
@@ -113,7 +114,7 @@ const NUMBERS = Object.keys(NUMBER_LIMITS) as (keyof typeof NUMBER_LIMITS)[]
  * the base value and are reported in `errors` (keyed by setting name); numbers are clamped.
  */
 export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTINGS): { value: Settings; errors: Record<string, string> } {
-  const value: Settings = { ...base, notifySounds: { ...base.notifySounds }, claudeArgs: [...base.claudeArgs], keybindings: { ...base.keybindings }, terminalKeys: { ...base.terminalKeys } }
+  const value: Settings = { ...base, notifySounds: { ...base.notifySounds }, claudeArgs: [...base.claudeArgs], claudeAccounts: [...base.claudeAccounts], keybindings: { ...base.keybindings }, terminalKeys: { ...base.terminalKeys } }
   const errors: Record<string, string> = {}
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { value, errors: input === undefined ? {} : { _: 'Settings must be an object' } }
   const r = input as Record<string, unknown>
@@ -167,6 +168,16 @@ export function sanitizeSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     const v = validateClaudeArgs(r.claudeArgs)
     if (v.ok) value.claudeArgs = v.value
     else errors.claudeArgs = v.error
+  }
+  if ('claudeAccounts' in r) {
+    const v = validateAccounts(r.claudeAccounts)
+    if (v.ok) value.claudeAccounts = v.value
+    else errors.claudeAccounts = v.error
+  }
+  if ('defaultAccountName' in r) {
+    const v = validateAccountName(r.defaultAccountName)
+    if (v.ok) value.defaultAccountName = v.value
+    else errors.defaultAccountName = v.error
   }
   if ('fileLinks' in r) {
     if (r.fileLinks === 'fanout' || r.fileLinks === 'editor') value.fileLinks = r.fileLinks

@@ -1,6 +1,6 @@
 # Architecture
 
-Fanout (repo `fanout`) is an Electron app (main + sandboxed renderer) whose product is the real `claude` CLI running in a pty per terminal tab, grouped by git worktree. There is no chat UI, no Claude API use and no network access. State of record: **git** for worktrees, **Claude's own files** (read-only) for session history, and one JSON file for the app's own settings.
+Fanout (repo `fanout`) is an Electron app (main + sandboxed renderer) whose product is the real `claude` CLI running in a pty per terminal tab, grouped by git worktree. A project can also be used through a chat tab, which runs the same `claude` through the Agent SDK. The app makes no direct Claude API calls, and its only network access is the opt-in update check. State of record: **git** for worktrees, **Claude's own files** (read-only) for session history, and one JSON file for the app's own settings.
 
 ```
 renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> main (Node) --> git / node-pty / fs
@@ -12,13 +12,15 @@ renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> ma
 |---|---|
 | `src/main/index.ts` | Bootstrap only: crash guards, data dir, then `initServices()`, `registerIpc()`, menu, window |
 | `src/main/app/` | `state.ts` (the shared `ctx`: window, store, ptys, status...), `services.ts` (creates them once), `window.ts`, `menu.ts`, `badge.ts`, `hookEvents.ts`, `quit.ts` |
-| `src/main/ipc/` | **All IPC handlers**, one file per domain (`projects`, `git`, `claude`, `pty`, `editor`, `files`, `settings`, `groups`, `groupFiles`, `workspaces`, `diff`, `servers`, `hooks`), registered from `index.ts`. `handle.ts` is the `{ok,error}` wrapper, `guards.ts` has `knownWorktree()` path validation |
+| `src/main/ipc/` | **All IPC handlers**, one file per domain (`projects`, `git`, `claude`, `pty`, `editor`, `files`, `settings`, `groups`, `groupFiles`, `workspaces`, `diff`, `servers`, `hooks`, `chat`), registered from `index.ts`. `handle.ts` is the `{ok,error}` wrapper, `guards.ts` has `knownWorktree()` path validation |
 | `src/main/update/check.ts` | The opt-in update check: one GET for the latest release tag, bounded, no identifiers (tests inject `fetch`) |
 | `src/main/tools/resolve.ts` | Tool resolution via the login shell (`resolveTool`, `checkTools`, `run`) |
 | `src/main/git/git.ts` | The only code that runs git: `execFile('git', args[])`, never a shell string. Worktree list/add/remove, branch info, `status --porcelain=v2` (with `--no-optional-locks`). Rejects refs starting with `-`, passes paths after `--` |
 | `src/main/pty/PtyManager.ts` | Spawns `$SHELL -l -i` in a node-pty per terminal, then types the start line (`exec claude …`, or the post-create command) once the shell is quiet. Resize/write/kill, `killAll` on quit |
+| `src/main/chat/` | Chat tabs: `ChatManager.ts` (one Agent SDK query per tab, pending permissions), `normalize.ts` (SDK messages → `shared/chat.ts` events), `describe.ts` (tool summaries), `allowStore.ts` (the saved "Always allow" list). `tools/shellEnv.ts` reads the login-shell environment for it |
 | `src/main/claude/command.ts` | `shQuote`, `buildClaudeCommand` (every arg quoted, `exec claude …`), `buildPostCreateInput` (single line, typed as-is) |
 | `src/main/claude/sessions.ts` | Read-only reader for `~/.claude/projects` (see below). Pure Node |
+| `src/main/claude/accounts.ts` | A project's account → `CLAUDE_CONFIG_DIR` and its sessions folder (`shared/accounts.ts` validates the list) |
 | `src/main/status/status.ts` | Pure status heuristics (see below). `service.ts` is the timer wrapper |
 | `src/main/notify/notify.ts` | macOS notifications (`project / worktree` text only) and dock badge |
 | `src/main/notify/tray.ts` | menu-bar icon: needs-input count and a jump list (`project / worktree` text only) |
@@ -39,7 +41,6 @@ renderer (React, sandboxed, no Node) --window.api--> preload --ipcRenderer--> ma
 | `src/shared/cleanCopy.ts` | Pure "copy clean": unwrap hard-wrapped lines, strip indent/box borders, keep code fences/lists (tests alongside) |
 | `src/shared/keybindings.ts` | Pure: app actions + default combos, combo parsing (matched on `KeyboardEvent.code`), validation (Cmd required, reserved keys, no duplicates), terminal-key map and escape encoding |
 | `src/shared/terminalThemes.ts` | Terminal colour presets (incl. Reading) |
-| `src/renderer/src/lib/mdStyle.ts` / `mdDecorations.ts` | Markdown/diff colouring of terminal text: pure rules + xterm decorations (colour only) and copy buttons |
 | `src/main/pty/batcher.ts` | Pure: coalesces pty output per terminal (~8ms / 64KB) before it crosses IPC |
 | `src/shared/copyPaths.ts` | Pure: validation of the "copy into new worktrees" list (relative, no `..`/`.git`, one `*` in the last part) |
 | `src/main/worktree/copyFiles.ts` | Plain recursive copy main checkout -> new worktree: no overwrite, no symlinks, limits |
@@ -86,24 +87,45 @@ Renderer → main, request/response:
 | `groups:open` | id, `finder`\|`editor` | opens the group folder; path derived in main |
 | `diff:summary` | projectId, worktree path, mode (`changes`\|`branch`) → `{files[], baseLabel, from, truncated}` | read-only `git diff` (`--no-optional-locks`); `changes` = working tree vs HEAD + untracked, `branch` = vs merge-base with the default branch; capped at 500 files |
 | `diff:file` | projectId, worktree path, mode, file path → `{patch, binary, truncated}` | the file must be in the recomputed change list (never a raw renderer path); patch capped at 1 MB |
-| `servers:list` | projectId, `fresh?` → `{[worktreePath]: {pid, command, port}[]}` | passive: `lsof` TCP listeners whose process cwd is inside a worktree of the project; cached ~4s; polled with the git poll (expanded projects, visible window, >= 5s); `fresh: true` (Servers dialog open/refresh) skips the cache |
+| `review:summary` | projectId, worktree path, mode → the `diff:summary` result with `sig` and `reviewed` per file | signature = status + `git hash-object` of the working file; links and folders are not read |
+| `flows:get` | projectId, worktree path, mode → `FlowView` or null | the saved flows against the current changes (`stale` when they differ) |
+| `flows:build` | projectId, worktree path, mode → `FlowView` | one `claude -p` with no tools or customisations; names and capped diffs on stdin; only listed paths kept; saved in the config |
+| `review:mark` | projectId, worktree path, mode, file, sig, reviewed | the file must be in the recomputed change list, and marking is refused if its signature changed since it was read; stored in the config |
+| `servers:list` | projectId, `fresh?` → `{[worktreePath]: {pid, command, port}[]}` | passive: `lsof` TCP listeners whose process cwd is inside a worktree of the project; cached ~4s; polled with the git poll (expanded projects, visible window, >= 5s, once a minute while unfocused); `fresh: true` (Servers dialog open/refresh) skips the cache |
 | `claude:usage` | projectId, worktreePath → `SessionUsage \| null` | read-only: token counts (numbers only, never text) of the newest assistant reply in the worktree's newest session; bounded 1 MB tail read in `claude/sessions.ts`; window size (200k/1M) is an estimate. Status-bar chip refreshes on selection/status change, no timer |
 | `claude:context` | projectId, worktreePath, sessionId → `ContextReport` | the real `/context` breakdown: runs the user's own `claude -p /context --resume <id> --no-session-persistence` (read-only, nothing saved, no model call) via the login shell under the spawn cap, only when the user clicks the ctx chip or Refresh; the id must be a session of that worktree. Parsed by `shared/contextReport.ts`; text never logged |
-| `files:list` | projectId, worktreePath → `FileList` | read-only: `git ls-files --cached --others --exclude-standard` (no ignored/node_modules), capped at 30000 paths, plus the status of changed paths from the diff list. The editor reads and saves through `files:read`/`files:write`; `link:open` hands a file to VS Code |
+| `search:find` / `search:replace` | projectId, path, query, replacement, files with mtime | `knownWorktree()`, query validated (`shared/search.ts`), reads and writes through `worktree/editFile.ts`, per-file time limit, unchanged mtime to write |
+| `files:list` | projectId, worktreePath → `FileList` | read-only: `git ls-files --cached --others --exclude-standard` (no ignored/node_modules), capped at 30000 paths, plus empty folders (`dirs`) and the status of changed paths from the diff list. The editor reads and saves through `files:read`/`files:write`; `link:open` hands a file to VS Code |
 | `files:read` | projectId, worktreePath, relPath → `{content, mtimeMs}` | one existing text file inside the worktree (`resolveInsideWorktree`, no `.git`, ≤1 MB, not binary) for the Files pane editor |
 | `files:write` | projectId, worktreePath, relPath, content, mtimeMs, force? → new `mtimeMs` | atomic overwrite of that file; refused with `CHANGED_ON_DISK` if the mtime moved since the read unless `force`; never creates files |
+| `files:createFile` / `files:createFolder` | projectId, worktreePath, relPath, content? → void | new entry inside the worktree (`worktree/fileOps.ts`: no `.git`, no linked folders, never overwrites; missing parents are made) |
+| `files:rename` | projectId, worktreePath, from, to → void | rename or move; never overwrites (a letter-case change is allowed); refused into itself or for a folder holding a repository |
+| `files:duplicate` | projectId, worktreePath, relPath → new relPath | copy beside the original as "name copy"; bounded, `.git` skipped, links copied as links |
+| `files:trash` | projectId, worktreePath, relPath → void | `shell.trashItem` only; refused for a folder holding a repository |
+| `files:reveal` | projectId, worktreePath, relPath → void | shows the entry in Finder |
+| `session:take` | → `{screen, screens}` or null | the last screens, once per app run; null when `reopenOnLaunch` is off |
+| `session:save` | `{screen, screens}` | each screen validated like a workspace, invalid ones dropped; stored in `config.lastSession` |
 | `workspaces:save` | `{name, tabs, tree, panes, focus, collapsed, sidebarW?, appTheme?}` → `SavedWorkspace` | validates strictly (`shared/workspaces.ts`), sets id/time in main, overwrites a workspace of the same name, max 30. Stored in `config.workspaces` (additive). Holds no commands or text; opening a tab goes through `pty:create` |
 | `workspaces:delete` | id → void | removes one saved workspace |
 | `pty:create` `newSessionId?` | uuid | Claude tabs only, not with resume/continue: starts the conversation under that id (`claude --session-id`) so a saved workspace can `--resume` it |
 | `servers:open` / `servers:stop` | projectId, worktree path, port / pid | `knownWorktree()` + a fresh scan: only a port/pid currently attributed to that worktree is opened (`http://localhost:<port>`) / sent SIGTERM |
 | `worktree:copyCandidates` | projectId → `{name, dir}[]` | read-only: top-level untracked/ignored names of the main checkout (suggestions for "copy into new worktrees") |
-| `git:addWorktree` | projectId, input → `{path, envCopied, envWarning?}` | optional copy of the project's `copyPaths` (default `.env*`) in main, list read from config; records the path as "created in this app" |
+| `worktree:copyLocal` | projectId, path → `{count, truncated}` | the same copy into an existing linked worktree (`knownWorktree()`), never overwrites |
+| `git:addWorktree` | projectId, input → `{path, envCopied, envWarning?}` | optional copy of the project's `copyPaths` (default `.env*`, `.claude`, `.agents`, `CLAUDE.local.md`) in main, list read from config; records the path as "created in this app" |
 | `git:checkWorktreeName` | projectId, name → NameConflict \| null | read-only: is the target folder taken (live worktree on which branch / folder gone but registered / other folder), plus a free `name-N` suggestion |
 | `git:pruneWorktrees` | projectId → void | `git worktree prune` after the renderer's confirm; drops only records whose folders are gone |
+| `cleanup:list` / `cleanup:remove` | none / targets with token, deleteBranch | list is read-only; remove uses `knownWorktree()`, refuses main, locked and nested, and only removes what still matches its token |
 | `git:removeWorktree` | projectId, `{path, force, deleteBranch}` | validated; kills that worktree's ptys |
 | `claude:sessions` | projectId, path → SessionMeta[] | read-only |
 | `claude:latestReply` | projectId, path → LatestReply \| null | read-only; newest reply (assistant text since the last prompt) from the tail of the newest session file, shown as markdown in the Reply tab |
 | `pty:create` | `{projectId, worktreePath, kind, cols, rows, session?, postCreate?}` → ptyId | `postCreate` only for shell tabs, only for a worktree created in this app this session, one-shot; the command is read from config in main, never taken from the renderer |
+| `chat:start` | projectId, path, model? → chat id | `knownWorktree()`; account and binary decided in main; nothing runs a turn until the first message |
+| `chat:commands` | chat id → commands and models | what the live session reports; feeds the composer's `/` menu |
+| `chat:resume` | projectId, path, session id | `knownWorktree()`, id must be one `listSessions` lists for it; returns the new chat id and the past messages (`chat/history.ts`, bounded, never stored) |
+| `chat:send` / `chat:answer` / `chat:interrupt` / `chat:setMode` / `chat:close` | chat id, … | prompt length, images (`shared/chatImages.ts`: type, magic bytes, size, count), answer shape and mode validated; events come back on `chat:event` (id, `ChatEvent`) |
+| `chat:allowed` / `chat:forget` | projectId, (kind, value) → `ChatAllow` | the project's saved "Always allow" list (`shared/chatAllow.ts`); forget removes one entry and re-applies the list to running chats |
+| `speech:available` / `speech:start` / `speech:stop` / `speech:cancel` | chat id | voice input: the chat must be open; helper and arguments fixed in main. Events come back on `speech:event` (chat id, `SpeechEvent`) |
+| `limits:get` / `limits:continue` | account name ('' = default) → `LimitState` | plan limits; folder and binary decided in main, no prompt sent. Changes come on `limits:update` |
 | `editor:open` | projectId, path | `editorCmd` resolved through the login shell; falls back to `open -a "Visual Studio Code"` |
 | `editor:openProject` | projectId | writes `<data>/workspaces/<project>-all-worktrees.code-workspace` (folders = git's worktree list; app-managed, rewritten atomically) and opens it with the editor; a single-worktree project just opens the folder |
 | `link:check` | projectId, path, candidates[] → boolean[] | which candidates are real files inside the worktree |
@@ -127,6 +149,17 @@ Renderer → main, request/response:
 Fire-and-forget (`ipcRenderer.send`): `pty:write`, `pty:resize`, `pty:kill` (ids are random pty ids; unknown ids are no-ops).
 
 Main → renderer events: `update:available` (version string only), `pty:data`, `pty:exit`, `status:update` (full snapshot), `notify:focus`, `app:action` (menu items), `app:focus`, `app:blur`.
+
+### Spaces
+| Channel | Arguments | Result |
+|---|---|---|
+| `spaces:save` | id or null, `{name, color, picture, account}`, project ids | space id (creates or updates; sets exactly these projects) |
+| `spaces:remove` | id | projects stay, outside any space |
+| `spaces:assign` | project id, space id or null | |
+| `spaces:pickPicture` | none | 64px PNG data URL of a file picked in the native dialog, or null |
+| `ui:setSpace` | space id or null (All) | |
+
+A space's `account` replaces the account of its projects (`shared/spaces.ts`). Each space has its own pane layout: the one on screen is the normal layout state, the others wait in `app/hooks/useScreens.ts`; `lib/screens.ts` moves tabs when projects change space. Terminals of hidden screens stay mounted.
 
 ## Config
 
@@ -166,7 +199,7 @@ Every `TerminalView` stays mounted for its whole life; the layout only changes i
 
 ## Session reader
 
-`claude/sessions.ts` is the only code that touches `~/.claude`, and only `projects/`, read-only, no symlink following. Claude stores `<base>/<encoded-cwd>/<uuid>.jsonl`; the encoding (verified locally) replaces every non-`[A-Za-z0-9]` character with `-`, with narrower fallbacks also tried. For a worktree it lists up to the newest 100 files, using the first real user prompt as title (head read capped at 512 KB), a chunk-streamed approximate message count, and mtime. Bad files become `(unreadable session)`; nothing throws; nothing is logged; results are cached by mtime+size. Resume/continue commands are built only by `buildClaudeCommand`, and ids must pass `isSessionId` (UUID).
+`claude/sessions.ts` is the only code that touches `~/.claude` (or a project's account folder, chosen in `claude/accounts.ts`), and only `projects/`, read-only, no symlink following. Claude stores `<base>/<encoded-cwd>/<uuid>.jsonl`; the encoding (verified locally) replaces every non-`[A-Za-z0-9]` character with `-`, with narrower fallbacks also tried. For a worktree it lists up to the newest 100 files, using the first real user prompt as title (head read capped at 512 KB), a chunk-streamed approximate message count, and mtime. Bad files become `(unreadable session)`; nothing throws; nothing is logged; results are cached by mtime+size. Resume/continue commands are built only by `buildClaudeCommand`, and ids must pass `isSessionId` (UUID).
 
 ## Clickable file links
 
@@ -174,4 +207,4 @@ Parsing (`shared/links.ts`) is pure and only proposes candidates. xterm's link p
 
 ## Security posture
 
-Renderer: `contextIsolation`, `sandbox`, no Node, navigation and new windows blocked. Main: git only via `execFile` arrays; no shell strings built by the app. The only shell text the app types is (a) `exec claude` + individually quoted args and (b) the user's own single-line post-create command, typed into a pty shell they can see. No network calls, no telemetry, nothing written under `~/.claude`, terminal contents and prompts never logged or persisted.
+Renderer: `contextIsolation`, `sandbox`, no Node, navigation and new windows blocked. Main: git only via `execFile` arrays; no shell strings built by the app. The only shell text the app types is (a) `exec claude` + individually quoted args and (b) the user's own single-line post-create command, typed into a pty shell they can see. The app's own code makes no network calls beyond the opt-in update check, sends no telemetry, nothing written under `~/.claude`, terminal contents and prompts never logged or persisted.

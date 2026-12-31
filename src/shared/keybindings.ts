@@ -16,6 +16,7 @@ export interface AppAction {
 /** Default app shortcuts. Cmd+1..9 (jump to worktree) stay fixed. */
 export const APP_ACTIONS: readonly AppAction[] = [
   { id: 'go-to-file', label: 'Go to file', combo: 'Cmd+P' },
+  { id: 'search-files', label: 'Search in files', combo: 'Cmd+Shift+F' },
   { id: 'quick-switch', label: 'Quick switcher (worktrees)', combo: 'Cmd+Shift+P' },
   { id: 'new-shell', label: 'New shell tab', combo: 'Cmd+T' },
   { id: 'group-files', label: 'Edit files of this worktree’s group', combo: 'Cmd+Shift+G' },
@@ -30,6 +31,7 @@ export const APP_ACTIONS: readonly AppAction[] = [
   { id: 'next-worktree', label: 'Next worktree', combo: 'Cmd+Shift+]' },
   { id: 'open-editor', label: 'Open in VS Code', combo: 'Cmd+Shift+O' },
   { id: 'open-diff', label: 'View changes (diff)', combo: 'Cmd+Shift+D' },
+  { id: 'open-review', label: 'Review changes (focused)', combo: 'Cmd+Shift+R' },
   { id: 'open-settings', label: 'Settings', combo: 'Cmd+,' }
 ]
 

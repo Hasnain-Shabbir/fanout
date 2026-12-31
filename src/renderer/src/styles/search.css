@@ -1,0 +1,26 @@
+/* ---- search across files (sidebar view) ---- */
+.search-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 12px; }
+.search-form { flex: none; display: flex; align-items: flex-start; gap: 2px; padding: 0 8px 4px 4px; }
+.search-expand { transition: transform 0.12s; }
+.search-expand.open { transform: rotate(90deg); }
+.search-boxes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.search-boxes input { width: 100%; min-width: 0; height: 26px; padding: 0 8px; font-size: 12px; }
+.search-box { display: flex; align-items: center; gap: 1px; }
+.search-box input { flex: 1; margin-right: 2px; }
+.search-box button.ibtn { width: 22px; height: 22px; }
+.search-summary { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 8px 4px 12px; color: var(--dim); }
+.search-outcome { flex: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.search-results { flex: 1; min-height: 0; overflow: auto; padding-bottom: 8px; }
+.search-file { display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; cursor: pointer; user-select: none; }
+.search-file:hover, button.search-match:hover:not(:disabled) { background: var(--hover); }
+.search-file .chev, .search-file .mi { flex: none; }
+.search-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.search-dir { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 11px; }
+.search-count { flex: none; font-size: 10px; padding: 0 5px; border-radius: 8px; background: var(--raised); color: var(--dim); }
+.search-file button.ibtn { width: 18px; height: 18px; opacity: 0; }
+.search-file:hover button.ibtn, .search-file button.ibtn:focus-visible { opacity: 1; }
+button.search-match { display: block; width: 100%; height: 22px; padding: 0 8px 0 28px; border: 0; border-radius: 0; background: transparent; text-align: left; white-space: pre; overflow: hidden; text-overflow: ellipsis; font: 11.5px/22px var(--mono); color: var(--text-2); }
+.search-match mark { background: var(--accent-bg); color: var(--text-hi); border-radius: 2px; }
+.search-match del { background: var(--diff-del); color: var(--text-2); }
+.search-match ins { background: var(--diff-add); color: var(--text-hi); text-decoration: none; }
+.search-more { padding: 2px 8px 4px 28px; color: var(--faint); font-size: 11px; }

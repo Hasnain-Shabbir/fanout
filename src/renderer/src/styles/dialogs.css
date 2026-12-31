@@ -16,6 +16,8 @@ button.pm-item.danger:hover:not(:disabled) { background: rgba(255, 123, 123, 0.1
 .switcher-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; cursor: pointer; }
 .switcher-row.sel { background: var(--active); }
 .modal { width: 440px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 56px #000c; }
+.modal-bg > .modal { max-height: calc(100vh - 32px); overflow-y: auto; }
+.modal-bg > .modal > * { flex-shrink: 0; }
 .modal h3 { margin: 0; font-size: 15px; font-weight: 650; }
 .modal label { display: flex; flex-direction: column; gap: 4px; color: var(--dim); }
 .modal label:has(input[type='checkbox']) { flex-direction: row; align-items: center; gap: 8px; }
@@ -92,3 +94,26 @@ button.srv-link:hover:not(:disabled) { background: rgba(95, 211, 141, 0.16); bor
 .name-check code, .modal .hint code { display: inline; padding: 1px 5px; }
 .name-check button { margin-left: 4px; }
 .goto-dir { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.allow-list { list-style: none; margin: 4px 0 0; padding: 0; max-height: 140px; overflow: auto; }
+.allow-list li { display: flex; align-items: center; gap: 8px; }
+.allow-list code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-card-actions { flex-wrap: wrap; }
+
+/* ---- clean up worktrees ---- */
+.modal.cleanup { width: 720px; max-width: 94vw; }
+.cl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cl-list { min-height: 120px; max-height: 52vh; overflow: auto; border: 1px solid var(--line-2); border-radius: 9px; padding: 6px; }
+.modal label.cl-row { flex-direction: row; align-items: center; gap: 9px; min-height: 30px; padding: 2px 6px; border-radius: 6px; color: var(--text); }
+.modal label.cl-row:hover { background: var(--hover); }
+.modal label.cl-row.locked { color: var(--dim); }
+.cl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-facts { flex: none; display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--dim); }
+.cl-facts b { font-weight: 500; }
+.cl-list section { padding: 4px 6px 10px; }
+.cl-list h4 { margin: 0 0 2px; font-size: 13px; }
+.cl-list p { margin: 4px 0; }
+.cl-kind { margin-top: 6px; font-size: 12px; color: var(--text-2); }
+.cl-files { margin: 2px 0 0; padding-left: 16px; font: 11px/1.6 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+.cl-more { list-style: none; }
+.cl-notes { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--text-2); }
+.modal .row .cl-all { margin-right: auto; }

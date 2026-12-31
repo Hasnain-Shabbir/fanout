@@ -1,13 +1,15 @@
-import type { Project, SavedWorkspace, SessionLaunch, SessionMeta, Worktree } from '@shared/types'
+import type { Project, SavedWorkspace, SessionMeta, Worktree, Settings } from '@shared/types'
 import { worktreeLabel } from '../../lib/names'
 import { isProjectVisible } from '../../lib/tree'
 import { restoreLayout, snapshotWorkspace } from '../../lib/workspaces'
 import { errMsg } from '../helpers'
+import { openTabs } from '../openTabs'
 import type { RenameReq, Term } from '../types'
 import type { M3 } from './useTerminals'
+import type { useWaitingTabs } from './useWaitingTabs'
 
 export function useProjectActions(m: M3) {
-  const { config, setConfig, worktrees, terms, setTerms, setToast, sidebarW, setSidebarW, setRenameFor, setWorkspacesOpen, termsRef, layoutRef, configRef, worktreesRef, showError, updateLayout, activeTerm, sel, refreshGit, refreshProject, refreshSessions, closeTerm } = m
+  const { rearrange, config, setConfig, worktrees, terms, setTerms, setToast, sidebarW, setSidebarW, setRenameFor, setWorkspacesOpen, termsRef, layoutRef, configRef, worktreesRef, showError, updateLayout, activeTerm, sel, refreshGit, refreshProject, refreshSessions, closeTerm } = m
 
   const addProject = async () => {
     try {
@@ -61,6 +63,17 @@ export function useProjectActions(m: M3) {
     }
   }
 
+  const saveEditorSettings = async (patch: Partial<Pick<Settings, 'editorWordWrap' | 'editorAutoSave'>>) => {
+    try {
+      const settings = await window.api.saveSettings(patch)
+      const next = { ...configRef.current!, settings }
+      configRef.current = next
+      setConfig(next)
+    } catch (e) {
+      showError(e)
+    }
+  }
+
   const openEditor = async (p: Project, wt: Worktree) => {
     try {
       await window.api.openInEditor(p.id, wt.path)
@@ -94,6 +107,14 @@ export function useProjectActions(m: M3) {
     const { config: c } = await window.api.getConfig()
     setConfig({ ...c })
   }
+  /** After a space was saved or removed, or a project moved: reload, then put tabs on their new screens. */
+  const applySpaces = async () => {
+    const { config: c } = await window.api.getConfig()
+    configRef.current = c
+    setConfig({ ...c })
+    rearrange()
+  }
+
   /** Save the current screen. Claude tabs keep their conversation id only when that session really exists (checked against Claude's own files). */
   const saveWorkspace = async (name: string) => {
     const c = configRef.current!
@@ -129,58 +150,15 @@ export function useProjectActions(m: M3) {
   /** Replace the screen with a saved one: close what is open, start each saved tab again (Claude tabs resume), rebuild the splits. */
   const openWorkspace = async (ws: SavedWorkspace) => {
     const c = configRef.current!
-    const open = termsRef.current.length
+    const here = Object.values(layoutRef.current.panes).flatMap((p) => p.tabs) // other spaces' screens are left alone
+    const open = here.length
     if (open > 0 && !window.confirm(`Opening “${ws.name}” closes the ${open} tab(s) that are open now. Running Claude sessions end; you can resume them from History.`)) return
-    for (const t of [...termsRef.current]) closeTerm(t.id)
-    const created: Term[] = []
-    const termIdAt: (string | undefined)[] = []
-    const failures: string[] = []
-    const existing = new Map<string, Set<string>>()
-    for (const tab of ws.tabs) {
-      const p = c.projects.find((x) => x.id === tab.projectId)
-      const wt = worktrees[tab.projectId]?.find((w) => w.path === tab.worktreePath)
-      if (!p || !wt) {
-        termIdAt.push(undefined)
-        failures.push(`${tab.title}: its worktree no longer exists`)
-        continue
-      }
-      const base = { projectId: tab.projectId, worktreePath: tab.worktreePath, title: tab.title }
-      try {
-        if (tab.kind === 'gfiles') {
-          if (!tab.groupId || !c.groups.some((g) => g.id === tab.groupId)) {
-            termIdAt.push(undefined)
-            failures.push(`${tab.title}: its group no longer exists`)
-            continue
-          }
-          const id = `gfiles-${crypto.randomUUID()}`
-          created.push({ id, kind: 'gfiles', ...base, groupId: tab.groupId })
-          termIdAt.push(id)
-        } else if (tab.kind === 'diff' || tab.kind === 'reply' || tab.kind === 'files') {
-          const id = `${tab.kind}-${crypto.randomUUID()}`
-          created.push({ id, kind: tab.kind, ...base })
-          termIdAt.push(id)
-        } else if (tab.kind === 'shell') {
-          const id = await window.api.pty.create({ projectId: tab.projectId, worktreePath: tab.worktreePath, kind: 'shell', cols: 100, rows: 30 })
-          created.push({ id, kind: 'shell', ...base })
-          termIdAt.push(id)
-        } else {
-          const key = `${tab.projectId}\n${tab.worktreePath}`
-          if (!existing.has(key)) existing.set(key, new Set((await window.api.listSessions(tab.projectId, tab.worktreePath).catch(() => [])).map((s) => s.id)))
-          const resume = !!tab.sessionId && existing.get(key)!.has(tab.sessionId)
-          const launch: SessionLaunch = resume ? { mode: 'resume', id: tab.sessionId! } : { mode: 'new' }
-          const newSessionId = resume ? undefined : crypto.randomUUID()
-          const id = await window.api.pty.create({ projectId: tab.projectId, worktreePath: tab.worktreePath, kind: 'claude', cols: 100, rows: 30, session: launch, newSessionId, groupId: tab.groupId })
-          created.push({ id, kind: 'claude', ...base, launch, groupId: tab.groupId, sessionId: resume ? tab.sessionId : newSessionId })
-          termIdAt.push(id)
-        }
-      } catch (e) {
-        termIdAt.push(undefined)
-        failures.push(`${tab.title}: ${errMsg(e)}`)
-      }
-    }
-    termsRef.current = created
-    setTerms(created)
+    for (const id of here) closeTerm(id)
+    const { created, termIdAt, failures } = await openTabs(ws.tabs, c, worktrees)
+    termsRef.current = [...termsRef.current, ...created]
+    setTerms(termsRef.current)
     updateLayout(() => restoreLayout(ws, termIdAt))
+    rearrange() // a saved tab may belong to another space by now
     for (const key of new Set([...c.projects.map((p) => p.id), ...Object.keys(c.ui.collapsed)])) {
       if (!!configRef.current!.ui.collapsed[key] !== !!ws.collapsed[key]) setCollapsed(key, !!ws.collapsed[key])
     }
@@ -227,7 +205,7 @@ export function useProjectActions(m: M3) {
     return p && wt ? { p, wt } : undefined
   }
 
-  return { addProject, removeProject, setCollapsed, toggleMute, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, reloadConfig, saveWorkspace, openWorkspace, askRename, renameProject, renameWorktree, renameSession, renameTerm, wtOf }
+  return { applySpaces, addProject, removeProject, setCollapsed, toggleMute, saveEditorSettings, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, reloadConfig, saveWorkspace, openWorkspace, askRename, renameProject, renameWorktree, renameSession, renameTerm, wtOf }
 }
 
-export type M4 = M3 & ReturnType<typeof useProjectActions>
+export type M4 = M3 & ReturnType<typeof useWaitingTabs> & ReturnType<typeof useProjectActions>

@@ -5,6 +5,7 @@ import { collapseEmpty, initialLayout, leaves, type Layout, type Node } from './
 /** Pure: turn the live layout into a saveable workspace, and a saved one back into a layout. No React, no IPC. */
 export interface SnapshotTerm {
   id: string
+  /** Chat tabs go into the last session only, not into named workspaces. */
   kind: SavedTab['kind']
   projectId: string
   worktreePath: string
@@ -19,7 +20,8 @@ const toSaved = (n: Node): SavedNode => (n.t === 'leaf' ? { t: 'leaf', id: n.id 
 export function snapshotWorkspace(
   layout: Layout,
   terms: readonly SnapshotTerm[],
-  ui: { collapsed: Record<string, boolean>; sidebarW: number; appTheme: AppThemeId }
+  ui: { collapsed: Record<string, boolean>; sidebarW: number; appTheme: AppThemeId },
+  opts: { chats?: boolean } = {}
 ): Omit<SavedWorkspace, 'id' | 'savedAt' | 'name'> {
   const byId = new Map(terms.map((t) => [t.id, t]))
   const tabs: SavedTab[] = []
@@ -29,11 +31,11 @@ export function snapshotWorkspace(
     const idx: number[] = []
     for (const id of layout.panes[pane]?.tabs ?? []) {
       const t = byId.get(id)
-      if (!t) continue
+      if (!t || (t.kind === 'chat' && !opts.chats)) continue
       indexOf.set(id, tabs.length)
       idx.push(tabs.length)
       const tab: SavedTab = { kind: t.kind, projectId: t.projectId, worktreePath: t.worktreePath, title: t.title }
-      if (t.kind === 'claude' && t.sessionId) tab.sessionId = t.sessionId
+      if ((t.kind === 'claude' || t.kind === 'chat') && t.sessionId) tab.sessionId = t.sessionId
       if ((t.kind === 'claude' || t.kind === 'gfiles') && t.groupId) tab.groupId = t.groupId
       tabs.push(tab)
     }

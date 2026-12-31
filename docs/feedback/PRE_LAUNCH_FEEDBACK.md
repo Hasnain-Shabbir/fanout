@@ -75,6 +75,12 @@ Fourth batch (given while planning A4):
 also I think for our app we have one place where all the worktrees will be deleted, and memory cleanup is super important, we can do one thing, for example of a PR is merged and for that worktree, or group relatd PRs are merged, we can give notification to user that you can remove this branch and worktree.
 ```
 
+Fifth batch (2026-12-22, after the public release):
+
+```text
+when we create work trees it doesn't not copy the skills folder, if that is untrackked
+```
+
 ---
 
 ## Part 2: grouped work items
@@ -143,6 +149,12 @@ Agreed plans for each item are in [PLAN.md](PLAN.md), under the same ID. Duplica
 | I1 | A cat that walks in and moves around the bottom (status) bar | "we need to add some animations, like the cat walks through…" | Must cost ~nothing when idle (performance rule: no busy loops; CSS animation, paused when the window is hidden), off switch in Settings, respects macOS "Reduce motion". Art and sound must be original or properly licensed. |
 | I2 | Break timer: after a chosen time (e.g. 1 h, 5 min, 2 min) the cat walks onto the screen and sleeps; waking her plays a sound | "if we set the timer for the rest…" | One timeout per break (no polling). Needs a spec: where the timer is set, whether it pauses when the Mac sleeps, whether the sleeping cat blocks work or just sits on top, how "waking" works (click). Builds on I1. |
 
+
+### J. Worktree setup
+
+| ID | Item | From | Notes |
+|---|---|---|---|
+| J1 | A new worktree does not get the untracked skills folder (`.claude/skills`), so Claude there lacks the project's skills | fifth batch | Git only checks out tracked files, so an untracked or ignored `.claude/skills` is missing. The per-project "Copy into new worktrees" list (`Project.copyPaths`, default `.env*`) already accepts folders such as `.claude`, so a manual workaround exists. Open: should the default also offer `.claude/skills` when the folder exists in the main checkout, or only show it as a suggestion in the create dialog? Confirm which of `.claude/skills`, `.claude/rules`, `.claude/settings.local.json` should be proposed. |
 
 ### F. Claude integration (needs a plan and rule decisions)
 

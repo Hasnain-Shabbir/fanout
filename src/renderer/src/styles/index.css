@@ -4,9 +4,15 @@
 @import './panes.css';
 @import './dialogs.css';
 @import './diff.css';
+@import './review.css';
 @import './groups.css';
 @import './reply.css';
 @import './files-view.css';
 @import './context-chip.css';
 @import './git-badges.css';
+@import './rail.css';
+@import './spaces.css';
 @import './responsive-settings.css';
+@import './chat.css';
+@import './limits.css';
+@import './search.css';
