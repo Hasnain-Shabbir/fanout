@@ -5,6 +5,12 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Changed
+- Less memory and battery: reopened Claude tabs and chats start only when you first open them, working spinners redraw in 8 steps, and git and dev servers are checked once a minute while another app has focus.
+
+### Removed
+- Colouring of markdown and diffs inside terminals, and its copy buttons on code blocks. It cost CPU for every session that was printing. Chats, the Reply pane and file preview still format markdown.
+
 ### Added
 - Voice input in chats (macOS 26+): click the microphone, speak English, and the words appear in the message box. Recognised on your Mac; nothing is sent until you send it.
 - Chat: copy a whole reply as markdown or a single code block; code is coloured; replies are larger and easier to read; the view glides to new messages.
@@ -33,7 +39,6 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 - Stop in chat now also drops queued messages and running subagents, and is not shown as an error.
 - Chat shows the current step, elapsed time, running subagents and which messages are queued.
 - New worktrees now get your local files by default, including `.claude` and `.agents` skills and `.env*`. **Copy local files from main** in a worktree's menu does it for existing ones.
-- Markdown styling no longer piles up colour overlays over the whole scrollback; only the text around the screen is coloured.
 
 ## [0.2.0]
 

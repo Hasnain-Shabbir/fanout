@@ -445,6 +445,7 @@ Detection is passive (it lists listening ports and matches each process's folder
 ## 10. VS Code integration and workspaces
 
 - **Open in VS Code** (status bar, worktree menu, or **⌘⇧O**) opens that worktree folder. The command is set in Settings (`code`, `code-insiders`, `cursor`).
+- **Reopen on launch** (on by default) brings your tabs and splits back after you quit. A Claude tab or chat with a hollow dot has not started yet: open it and it resumes its conversation.
 - **Workspaces** (the Workspaces button, saves and reopens your screen) let you save your current layout of sessions and reopen it later.
 
 ![Workspaces](screenshots/14-workspaces-dialog.png)
@@ -463,8 +464,7 @@ Everything here is in **Settings → Terminal** and applies live. Nothing change
 | Theme | Terminal colours. **Reading** has brighter text and a raised "dim grey". |
 | **Reading width** | Caps the text at N columns (60–200) and centres it. The terminal and Claude re-wrap to that width, so copied text is cleaner too. 0 = full width. |
 | **Minimum contrast** | 1 = off. 4.5 lifts dim text to a readable level without recolouring everything. |
-| **Colour markdown and diffs** | Colours raw markdown that Claude prints in code blocks (headings, `**` markers, `code`, bullets), red/green for ```diff blocks, plan and question labels, and adds a **copy** button on code blocks. Colour only; no text is changed and nothing is sent to Claude. Claude tabs only. |
-| **Use readable preset** | Sets font 14, line height 125%, the Reading theme, width 110, contrast 4.5 and colouring on. Press Save to apply. |
+| **Use readable preset** | Sets font 14, line height 125%, the Reading theme, width 110, contrast 4.5 on. Press Save to apply. |
 
 ### Copying text cleanly
 
@@ -497,10 +497,10 @@ Open with **⌘,** or the gear in the sidebar footer. Every value is validated b
 | Cursor blink | Off by default: a blinking cursor costs CPU per visible terminal | Live |
 | Status thresholds | *Quiet* (when Working ends), *Min work* (for the "finished" notification), *Echo* window | Live |
 | Notifications | macOS notifications on/off | Live |
-| Git refresh | How often expanded projects refresh git info (minimum 5 s, default 12 s) | Live |
+| Git refresh | How often expanded projects refresh git info (minimum 5 s, default 12 s; once a minute while another app has focus) | Live |
 | Copy clean by default | Plain ⌘C copies clean | Live |
 | App theme / Terminal theme | Colours | Live |
-| Reading width / Minimum contrast / Colour markdown | See section 11 | Live |
+| Reading width / Minimum contrast | See section 11 | Live |
 | **Keyboard** | App shortcuts and terminal keys | Live |
 | **Tools → Check tools** | Re-checks git, claude, editor | n/a |
 
