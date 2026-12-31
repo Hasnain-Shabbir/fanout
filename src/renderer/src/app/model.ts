@@ -1,6 +1,6 @@
 import { aggregate } from '@shared/statusRank'
 import type { Config, Project, PtyStatus, Worktree } from '@shared/types'
-import { Bell, BellOff, BookOpenText, Code, Columns2, CopyPlus, ExternalLink, GitCompare, Globe, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench, MessagesSquare, Boxes } from 'lucide-react'
+import { Bell, BellOff, BookOpenText, Code, Columns2, CopyPlus, ExternalLink, GitCompare, Globe, ListChecks, Pencil, Plus, RefreshCw, Sparkles, Square, SquareTerminal, Tags, Trash2, Webhook, Wrench, MessagesSquare, Boxes } from 'lucide-react'
 import { menuAt } from '../components/ui/primitives'
 import type { MenuItem } from '../components/ui/primitives'
 import type { RunningRow } from '../features/sidebar/RunningStrip'
@@ -100,6 +100,7 @@ export function buildModel(m: Omit<M6, 'config'> & { config: Config }) {
     ]),
     { sep: true },
     { label: 'View changes', icon: GitCompare, hint: '⇧⌘D', testid: 'wt-diff', onClick: () => openDiff(p, wt) },
+    { label: 'Review changes', icon: ListChecks, hint: '⇧⌘R', testid: 'wt-review', onClick: () => m.setReview({ projectId: p.id, path: wt.path }) },
     { label: 'New chat', icon: MessagesSquare, testid: 'wt-chat', onClick: () => void openChat(p, wt) },
     { label: 'Read latest reply', icon: BookOpenText, testid: 'wt-reply', onClick: () => openReply(p, wt) },
     { label: 'Open in VS Code', icon: Code, hint: '⇧⌘O', onClick: () => void openEditor(p, wt) },

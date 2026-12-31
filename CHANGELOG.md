@@ -6,6 +6,12 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 ## [Unreleased]
 
 ### Added
+- Voice input in chats (macOS 26+): click the microphone, speak English, and the words appear in the message box. Recognised on your Mac; nothing is sent until you send it.
+- Chat: copy a whole reply as markdown or a single code block; code is coloured; replies are larger and easier to read; the view glides to new messages.
+- Plan limits: the status bar shows session, weekly and extra usage. At 98% of a limit, working terminals and chats are interrupted and you are alerted, so work does not spill into paid usage (Settings can turn the stop off). Checking uses no tokens.
+- Review changes (⇧⌘R): a full-window view of a worktree's changes with nothing else on screen. Risky files come first, then the rest from the data outwards, and files you mark as reviewed stay marked until they change.
+- Reopen on launch: your tabs and splits come back, and Claude sessions and chats resume their conversation. Turn it off in Settings.
+- Editor: Preview a markdown file as formatted text (button, or ⇧⌘V).
 - Search across the files of a worktree (⇧⌘F): match case, whole word, regular expressions, include and exclude, and replace all with a preview.
 - Explorer file operations: new file and folder, rename, move by dragging, duplicate, move to Trash, copy path, reveal in Finder, and a right-click menu. Open editor tabs and unsaved edits follow a rename or move, and are kept when a file is trashed.
 - Chat tabs: talk to Claude in a readable chat view (streaming replies, folded tool calls, Allow/Deny, slash commands, images) instead of a terminal, using the same `claude` and project account.

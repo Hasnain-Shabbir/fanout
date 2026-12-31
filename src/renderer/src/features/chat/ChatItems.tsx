@@ -2,6 +2,7 @@ import type { ChatDetail, ChatItem } from '@shared/chat'
 import { imageSrc, type ChatImage } from '@shared/chatImages'
 import { ChevronRight } from 'lucide-react'
 import { memo, useState } from 'react'
+import { CopyButton } from '../../components/ui/CopyButton'
 import { Markdown } from '../../components/ui/Markdown'
 import { Ico } from '../../components/ui/primitives'
 
@@ -59,8 +60,11 @@ export const ChatEntry = memo(function ChatEntry({ item, onZoom }: { item: ChatI
   return (
     <div className="chat-assistant" data-testid="chat-assistant">
       <span className="chat-bullet" />
-      <div className="md">
-        <Markdown text={item.text} />
+      <div className="chat-reply">
+        <div className="md">
+          <Markdown text={item.text} />
+        </div>
+        <CopyButton text={item.text} label="Copy reply as markdown" />
       </div>
     </div>
   )

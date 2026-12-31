@@ -1,0 +1,13 @@
+/* ---- plan limits: status bar meters and the stopped banner (features/limits) ---- */
+.limits { display: inline-flex; align-items: center; gap: 14px; flex: none; }
+.limit { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.limit-bar { width: 40px; height: 5px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.limit-bar span { display: block; height: 100%; background: var(--accent); }
+.limit.warm { color: var(--amber); }
+.limit.warm .limit-bar span { background: var(--amber); }
+.limit.hot { color: var(--red); }
+.limit.hot .limit-bar span { background: var(--red); }
+.limit-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; flex: none; padding: 10px 14px; border-bottom: 1px solid var(--red); background: var(--surface); color: var(--text); }
+.limit-banner > b { color: var(--red); }
+.limit-banner > span { min-width: 0; }
+.limit-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }

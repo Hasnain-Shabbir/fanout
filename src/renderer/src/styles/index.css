@@ -4,6 +4,7 @@
 @import './panes.css';
 @import './dialogs.css';
 @import './diff.css';
+@import './review.css';
 @import './groups.css';
 @import './reply.css';
 @import './files-view.css';
@@ -13,4 +14,5 @@
 @import './spaces.css';
 @import './responsive-settings.css';
 @import './chat.css';
+@import './limits.css';
 @import './search.css';

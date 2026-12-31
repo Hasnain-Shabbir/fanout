@@ -85,6 +85,16 @@ try {
   await page.waitForSelector('[data-testid="fv-conflict"]')
   await sleep(1500)
   check('auto save never overwrites a file that changed on disk', read() === 'theirs\n')
+
+  writeFileSync(join(wt, 'notes.md'), '# Title\n\n- one\n')
+  await page.click('[data-testid="open-files"]')
+  await page.click('[data-testid="fv-file"][data-path="notes.md"]')
+  await page.click('[data-testid="fv-preview"]')
+  await page.waitForSelector('[data-testid="fv-markdown"] h1')
+  check('Preview shows markdown formatted', (await page.locator('[data-testid="fv-markdown"] li').count()) === 1)
+  await page.keyboard.press('Meta+Shift+v')
+  await page.waitForSelector('[data-testid="fv-markdown"]', { state: 'detached' })
+  check('⇧⌘V goes back to the text', true)
 } catch (e) {
   check('editor flow ran without exception', false, String(e))
 } finally {

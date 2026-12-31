@@ -28,13 +28,14 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node scripts/check-max-lines.mjs && vitest run",
     "postinstall": "electron-builder install-app-deps",
-    "package": "npm run build && electron-builder --mac dir --arm64",
-    "package:dmg": "npm run build && electron-builder --mac dmg --arm64",
+    "package": "npm run build && npm run build:speech && electron-builder --mac dir --arm64",
+    "package:dmg": "npm run build && npm run build:speech && electron-builder --mac dmg --arm64",
     "install-local": "npm run package && rm -rf \"/Applications/Fanout.app\" \"/Applications/WT Code.app\" /Applications/wt-claude.app && cp -R \"dist/mac-arm64/Fanout.app\" /Applications/ && xattr -dr com.apple.quarantine \"/Applications/Fanout.app\" && echo Installed to /Applications/Fanout.app",
     "e2e": "npm run build && node e2e/run.mjs",
     "e2e:packaged": "npm run package && node e2e/packaged.e2e.mjs",
     "e2e:dev": "node e2e/dev.e2e.mjs",
-    "package:dmg:x64": "npm run build && electron-builder --mac dmg --x64"
+    "package:dmg:x64": "npm run build && npm run build:speech && electron-builder --mac dmg --x64",
+    "build:speech": "node scripts/build-speech.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.10",
@@ -92,6 +93,10 @@
       {
         "from": "build/tray",
         "to": "tray"
+      },
+      {
+        "from": "build/speech",
+        "to": "speech"
       }
     ],
     "asarUnpack": [
@@ -111,7 +116,10 @@
       "category": "public.app-category.developer-tools",
       "identity": "-",
       "hardenedRuntime": false,
-      "artifactName": "Fanout-${version}-${arch}.${ext}"
+      "artifactName": "Fanout-${version}-${arch}.${ext}",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Fanout uses the microphone only while you use voice input in a chat. Speech is turned into text on this Mac."
+      }
     },
     "dmg": {
       "writeUpdateInfo": false

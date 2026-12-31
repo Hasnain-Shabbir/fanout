@@ -12,6 +12,7 @@ import { Composer } from './Composer'
 import { ImageViewer } from './ImageViewer'
 import { useAttachments } from './useAttachments'
 import { useChat } from './useChat'
+import { useFollow } from './useFollow'
 
 interface Props {
   chatId: string
@@ -43,16 +44,10 @@ export function ChatView({ chatId, past, sessionId, onSession, onHistory, accoun
   useEffect(() => onStatus(status), [status]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onSession(chat.sessionId), [chat.sessionId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Follow new output only while the reader is already at the bottom.
-  const log = useRef<HTMLDivElement>(null)
-  const follow = useRef(true)
-  useEffect(() => {
-    if (visible && follow.current && log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [chat.items, chat.requests, visible])
-
   const working = chat.state === 'working'
   const since = useRef(0)
   since.current = working ? since.current || Date.now() : 0
+  const follow = useFollow([chat.items, chat.requests, working], visible)
   return (
     <div className="chatview" data-testid="chat-view" style={{ ...rect, display: visible ? 'flex' : 'none' }} onMouseDown={onFocusPane}
       onDragOver={(e) => {
@@ -79,11 +74,8 @@ export function ChatView({ chatId, past, sessionId, onSession, onHistory, accoun
       </div>
       <div
         className="chat-log"
-        ref={log}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
-        }}
+        ref={follow.ref}
+        onScroll={follow.onScroll}
       >
         <div className="chat-column">
           {chat.items.length === 0 && <p className="chat-empty">Ask Claude about this worktree.</p>}
@@ -93,6 +85,9 @@ export function ChatView({ chatId, past, sessionId, onSession, onHistory, accoun
         </div>
       </div>
       <Composer
+        chatId={chatId}
+        visible={visible}
+        onError={onError}
         account={account}
         mode={mode}
         working={working}
@@ -103,7 +98,7 @@ export function ChatView({ chatId, past, sessionId, onSession, onHistory, accoun
         loadMenu={loadMenu}
         onZoom={setZoomed}
         onSend={(text, images) => {
-          follow.current = true
+          follow.pin()
           return send(text, images)
         }}
         onStop={stop}

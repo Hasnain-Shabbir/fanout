@@ -55,6 +55,7 @@ export function buildMenu(): void {
           item('Go to File…', 'go-to-file', 'CmdOrCtrl+P'),
           item('Switch Worktree…', 'quick-switch', 'CmdOrCtrl+Shift+P'),
           item('Toggle Sidebar', 'toggle-sidebar', 'CmdOrCtrl+B'),
+          item('Review Changes', 'open-review', 'CmdOrCtrl+Shift+R'),
           item('Split Right / Close Pane', 'toggle-split', 'CmdOrCtrl+\\'),
           item('Split Down', 'split-down', 'CmdOrCtrl+Shift+\\'),
           item('Next Session Needing Input', 'next-attention', 'CmdOrCtrl+J'),

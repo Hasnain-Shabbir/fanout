@@ -44,6 +44,28 @@ export class Notifier {
     n.show()
   }
 
+  /** A plan limit was reached. Only the limit, the account name and a count: no session text. */
+  limit(title: string, body: string): void {
+    if (!Notification.isSupported()) return
+    const n = new Notification({ title, body, silent: true })
+    this.live.add(n)
+    n.on('close', () => this.live.delete(n))
+    n.on('failed', (_e, error) => {
+      this.lastError = error
+      this.live.delete(n)
+    })
+    n.on('click', () => {
+      this.live.delete(n)
+      const w = this.getWindow()
+      if (w && !w.isDestroyed()) {
+        if (w.isMinimized()) w.restore()
+        w.show()
+        w.focus()
+      }
+    })
+    n.show()
+  }
+
   /** Shows a test notification and reports what macOS did with it. 'no-answer' = neither shown nor refused within a few seconds. */
   test(): Promise<NotifyTestResult> {
     if (!Notification.isSupported()) return Promise.resolve({ result: 'unsupported' })

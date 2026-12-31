@@ -53,6 +53,8 @@ export interface Settings {
   /** What to call the default login (~/.claude) in badges. */
   defaultAccountName: string
   autoStartClaude: boolean
+  /** Bring back the last tabs and splits at launch. */
+  reopenOnLaunch: boolean
   claudeArgs: string[]
   editorCmd: string // 'code' | 'code-insiders' | 'cursor'
   worktreeBaseDir?: string // default: sibling "<repo>-worktrees"
@@ -70,6 +72,8 @@ export interface Settings {
   fileLinks: 'fanout' | 'editor'
   /** Opt-in: ask GitHub once a day whether a newer release exists (the app's only network request). Applies live. */
   updateCheck: boolean
+  /** Interrupt working sessions when a plan limit is used up. */
+  stopAtLimit: boolean
   /** Git status polling interval for expanded projects. Clamped to >= 5000. */
   gitPollMs: number
   /** Blinking cursor repaints the terminal ~2x/sec forever, costing ~7% CPU per visible idle terminal. Off by default. */
@@ -107,7 +111,7 @@ export type { GroupMember, Group, GroupPromptResult, ScopeUnresolved, ScopeImpor
 export type AddProjectResult = { project: Project } | { needsInit: string } | null
 
 export interface SavedTab {
-  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files' | 'gfiles'
+  kind: 'claude' | 'shell' | 'chat' | 'diff' | 'reply' | 'files' | 'gfiles'
   projectId: string
   worktreePath: string
   title: string
@@ -131,14 +135,23 @@ export interface SavedWorkspace {
   appTheme?: AppThemeId
 }
 
+/** What was on screen when the app was last used: one saved layout per space ('' = outside any space). */
+export interface LastSession {
+  screen: string
+  screens: Record<string, SavedWorkspace>
+}
+
 export interface Config {
   schemaVersion: 1
   projects: Project[]
   spaces: Space[]
   groups: Group[]
   workspaces: SavedWorkspace[]
+  lastSession?: LastSession
   /** collapsed: project ids and `group:<name>` keys. */
   ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; activeSpace?: string; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
+  /** Review marks: worktree path -> file -> signature of the content that was reviewed. */
+  reviewed?: Record<string, Record<string, string>>
   settings: Settings
 }
 
@@ -298,6 +311,7 @@ export interface WorktreeGitStatus {
 
 export const DEFAULT_SETTINGS: Settings = {
   autoStartClaude: true,
+  reopenOnLaunch: true,
   claudeArgs: [],
   claudeAccounts: [],
   defaultAccountName: 'Default',
@@ -311,6 +325,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifySounds: { ...DEFAULT_NOTIFY_SOUNDS },
   fileLinks: 'fanout',
   updateCheck: false,
+  stopAtLimit: true,
   gitPollMs: 12000,
   cursorBlink: false,
   copyClean: false,
@@ -349,4 +364,14 @@ export interface WorkspacePreview {
   exists: boolean
   content: string
   folders: { path: string; name: string }[]
+}
+
+export interface ReviewFile extends DiffFile {
+  /** Changes when the file's content does; a mark holds only for the signature it was made on. */
+  sig: string
+  reviewed: boolean
+}
+
+export interface ReviewSummary extends Omit<DiffSummary, 'files'> {
+  files: ReviewFile[]
 }

@@ -1,7 +1,10 @@
 import { registerChat } from './chat'
+import { registerSpeech } from './speech'
+import { registerLimits } from './limits'
 import { registerCleanup } from './cleanup'
 import { registerClaude } from './claude'
 import { registerDiff } from './diff'
+import { registerReview } from './review'
 import { registerEditor } from './editor'
 import { registerFiles } from './files'
 import { registerSearch } from './search'
@@ -12,6 +15,7 @@ import { registerHooks } from './hooks'
 import { registerProjects } from './projects'
 import { registerPty } from './pty'
 import { registerServers } from './servers'
+import { registerSession } from './session'
 import { registerSpaces } from './spaces'
 import { registerSettings } from './settings'
 import { registerUpdate } from './update'
@@ -24,6 +28,8 @@ export function registerIpc(): void {
   registerGit()
   registerClaude()
   registerChat()
+  registerSpeech()
+  registerLimits()
   registerCleanup()
   registerPty()
   registerEditor()
@@ -34,7 +40,9 @@ export function registerIpc(): void {
   registerGroupFiles()
   registerWorkspaces()
   registerDiff()
+  registerReview()
   registerServers()
+  registerSession()
   registerHooks()
   registerUpdate()
 }

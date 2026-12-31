@@ -44,6 +44,13 @@ export function languageFor(path: string): string | null {
   return dot >= 0 ? (BY_EXT[name.slice(dot + 1)] ?? null) : null
 }
 
+/** The language of a fenced block: a highlighter name ("typescript") or a file extension ("ts"). */
+export function languageNamed(name: string): string | null {
+  const n = name.toLowerCase()
+  if (n === 'shell') return 'bash'
+  return Object.hasOwn(LANGS, n) ? n : (BY_EXT[n] ?? null)
+}
+
 export interface Seg {
   text: string
   /** Token colour class (VS Code Dark+ names, see `.tk-*` in styles/diff.css). */

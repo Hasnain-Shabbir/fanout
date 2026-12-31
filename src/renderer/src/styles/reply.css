@@ -11,6 +11,11 @@
 .md code { font: 12.5px var(--mono); background: var(--raised); border: 1px solid var(--line-2); border-radius: 5px; padding: 1px 5px; color: var(--text-2); }
 .md pre { background: var(--field); border: 1px solid var(--line-2); border-radius: 8px; padding: 12px 14px; overflow: auto; }
 .md pre code { background: none; border: 0; padding: 0; font-size: 12.5px; line-height: 1.5; }
+.md-code { margin: 0 0 1em; border: 1px solid var(--line-2); border-radius: 8px; background: var(--field); overflow: hidden; }
+.md-code-bar { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 2px 14px; border-bottom: 1px solid var(--line-2); color: var(--dim); font: 11.5px var(--mono); }
+.md .md-code pre { margin: 0; border: 0; border-radius: 0; }
+button.copy-btn { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 0; background: transparent; color: var(--dim); font: 11.5px var(--sans); }
+button.copy-btn:hover:not(:disabled) { border: 0; color: var(--text); }
 .md blockquote { border-left: 3px solid var(--accent); padding: .1em 1em; color: var(--dim); }
 .md table { border-collapse: collapse; display: block; overflow: auto; }
 .md th, .md td { border: 1px solid var(--line-2); padding: 6px 10px; text-align: left; }
