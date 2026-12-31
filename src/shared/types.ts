@@ -139,6 +139,8 @@ export interface Config {
   workspaces: SavedWorkspace[]
   /** collapsed: project ids and `group:<name>` keys. */
   ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; activeSpace?: string; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
+  /** Review marks: worktree path -> file -> signature of the content that was reviewed. */
+  reviewed?: Record<string, Record<string, string>>
   settings: Settings
 }
 
@@ -349,4 +351,14 @@ export interface WorkspacePreview {
   exists: boolean
   content: string
   folders: { path: string; name: string }[]
+}
+
+export interface ReviewFile extends DiffFile {
+  /** Changes when the file's content does; a mark holds only for the signature it was made on. */
+  sig: string
+  reviewed: boolean
+}
+
+export interface ReviewSummary extends Omit<DiffSummary, 'files'> {
+  files: ReviewFile[]
 }
