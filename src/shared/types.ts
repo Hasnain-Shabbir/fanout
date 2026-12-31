@@ -53,6 +53,8 @@ export interface Settings {
   /** What to call the default login (~/.claude) in badges. */
   defaultAccountName: string
   autoStartClaude: boolean
+  /** Bring back the last tabs and splits at launch. */
+  reopenOnLaunch: boolean
   claudeArgs: string[]
   editorCmd: string // 'code' | 'code-insiders' | 'cursor'
   worktreeBaseDir?: string // default: sibling "<repo>-worktrees"
@@ -107,7 +109,7 @@ export type { GroupMember, Group, GroupPromptResult, ScopeUnresolved, ScopeImpor
 export type AddProjectResult = { project: Project } | { needsInit: string } | null
 
 export interface SavedTab {
-  kind: 'claude' | 'shell' | 'diff' | 'reply' | 'files' | 'gfiles'
+  kind: 'claude' | 'shell' | 'chat' | 'diff' | 'reply' | 'files' | 'gfiles'
   projectId: string
   worktreePath: string
   title: string
@@ -131,12 +133,19 @@ export interface SavedWorkspace {
   appTheme?: AppThemeId
 }
 
+/** What was on screen when the app was last used: one saved layout per space ('' = outside any space). */
+export interface LastSession {
+  screen: string
+  screens: Record<string, SavedWorkspace>
+}
+
 export interface Config {
   schemaVersion: 1
   projects: Project[]
   spaces: Space[]
   groups: Group[]
   workspaces: SavedWorkspace[]
+  lastSession?: LastSession
   /** collapsed: project ids and `group:<name>` keys. */
   ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; activeSpace?: string; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
   settings: Settings
@@ -298,6 +307,7 @@ export interface WorktreeGitStatus {
 
 export const DEFAULT_SETTINGS: Settings = {
   autoStartClaude: true,
+  reopenOnLaunch: true,
   claudeArgs: [],
   claudeAccounts: [],
   defaultAccountName: 'Default',

@@ -29,7 +29,7 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
   const set = (k: keyof Draft, v: string) => { setD((x) => ({ ...x, [k]: v })); setSaved(null) }
   /** One click to the settings that read best: bigger text, roomier lines, soft theme. Still needs Save like any edit. */
   const applyReadable = () => { setD((x) => ({ ...x, fontSize: '14', lineHeightPct: '125', letterSpacing: '0', terminalTheme: 'reading', readingWidthCols: '110', minimumContrastRatio: '4.5', markdownStyling: 'true', fontFamily: '"SF Mono", Menlo, Monaco, monospace' })); setSaved(null) }
-  const bool = (k: 'autoStartClaude' | 'notifyEnabled' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'markdownStyling' | 'editorWordWrap' | 'editorAutoSave') => (
+  const bool = (k: 'autoStartClaude' | 'reopenOnLaunch' | 'notifyEnabled' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'markdownStyling' | 'editorWordWrap' | 'editorAutoSave') => (
     <input type="checkbox" checked={d[k] === 'true'} onChange={(e) => set(k, String(e.target.checked))} data-testid={`set-${k}`} />
   )
   const numField = (k: keyof typeof NUMBER_LIMITS, label: string, hint: string) => (
@@ -101,6 +101,8 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
           <legend>Claude</legend>
           <label><span className="inline">{bool('autoStartClaude')} Start claude automatically when a worktree is opened</span>
             <small>Applies to new terminals. New session / Resume / Continue always start claude.</small></label>
+          <label><span className="inline">{bool('reopenOnLaunch')} Reopen my tabs and splits when Fanout starts</span>
+            <small>Claude sessions and chats resume their conversation; shells start fresh. Applies from the next launch.</small></label>
           <label>Extra claude arguments (one per line)
             <textarea rows={3} value={d.claudeArgs} onChange={(e) => set('claudeArgs', e.target.value)} placeholder={'--model\nopus'} data-testid="set-claudeArgs" />
             <small>{errors.claudeArgs ?? 'Applies to new terminals. Each line is one argument, passed quoted (no shell syntax).'}</small>

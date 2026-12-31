@@ -6,7 +6,7 @@ import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode, ChatResumed } from '../
 import type { ChatAllow, ChatAllowKind } from '../shared/chatAllow'
 import type { ChatImage } from '../shared/chatImages'
 import type { ContextReport } from '../shared/contextReport'
-import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
+import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, LastSession, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { UpdateResult } from '../main/update/check'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
 import type { NotifyTestResult } from '../shared/notifications'
@@ -104,6 +104,8 @@ const api = {
   duplicateFile: (projectId: string, path: string, rel: string) => call<string>('files:duplicate', projectId, path, rel),
   trashFile: (projectId: string, path: string, rel: string) => call<void>('files:trash', projectId, path, rel),
   revealFile: (projectId: string, path: string, rel: string) => call<void>('files:reveal', projectId, path, rel),
+  takeSession: () => call<LastSession | null>('session:take'),
+  saveSession: (s: { screen: string; screens: Record<string, unknown> }) => call<void>('session:save', s),
   diffSummary: (projectId: string, path: string, mode: DiffMode) => call<DiffSummary>('diff:summary', projectId, path, mode),
   diffFile: (projectId: string, path: string, mode: DiffMode, file: string) => call<FileDiff>('diff:file', projectId, path, mode, file),
   serversList: (projectId: string, fresh?: boolean) => call<Record<string, ServerInfo[]>>('servers:list', projectId, fresh),

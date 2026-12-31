@@ -1,5 +1,5 @@
 import { isAppThemeId } from './appThemes'
-import type { SavedNode, SavedTab, SavedWorkspace } from './types'
+import type { LastSession, SavedNode, SavedTab, SavedWorkspace } from './types'
 
 /**
  * Strict validation of a saved workspace (a saved screen layout). Shared by main (the authority: it re-validates what the
@@ -11,7 +11,7 @@ export const MAX_SAVED_TABS = 40
 export const MAX_SAVED_PANES = 9
 const MAX_TITLE = 80
 const MAX_PATH = 1024
-const KINDS = ['claude', 'shell', 'diff', 'reply', 'files', 'gfiles'] as const
+const KINDS = ['claude', 'shell', 'chat', 'diff', 'reply', 'files', 'gfiles'] as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NODE_ID_RE = /^[ps]\d{1,6}$/
 // eslint-disable-next-line no-control-regex
@@ -34,7 +34,7 @@ function readTab(v: unknown, known: ReadonlySet<string> | undefined): SavedTab |
   if (v.kind === 'gfiles' && v.groupId === undefined) return 'A group files tab has no group'
   const tab: SavedTab = { kind: v.kind as SavedTab['kind'], projectId, worktreePath, title: title || String(v.kind) }
   if (v.sessionId !== undefined) {
-    if (v.kind !== 'claude' || typeof v.sessionId !== 'string' || !UUID_RE.test(v.sessionId)) return 'Invalid session id'
+    if ((v.kind !== 'claude' && v.kind !== 'chat') || typeof v.sessionId !== 'string' || !UUID_RE.test(v.sessionId)) return 'Invalid session id'
     tab.sessionId = v.sessionId
   }
   if (v.groupId !== undefined) {
@@ -130,4 +130,16 @@ export function sanitizeWorkspaces(raw: unknown): SavedWorkspace[] {
     if (out.length >= MAX_WORKSPACES) break
   }
   return out
+}
+
+/** The last screens, from the renderer or the config: a screen that does not validate is dropped, the rest are kept. */
+export function sanitizeLastSession(raw: unknown, known?: ReadonlySet<string>): LastSession {
+  const input = isObj(raw) ? raw : {}
+  const screens: LastSession['screens'] = {}
+  for (const [key, screen] of Object.entries(isObj(input.screens) ? input.screens : {}).slice(0, MAX_WORKSPACES)) {
+    if (!isObj(screen) || key.length > 100) continue
+    const r = validateWorkspace({ ...screen, id: 'last', name: 'last' }, known)
+    if (r.ok) screens[key] = r.value
+  }
+  return { screen: str(input.screen, 100) ?? '', screens }
 }

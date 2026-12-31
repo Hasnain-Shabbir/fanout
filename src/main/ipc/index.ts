@@ -12,6 +12,7 @@ import { registerHooks } from './hooks'
 import { registerProjects } from './projects'
 import { registerPty } from './pty'
 import { registerServers } from './servers'
+import { registerSession } from './session'
 import { registerSpaces } from './spaces'
 import { registerSettings } from './settings'
 import { registerUpdate } from './update'
@@ -35,6 +36,7 @@ export function registerIpc(): void {
   registerWorkspaces()
   registerDiff()
   registerServers()
+  registerSession()
   registerHooks()
   registerUpdate()
 }

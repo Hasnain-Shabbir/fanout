@@ -1,8 +1,9 @@
-import type { Project, SavedWorkspace, SessionLaunch, SessionMeta, Worktree, Settings } from '@shared/types'
+import type { Project, SavedWorkspace, SessionMeta, Worktree, Settings } from '@shared/types'
 import { worktreeLabel } from '../../lib/names'
 import { isProjectVisible } from '../../lib/tree'
 import { restoreLayout, snapshotWorkspace } from '../../lib/workspaces'
 import { errMsg } from '../helpers'
+import { openTabs } from '../openTabs'
 import type { RenameReq, Term } from '../types'
 import type { M3 } from './useTerminals'
 
@@ -152,52 +153,7 @@ export function useProjectActions(m: M3) {
     const open = here.length
     if (open > 0 && !window.confirm(`Opening “${ws.name}” closes the ${open} tab(s) that are open now. Running Claude sessions end; you can resume them from History.`)) return
     for (const id of here) closeTerm(id)
-    const created: Term[] = []
-    const termIdAt: (string | undefined)[] = []
-    const failures: string[] = []
-    const existing = new Map<string, Set<string>>()
-    for (const tab of ws.tabs) {
-      const p = c.projects.find((x) => x.id === tab.projectId)
-      const wt = worktrees[tab.projectId]?.find((w) => w.path === tab.worktreePath)
-      if (!p || !wt) {
-        termIdAt.push(undefined)
-        failures.push(`${tab.title}: its worktree no longer exists`)
-        continue
-      }
-      const base = { projectId: tab.projectId, worktreePath: tab.worktreePath, title: tab.title }
-      try {
-        if (tab.kind === 'gfiles') {
-          if (!tab.groupId || !c.groups.some((g) => g.id === tab.groupId)) {
-            termIdAt.push(undefined)
-            failures.push(`${tab.title}: its group no longer exists`)
-            continue
-          }
-          const id = `gfiles-${crypto.randomUUID()}`
-          created.push({ id, kind: 'gfiles', ...base, groupId: tab.groupId })
-          termIdAt.push(id)
-        } else if (tab.kind === 'diff' || tab.kind === 'reply' || tab.kind === 'files') {
-          const id = `${tab.kind}-${crypto.randomUUID()}`
-          created.push({ id, kind: tab.kind, ...base })
-          termIdAt.push(id)
-        } else if (tab.kind === 'shell') {
-          const id = await window.api.pty.create({ projectId: tab.projectId, worktreePath: tab.worktreePath, kind: 'shell', cols: 100, rows: 30 })
-          created.push({ id, kind: 'shell', ...base })
-          termIdAt.push(id)
-        } else {
-          const key = `${tab.projectId}\n${tab.worktreePath}`
-          if (!existing.has(key)) existing.set(key, new Set((await window.api.listSessions(tab.projectId, tab.worktreePath).catch(() => [])).map((s) => s.id)))
-          const resume = !!tab.sessionId && existing.get(key)!.has(tab.sessionId)
-          const launch: SessionLaunch = resume ? { mode: 'resume', id: tab.sessionId! } : { mode: 'new' }
-          const newSessionId = resume ? undefined : crypto.randomUUID()
-          const id = await window.api.pty.create({ projectId: tab.projectId, worktreePath: tab.worktreePath, kind: 'claude', cols: 100, rows: 30, session: launch, newSessionId, groupId: tab.groupId })
-          created.push({ id, kind: 'claude', ...base, launch, groupId: tab.groupId, sessionId: resume ? tab.sessionId : newSessionId })
-          termIdAt.push(id)
-        }
-      } catch (e) {
-        termIdAt.push(undefined)
-        failures.push(`${tab.title}: ${errMsg(e)}`)
-      }
-    }
+    const { created, termIdAt, failures } = await openTabs(ws.tabs, c, worktrees)
     termsRef.current = [...termsRef.current, ...created]
     setTerms(termsRef.current)
     updateLayout(() => restoreLayout(ws, termIdAt))

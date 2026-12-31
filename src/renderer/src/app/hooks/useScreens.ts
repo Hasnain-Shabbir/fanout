@@ -75,5 +75,16 @@ export function useScreens({ configRef, setConfig, layoutRef, setLayout, termsRe
     put(shown ?? initialLayout())
   }
 
-  return { screenRef, screenOf, selectSpace, showScreenOf, updateScreenOf, updateAllScreens, rearrange }
+  /** Every screen with the one it is showing. */
+  const allScreens = () => ({ screen: screenRef.current, screens: { ...hidden.current, [screenRef.current]: layoutRef.current } as Screens })
+  /** Replace all screens (reopening the last session). The one already showing stays in view. */
+  const loadScreens = (screens: Screens, screen: string) => {
+    const current = configRef.current?.ui.activeSpace ?? screen
+    const { [current]: shown, ...rest } = screens
+    hidden.current = rest
+    screenRef.current = current
+    put(shown ?? initialLayout())
+  }
+
+  return { allScreens, loadScreens, screenRef, screenOf, selectSpace, showScreenOf, updateScreenOf, updateAllScreens, rearrange }
 }
