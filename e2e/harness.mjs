@@ -85,10 +85,21 @@ export function makeSandbox(label = 'e2e', { minimalPath = false } = {}) {
   //                                       every matching hook command with JSON on stdin (prints "hook-ran:<Event>:<n>")
   //   bell   prints BEL (a terminal bell)      size   prints the pty size (`stty size`), to check resize   cat:<file> prints a file
   writeFileSync(join(bin, 'fake-claude-hooks.cjs'), FAKE_HOOK_RUNNER)
+  // A turn that prints until it is interrupted with Esc.
+  writeFileSync(join(bin, 'fake-busy.cjs'), `process.stdin.setRawMode(true)
+const tick = setInterval(() => process.stdout.write('thinking '), 150)
+process.stdin.on('data', (d) => {
+  if (!d.includes(27)) return
+  clearInterval(tick)
+  process.stdout.write('\\r\\nINTERRUPTED\\r\\n')
+  process.stdin.setRawMode(false)
+  process.exit(0)
+})
+`)
   writeFileSync(join(bin, 'fake-prompt.cjs'), FAKE_PROMPT)
   writeFileSync(
     join(bin, 'claude'),
-    `#!/bin/sh\ncase "$*" in *--input-format*) exec "${process.execPath}" "${join(ROOT, 'e2e/fake-chat.cjs')}" "$@";; esac\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\necho "account-dir: \${CLAUDE_CONFIG_DIR##*/}."\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; prompt) "${process.execPath}" "${join(bin, 'fake-prompt.cjs')}";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
+    `#!/bin/sh\ncase "$*" in *--input-format*) exec "${process.execPath}" "${join(ROOT, 'e2e/fake-chat.cjs')}" "$@";; esac\nif [ "$1" = "-p" ]; then echo "$@" >> "${join(root, 'claude-p-args.log')}"; cat "${join(root, 'ctx-report.md')}"; exit 0; fi\necho "FAKE-CLAUDE-READY args: $*"\necho "cwd: $(pwd)"\necho "account-dir: \${CLAUDE_CONFIG_DIR##*/}."\nwhile IFS= read -r line; do\n  case "$line" in exit) echo bye; exit 3;; bell) printf 'BELL\\a\\n';; size) echo "SIZE $(stty size)";; prompt) "${process.execPath}" "${join(bin, 'fake-prompt.cjs')}";; busy) "${process.execPath}" "${join(bin, 'fake-busy.cjs')}";; hook:*) "${process.execPath}" "${join(bin, 'fake-claude-hooks.cjs')}" "\${line#hook:}";; cat:*) cat "\${line#cat:}";; *) echo "echo: $line";; esac\ndone\n`
   )
   chmodSync(join(bin, 'claude'), 0o755)
   // What `claude -p "/context"` prints (a real report, paths made neutral); the fake answers it and logs its arguments.
@@ -169,7 +180,7 @@ export function ptyChildren(pid) {
   return out
     .split('\n')
     .map((l) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(l))
-    .filter((m) => m && Number(m[2]) === pid && !/Helper|crashpad/i.test(m[3]) && !/^(\/\S*\/)?(git|lsof)\s/.test(m[3] + ' ') && !/\s-c\s/.test(m[3]))
+    .filter((m) => m && Number(m[2]) === pid && !/^\(.*\)$|Helper|crashpad/i.test(m[3]) && !/^(\/\S*\/)?(git|lsof)\s/.test(m[3] + ' ') && !/\s-c\s/.test(m[3]) && !m[3].includes('--no-session-persistence'))
     .map((m) => ({ pid: Number(m[1]), cmd: m[3] }))
 }
 
