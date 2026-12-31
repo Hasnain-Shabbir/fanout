@@ -43,19 +43,19 @@ export function useReview(projectId: string, path: string) {
     return () => { live = false }
   }, [projectId, path, mode, selected, current?.sig]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const step = (by: number) => {
-    const i = files.findIndex((f) => f.path === selected)
-    const next = files[Math.max(0, Math.min(files.length - 1, i + by))]
-    if (next) setSelected(next.path)
+  /** `order` is what Next and Previous walk: the file list, or the steps of a flow. */
+  const step = (by: number, order = files.map((f) => f.path)) => {
+    const next = order[Math.max(0, Math.min(order.length - 1, order.indexOf(selected ?? '') + by))]
+    if (next) setSelected(next)
   }
 
-  const toggleMark = async () => {
+  const toggleMark = async (order = files.map((f) => f.path)) => {
     if (!current) return
-    const next = files[files.findIndex((f) => f.path === current.path) + 1]
+    const next = order[order.indexOf(current.path) + 1]
     try {
       await window.api.reviewMark(projectId, path, mode, current.path, current.sig, !current.reviewed)
       // Moves on only if the reader has not picked another file meanwhile.
-      if (!current.reviewed && next) setSelected((sel) => (sel === current.path ? next.path : sel))
+      if (!current.reviewed && next) setSelected((sel) => (sel === current.path ? next : sel))
       await load()
     } catch (e) {
       await load()
