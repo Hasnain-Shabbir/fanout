@@ -1,6 +1,8 @@
 import { Dialogs } from './Dialogs'
 import { Sidebar } from '../features/sidebar/Sidebar'
 import { MainArea } from '../features/panes/MainArea'
+import { ReviewView } from '../features/review/ReviewView'
+import { worktreeLabel } from '../lib/names'
 import { buildModel } from './model'
 import { useAppState } from './hooks/useAppState'
 import { usePanesGroups } from './hooks/usePanesGroups'
@@ -24,11 +26,25 @@ export function App() {
   if (!config) return <div className="empty">Loading…</div>
   const m = { ...m6, ...buildModel({ ...m6, config }), config }
 
+  const reviewProject = m.review && config.projects.find((p) => p.id === m.review!.projectId)
+  const reviewWt = reviewProject && m.worktrees[reviewProject.id]?.find((w) => w.path === m.review!.path)
+
   return (
     <div className={`app ${config.ui.sidebarHidden ? 'no-sidebar' : ''}`}>
       <Sidebar m={m} />
       <MainArea m={m} />
       <Dialogs m={m} />
+      {reviewProject && reviewWt && (
+        <ReviewView
+          key={reviewWt.path}
+          projectId={reviewProject.id}
+          path={reviewWt.path}
+          label={`${reviewProject.name} / ${worktreeLabel(reviewProject, reviewWt)}`}
+          needsCount={m.needsCount}
+          onClose={() => m.setReview(null)}
+          onAttention={() => m.act.current('next-attention')}
+        />
+      )}
     </div>
   )
 }

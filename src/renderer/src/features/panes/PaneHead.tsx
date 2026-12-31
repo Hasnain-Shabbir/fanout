@@ -1,5 +1,5 @@
 import type { Settings, StatusSnapshot } from '@shared/types'
-import { BookOpenText, Columns2, Ellipsis, FolderTree, GitCompare, MessagesSquare, Rows2, Sparkles, SquareTerminal, X } from 'lucide-react'
+import { BookOpenText, Columns2, Ellipsis, FolderTree, GitCompare, ListChecks, MessagesSquare, Rows2, Sparkles, SquareTerminal, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { COMPACT_PANE_PX, DRAG_MIME, Dot, KIND_LABEL, kindIcon } from '../../app/helpers'
 import type { Term } from '../../app/types'
@@ -9,7 +9,7 @@ import type { MenuItem } from '../../components/ui/primitives'
 import type { Dir } from '../../lib/panes'
 
 /** One pane's strip: a horizontally scrollable row of tabs (Claude sessions and shells) plus the pane's own actions. */
-export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settings, snap, exits, wtLabel, spaceColor, onActivate, onClose, onRename, onNew, onChat, onDiff, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
+export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settings, snap, exits, wtLabel, spaceColor, onActivate, onClose, onRename, onNew, onChat, onDiff, onReview, onReply, onFiles, onSplit, onClosePane, onFocus, onDragTab, onDragEnd, onMoveTab, popup }: {
   paneId: string
   tabs: Term[]
   activeId: string | undefined
@@ -28,6 +28,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
   onNew: (kind: 'claude' | 'shell') => void
   onChat: () => void
   onDiff: () => void
+  onReview: () => void
   onReply: () => void
   onFiles: () => void
   onSplit: (dir: Dir) => void
@@ -131,12 +132,13 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
         {compact ? (
           <IconButton
             icon={Ellipsis}
-            title="More: chat, shell, changes, reply, files, split"
+            title="More: chat, shell, changes, review, reply, files, split"
             testid="pane-more"
             onClick={(e) => popup(e, [
               { label: 'New chat', icon: MessagesSquare, testid: 'pm-chat', onClick: onChat },
               { label: 'New shell', icon: SquareTerminal, hint: '⌘T', testid: 'pm-shell', onClick: () => onNew('shell') },
               { label: 'View changes', icon: GitCompare, hint: '⇧⌘D', testid: 'pm-diff', onClick: onDiff },
+              { label: 'Review changes', icon: ListChecks, hint: '⇧⌘R', testid: 'pm-review', onClick: onReview },
               { label: 'Latest reply', icon: BookOpenText, testid: 'pm-reply', onClick: onReply },
               { label: 'Files', icon: FolderTree, testid: 'pm-files', onClick: onFiles },
               { sep: true },
@@ -149,6 +151,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
         <IconButton icon={MessagesSquare} title="New chat with Claude in this pane" testid="new-chat" onClick={onChat} />
         <IconButton icon={SquareTerminal} title="New shell in this pane (⌘T)" testid="new-shell" onClick={() => onNew('shell')} />
         <IconButton icon={GitCompare} title="View this worktree's changes (⇧⌘D)" testid="open-diff" onClick={onDiff} />
+        <IconButton icon={ListChecks} title="Review the changes, nothing else on screen (⇧⌘R)" testid="open-review" onClick={onReview} />
         <IconButton icon={BookOpenText} title="Read the latest Claude reply as formatted text" testid="open-reply" onClick={onReply} />
         <IconButton icon={FolderTree} title="Browse the files of this worktree" testid="open-files" onClick={onFiles} />
         <span className="sep" />

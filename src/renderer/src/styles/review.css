@@ -1,0 +1,27 @@
+/* ---- focused review (see ReviewView.tsx) ---- */
+.review { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--bg); color: var(--text-2); outline: none; }
+.review-head { flex: none; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 84px; background: var(--panel); border-bottom: 1px solid var(--line); -webkit-app-region: drag; }
+.review-head button, .review-head .seg { -webkit-app-region: no-drag; }
+.review-head strong { color: var(--text-hi); }
+.review-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+.review-space { flex: 1; }
+.review-needs { background: transparent; border: 0; color: var(--amber); white-space: nowrap; }
+.review-body { flex: 1; min-height: 0; display: flex; }
+.review-files { width: min(320px, 36vw); flex: none; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); font-size: 12px; }
+.review-progress { padding: 10px 12px; color: var(--text); }
+.review-progress progress { display: block; appearance: none; width: 100%; height: 4px; margin-top: 8px; border: 0; border-radius: 2px; overflow: hidden; }
+.review-progress progress::-webkit-progress-bar { background: var(--line-2); }
+.review-progress progress::-webkit-progress-value { background: var(--green); }
+.review-files h3 { margin: 0; padding: 10px 12px 4px; font-size: 11px; font-weight: 600; color: var(--dim); }
+.review-files section button { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--text); text-align: left; font-size: 12px; }
+.review-files section button:hover { background: var(--hover); }
+.review-files section button.sel { background: var(--active); color: var(--text-hi); }
+.review-tick { width: 13px; flex: none; color: var(--green); }
+.review-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-risk { flex: none; font-size: 11px; color: var(--amber); }
+.review-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.review-title { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); font: 12px var(--mono); color: var(--text); }
+.review-pos { margin-left: auto; color: var(--dim); white-space: nowrap; }
+.review-lines { flex: 1; min-height: 0; overflow: auto; font: 12.5px var(--mono); }
+.review-foot { flex: none; display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+.review-mark { margin-left: auto; background: var(--accent-strong); border-color: var(--accent-strong-border); color: var(--text-hi); }

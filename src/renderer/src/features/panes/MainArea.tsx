@@ -103,6 +103,7 @@ export function MainArea({ m }: { m: AppModel }) {
                   onNew={(k) => newInPane(pid, k)}
                   onChat={() => newChatInPane(pid)}
                   onDiff={() => { const c = contextOf(pid); if (c) openDiff(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
+                  onReview={() => { const c = contextOf(pid); if (c) m.setReview({ projectId: c.p.id, path: c.wt.path }); else setToast('Click a worktree in the sidebar first.') }}
                   onReply={() => { const c = contextOf(pid); if (c) openReply(c.p, c.wt, pid); else setToast('Click a worktree in the sidebar first.') }}
                   onFiles={() => { const c = contextOf(pid); if (!c) return setToast('Click a worktree in the sidebar first.'); setSideView('explorer'); openFiles(c.p, c.wt, pid) }}
                   onSplit={(dir) => splitPaneWith(pid, dir)}
