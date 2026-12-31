@@ -1,18 +1,18 @@
 import { MAX_REVIEW_WORKTREES } from '../../shared/review'
-import type { DiffMode, ReviewSummary } from '../../shared/types'
+import type { DiffMode, Project, ReviewSummary } from '../../shared/types'
 import { ctx } from '../app/state'
 import { diffSummary } from '../git/git'
 import { fileSignatures } from '../git/review'
 import { diffMode, knownWorktree } from './guards'
 import { handle } from './handle'
 
-async function reviewSummary(projectId: string, path: string, mode: DiffMode): Promise<{ wtPath: string; summary: ReviewSummary }> {
+export async function reviewSummary(projectId: string, path: string, mode: DiffMode): Promise<{ p: Project; wtPath: string; summary: ReviewSummary }> {
   const { p, wt } = await knownWorktree(projectId, path)
   const summary = await diffSummary(wt.path, p.repoPath, diffMode(mode))
   const sigs = await fileSignatures(wt.path, summary.files)
   const marks = ctx.store.get().reviewed?.[wt.path] ?? {}
   const files = summary.files.map((f) => ({ ...f, sig: sigs.get(f.path)!, reviewed: marks[f.path] === sigs.get(f.path) }))
-  return { wtPath: wt.path, summary: { ...summary, files } }
+  return { p, wtPath: wt.path, summary: { ...summary, files } }
 }
 
 export function registerReview(): void {

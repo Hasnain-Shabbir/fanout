@@ -7,6 +7,7 @@ import { GROUP_SLUG_RE } from '../../shared/groupTemplates'
 import { sanitizeLastSession, sanitizeWorkspaces } from '../../shared/workspaces'
 import { sanitizeReviewed } from '../../shared/review'
 import { DEFAULT_SETTINGS, type Config, type Group } from '../../shared/types'
+import { sanitizeSavedFlows } from '../../shared/flows'
 
 export function defaultConfig(): Config {
   return { schemaVersion: 1, projects: [], spaces: [], groups: [], workspaces: [], ui: { collapsed: {}, sidebarHidden: false }, settings: { ...DEFAULT_SETTINGS } }
@@ -33,6 +34,7 @@ function normalize(raw: unknown): Config {
     groups: Array.isArray(r.groups) ? r.groups.filter(isGroup) : d.groups,
     workspaces: sanitizeWorkspaces(r.workspaces),
     ...(r.reviewed === undefined ? {} : { reviewed: sanitizeReviewed(r.reviewed) }),
+    ...(r.flows === undefined ? {} : { flows: sanitizeSavedFlows(r.flows) }),
     ...(r.lastSession === undefined ? {} : { lastSession: sanitizeLastSession(r.lastSession) }),
     // Additive fields fall back to defaults here, so no schema bump is needed for them.
     ui: {

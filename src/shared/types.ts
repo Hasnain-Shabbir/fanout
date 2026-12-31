@@ -1,3 +1,4 @@
+import type { SavedFlows } from './flows'
 import type { ChatAllow } from './chatAllow'
 import { DEFAULT_NOTIFY_SOUNDS, type NotifySounds } from './notifications'
 import { DEFAULT_TERMINAL_KEYS } from './keybindings'
@@ -150,6 +151,8 @@ export interface Config {
   ui: { collapsed: Record<string, boolean>; sidebarHidden: boolean; activeSpace?: string; /** ms timestamp of the last automatic update check. */ updateCheckedAt?: number }
   /** Review marks: worktree path -> file -> signature of the content that was reviewed. */
   reviewed?: Record<string, Record<string, string>>
+  /** Review flows built by Claude, by worktree path and diff mode. */
+  flows?: Record<string, SavedFlows>
   settings: Settings
 }
 

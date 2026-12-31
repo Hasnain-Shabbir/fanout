@@ -7,6 +7,7 @@ import { registerDiff } from './diff'
 import { registerReview } from './review'
 import { registerEditor } from './editor'
 import { registerFiles } from './files'
+import { registerFlows } from './flows'
 import { registerSearch } from './search'
 import { registerGit } from './git'
 import { registerGroupFiles } from './groupFiles'
@@ -41,6 +42,7 @@ export function registerIpc(): void {
   registerWorkspaces()
   registerDiff()
   registerReview()
+  registerFlows()
   registerServers()
   registerSession()
   registerHooks()

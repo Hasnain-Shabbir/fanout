@@ -1,3 +1,4 @@
+import type { FlowView } from '../shared/flows'
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ReplaceResult, SearchQuery, SearchResult } from '../shared/search'
 import type { CleanupList, CleanupOutcome, CleanupTarget } from '../shared/cleanup'
@@ -111,6 +112,8 @@ const api = {
   diffSummary: (projectId: string, path: string, mode: DiffMode) => call<DiffSummary>('diff:summary', projectId, path, mode),
   diffFile: (projectId: string, path: string, mode: DiffMode, file: string) => call<FileDiff>('diff:file', projectId, path, mode, file),
   reviewSummary: (projectId: string, path: string, mode: DiffMode) => call<ReviewSummary>('review:summary', projectId, path, mode),
+  flows: (projectId: string, path: string, mode: DiffMode) => call<FlowView | null>('flows:get', projectId, path, mode),
+  buildFlows: (projectId: string, path: string, mode: DiffMode) => call<FlowView>('flows:build', projectId, path, mode),
   reviewMark: (projectId: string, path: string, mode: DiffMode, file: string, sig: string, reviewed: boolean) => call<void>('review:mark', projectId, path, mode, file, sig, reviewed),
   serversList: (projectId: string, fresh?: boolean) => call<Record<string, ServerInfo[]>>('servers:list', projectId, fresh),
   serverOpen: (projectId: string, path: string, port: number) => call<void>('servers:open', projectId, path, port),
