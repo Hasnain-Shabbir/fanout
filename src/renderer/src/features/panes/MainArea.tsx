@@ -18,7 +18,7 @@ import { TerminalView } from '../terminal/TerminalView'
 import { PaneHead } from './PaneHead'
 
 export function MainArea({ m }: { m: AppModel }) {
-  const { accountOf, spaceOfProject, config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, saveEditorSettings, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, newChatInPane, chatToTerminal, setChatSession, pastChats, setChatStatus, refreshGit, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
+  const { startErrors, startWaiting, accountOf, spaceOfProject, config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, saveEditorSettings, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, newChatInPane, chatToTerminal, setChatSession, pastChats, setChatStatus, refreshGit, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
 
   const limits = useLimits(selProject ? (activeTerm ? activeTerm.account : accountOf(selProject)) ?? '' : undefined, showError)
   const space = selProject && spaceOfProject(selProject.id)
@@ -135,6 +135,7 @@ export function MainArea({ m }: { m: AppModel }) {
           {terms.map((t) => {
             const pid = termPane(t.id)
             const visible = !!pid && layout.panes[pid].active === t.id
+            if (t.waiting) return null
             if (t.kind === 'gfiles' && t.groupId)
               return <GroupFilesView key={t.id} groupId={t.groupId} visible={visible} rect={pid ? body(rects[pid]) : {}} onFocusPane={() => focusTerm(t.id)} onError={showError} onDirtyChange={(d) => { if (d) dirtyGfiles.current.add(t.id); else dirtyGfiles.current.delete(t.id) }} />
             if (t.kind === 'chat')
@@ -229,6 +230,20 @@ export function MainArea({ m }: { m: AppModel }) {
                   <button className="primary" onClick={() => void respawn(t, t.launch)}>Restart</button>
                   <button onClick={() => void respawn(t, { mode: 'continue' })} title="claude --continue">Resume last</button>
                   <button onClick={() => closeTerm(t.id)}>Close tab</button>
+                </div>
+              </div>
+            )
+          })}
+          {paneIds.map((pid) => {
+            const t = termById(layout.panes[pid].active ?? '')
+            if (!t?.waiting) return null
+            const failed = startErrors[t.id]
+            return (
+              <div key={`wait-${pid}`} className="pane-overlay" style={frame(rects[pid])}>
+                <div className="ended" data-testid="session-waiting">
+                  <span>{failed ? `Could not start: ${failed}` : 'Starting…'}</span>
+                  {failed && <button className="primary" onClick={() => void startWaiting(t)}>Retry</button>}
+                  {failed && <button onClick={() => closeTerm(t.id)}>Close tab</button>}
                 </div>
               </div>
             )

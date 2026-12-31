@@ -5,9 +5,10 @@ import type { Term } from './types'
 
 /**
  * Start saved tabs again (Claude tabs and chats resume their conversation). `termIdAt[i]` is the new id of saved tab i,
- * or undefined when it could not be opened; `failures` says why.
+ * or undefined when it could not be opened; `failures` says why. With `later`, Claude tabs and chats start nothing:
+ * they come back as waiting tabs (see `useWaitingTabs`).
  */
-export async function openTabs(tabs: SavedTab[], config: Config, worktrees: Record<string, Worktree[]>): Promise<{ created: Term[]; termIdAt: (string | undefined)[]; failures: string[] }> {
+export async function openTabs(tabs: SavedTab[], config: Config, worktrees: Record<string, Worktree[]>, { later = false } = {}): Promise<{ created: Term[]; termIdAt: (string | undefined)[]; failures: string[] }> {
   const created: Term[] = []
   const termIdAt: (string | undefined)[] = []
   const failures: string[] = []
@@ -18,6 +19,16 @@ export async function openTabs(tabs: SavedTab[], config: Config, worktrees: Reco
     return sessions.get(key)!
   }
   const claimed = new Set(tabs.map((t) => t.sessionId).filter(Boolean))
+
+  const waiting = (tab: SavedTab, sessionId: string | undefined, base: Pick<Term, 'projectId' | 'worktreePath' | 'title'>, resume?: string): Term => ({
+    ...base,
+    id: `waiting-${crypto.randomUUID()}`,
+    kind: tab.kind,
+    groupId: tab.groupId,
+    sessionId,
+    launch: resume ? { mode: 'resume', id: resume } : undefined,
+    waiting: { ...tab, sessionId }
+  })
 
   const open = async (tab: SavedTab): Promise<Term | string> => {
     const p = config.projects.find((x) => x.id === tab.projectId)
@@ -31,6 +42,7 @@ export async function openTabs(tabs: SavedTab[], config: Config, worktrees: Reco
     if (tab.kind === 'diff' || tab.kind === 'reply' || tab.kind === 'files') return { id: `${tab.kind}-${crypto.randomUUID()}`, kind: tab.kind, ...base }
     if (tab.kind === 'shell') return { id: await window.api.pty.create({ ...pty, kind: 'shell' }), kind: 'shell', ...base }
     if (tab.kind === 'chat') {
+      if (later) return waiting(tab, tab.sessionId, base)
       const past = tab.sessionId && (await sessionsOf(tab)).includes(tab.sessionId) ? tab.sessionId : undefined
       if (!past) return { id: await window.api.chat.start(tab.projectId, tab.worktreePath), kind: 'chat', ...base }
       const { id, items } = await window.api.chat.resume(tab.projectId, tab.worktreePath, past)
@@ -43,6 +55,8 @@ export async function openTabs(tabs: SavedTab[], config: Config, worktrees: Reco
       resume = known.find((s) => !claimed.has(s))
       if (resume) claimed.add(resume)
     }
+    // An id of its own for a new conversation, so the tab never takes another tab's later.
+    if (later) return waiting(tab, resume ?? tab.sessionId ?? crypto.randomUUID(), base, resume)
     const launch: SessionLaunch = resume ? { mode: 'resume', id: resume } : { mode: 'new' }
     const newSessionId = resume ? undefined : crypto.randomUUID()
     const id = await window.api.pty.create({ ...pty, kind: 'claude', session: launch, newSessionId, groupId: tab.groupId })

@@ -1,7 +1,7 @@
 // Quit and launch again: tabs, splits and the Claude conversation come back.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, openShellTab, sleep, termText, waitTerm } from './harness.mjs'
+import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, openShellTab, ptyChildren, settledPtyCount, sleep, termText, waitTerm } from './harness.mjs'
 
 const sb = makeSandbox('reopen')
 let { app, page, pid } = await launch(sb)
@@ -38,14 +38,21 @@ try {
   await page.waitForFunction((n) => document.querySelectorAll('.tab').length === n, before.kinds.split(',').length)
   check('the same tabs return', (await kinds()) === before.kinds, `${before.kinds} -> ${await kinds()}`)
   check('the split returns', (await panes()) === before.panes)
+  const claudes = () => ptyChildren(pid).filter((c) => /claude/.test(c.cmd)).length
+  // The shell starts at launch; both Claude tabs (the split added one) are behind other tabs, so they wait.
+  const waiting = () => page.locator('.tab.waiting[data-kind="claude"]').count()
+  await settledPtyCount(pid, 1)
+  check('hidden Claude tabs start no session', claudes() === 0 && (await waiting()) === 2, `${await waiting()} waiting, ${JSON.stringify(ptyChildren(pid))}`)
   await page.click('.tab[data-kind="claude"]')
   await sleep(1500)
   const text = (await termText(page)).replace(/\n/g, '')
+  check('opening one starts only that session', (await waiting()) === 1 && claudes() === 1, `${await waiting()} waiting, ${claudes()} running`)
   check('the Claude tab resumes its conversation', text.includes(`--resume ${id}`), text.slice(0, 200))
 
   check('the chat keeps its conversation id', !!chatId)
   await page.click('.tab[data-kind="chat"]')
   await page.waitForSelector('[data-testid="chat-input"]:visible')
+  await page.waitForSelector('[data-testid="chat-view"] >> text=remember me').catch(() => {})
   check('the chat returns with its messages', (await page.textContent('[data-testid="chat-view"]')).includes('remember me'))
 
   await page.evaluate(() => location.reload())

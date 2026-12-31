@@ -86,7 +86,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
             <div
               key={t.id}
               style={spaceColor(t) ? { boxShadow: `inset 0 -2px 0 ${spaceColor(t)}` } : undefined}
-              className={`tab ${t.kind} ${isActive ? 'active' : ''} ${slot?.id === t.id ? (slot.after ? 'drop-after' : 'drop-before') : ''}`}
+              className={`tab ${t.kind} ${isActive ? 'active' : ''} ${t.waiting ? 'waiting' : ''} ${slot?.id === t.id ? (slot.after ? 'drop-after' : 'drop-before') : ''}`}
               data-kind={t.kind}
               data-ended={exits[t.id] !== undefined}
               title={`${wtLabel(t)} · ${KIND_LABEL[t.kind]}`}
@@ -115,6 +115,7 @@ export function PaneHead({ paneId, tabs, activeId, focused, multi, mixed, settin
               onDoubleClick={() => onRename(t.id)}
             >
               <Ico as={kindIcon(t.kind)} size={13} filled={isActive} className="tab-ico" />
+              {t.waiting && <span className="dot waiting" title="Starts when you open it" />}
               {ts && <Dot status={ts} shell={t.kind === 'shell'} />}
               {mixed && <span className="tab-wt">{wtLabel(t)}</span>}
               <span className="tab-title">{t.title}</span>

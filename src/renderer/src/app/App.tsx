@@ -10,6 +10,7 @@ import { useProjectActions } from './hooks/useProjectActions'
 import { useReopen } from './hooks/useReopen'
 import { useShortcuts } from './hooks/useShortcuts'
 import { useTerminals } from './hooks/useTerminals'
+import { useWaitingTabs } from './hooks/useWaitingTabs'
 import { useWorktreeData } from './hooks/useWorktreeData'
 
 /**
@@ -20,7 +21,8 @@ export function App() {
   const m1 = useAppState()
   const m2 = { ...m1, ...useWorktreeData(m1) }
   const m3 = { ...m2, ...useTerminals(m2) }
-  const m4 = { ...m3, ...useProjectActions(m3) }
+  const m3w = { ...m3, ...useWaitingTabs(m3) }
+  const m4 = { ...m3w, ...useProjectActions(m3w) }
   useReopen(m3)
   const m5 = { ...m4, ...usePanesGroups(m4) }
   const m6 = { ...m5, ...useShortcuts(m5) }

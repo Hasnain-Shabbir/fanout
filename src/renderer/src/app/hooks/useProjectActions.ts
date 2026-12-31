@@ -6,6 +6,7 @@ import { errMsg } from '../helpers'
 import { openTabs } from '../openTabs'
 import type { RenameReq, Term } from '../types'
 import type { M3 } from './useTerminals'
+import type { useWaitingTabs } from './useWaitingTabs'
 
 export function useProjectActions(m: M3) {
   const { rearrange, config, setConfig, worktrees, terms, setTerms, setToast, sidebarW, setSidebarW, setRenameFor, setWorkspacesOpen, termsRef, layoutRef, configRef, worktreesRef, showError, updateLayout, activeTerm, sel, refreshGit, refreshProject, refreshSessions, closeTerm } = m
@@ -207,4 +208,4 @@ export function useProjectActions(m: M3) {
   return { applySpaces, addProject, removeProject, setCollapsed, toggleMute, saveEditorSettings, openEditor, openProjectEditor, selProject, activeGroup, activeMember, selWt, termById, wtLabel, reloadConfig, saveWorkspace, openWorkspace, askRename, renameProject, renameWorktree, renameSession, renameTerm, wtOf }
 }
 
-export type M4 = M3 & ReturnType<typeof useProjectActions>
+export type M4 = M3 & ReturnType<typeof useWaitingTabs> & ReturnType<typeof useProjectActions>
