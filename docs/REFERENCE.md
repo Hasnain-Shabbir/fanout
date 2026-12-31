@@ -76,6 +76,12 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 - **Status hooks (opt-in)**: the ⚑ button on a project row. It shows the exact diff to each worktree's `.claude/settings.local.json` and writes only after you confirm; **Remove** takes out only our entries. Hooks make Working / Needs input exact (instant permission prompts, explicit end of turn). They apply to Claude sessions started after install, only after Claude's own folder trust prompt is accepted, and tabs fed by hooks show ⚑. Without hooks (the default) the output heuristics are used, also as fallback. The hook only appends event name, terminal id, session id, folder and time to a file in the app's data folder; no prompt or transcript text, no network. Nothing is written under `~/.claude`.
 - **VS Code workspace**: the ▦ button at the bottom of the sidebar. Pick two or more worktrees, a name, and optionally a folder; the target path is shown before anything is written, an existing file is never replaced without a tick-box, and the default location is the app's own `workspaces` folder (never a repo unless you pick one). **Write & open** runs your editor command with the file.
 
+### Plan limits
+
+The status bar shows how much of the account's session (5-hour) and weekly limit is used, and any extra usage billed this month. At 98% of either, Fanout interrupts the working terminals and chats of that account (the sessions stay open), shows a banner and sends a notification. "Continue with extra usage" lets work carry on until the limit resets. Settings can turn the stop off; you are still alerted.
+
+The check asks Claude Code for your usage about once a minute (every 20 seconds near the limit) while something is working. No message is sent to a model, so it uses no tokens. Limits of the stop: a little can still spill over between checks; it covers only sessions running in Fanout, not shells, VS Code or other terminals; it relies on an experimental part of Claude Code. The only guaranteed stop is turning off usage credits in your Claude account.
+
 ### Spaces (work and personal side by side)
 Create the first space with the **Spaces** button at the bottom of the activity rail. A strip of logos then appears at the far left, with **All** at the top and **+** for another space. Right-click a logo to edit or delete it.
 

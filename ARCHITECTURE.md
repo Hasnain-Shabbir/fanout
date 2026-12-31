@@ -119,6 +119,7 @@ Renderer → main, request/response:
 | `chat:resume` | projectId, path, session id | `knownWorktree()`, id must be one `listSessions` lists for it; returns the new chat id and the past messages (`chat/history.ts`, bounded, never stored) |
 | `chat:send` / `chat:answer` / `chat:interrupt` / `chat:setMode` / `chat:close` | chat id, … | prompt length, images (`shared/chatImages.ts`: type, magic bytes, size, count), answer shape and mode validated; events come back on `chat:event` (id, `ChatEvent`) |
 | `chat:allowed` / `chat:forget` | projectId, (kind, value) → `ChatAllow` | the project's saved "Always allow" list (`shared/chatAllow.ts`); forget removes one entry and re-applies the list to running chats |
+| `limits:get` / `limits:continue` | account name ('' = default) → `LimitState` | plan limits; folder and binary decided in main, no prompt sent. Changes come on `limits:update` |
 | `editor:open` | projectId, path | `editorCmd` resolved through the login shell; falls back to `open -a "Visual Studio Code"` |
 | `editor:openProject` | projectId | writes `<data>/workspaces/<project>-all-worktrees.code-workspace` (folders = git's worktree list; app-managed, rewritten atomically) and opens it with the editor; a single-worktree project just opens the folder |
 | `link:check` | projectId, path, candidates[] → boolean[] | which candidates are real files inside the worktree |
