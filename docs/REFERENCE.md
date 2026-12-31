@@ -80,7 +80,7 @@ Under each worktree, **▸ Sessions** expands a panel (loaded on demand, refresh
 
 The status bar shows how much of the account's session (5-hour) and weekly limit is used, and any extra usage billed this month. At 98% of either, Fanout interrupts the working terminals and chats of that account (the sessions stay open), shows a banner and sends a notification. "Continue with extra usage" lets work carry on until the limit resets. Settings can turn the stop off; you are still alerted.
 
-The check asks Claude Code for your usage about once a minute (every 20 seconds near the limit) while something is working. No message is sent to a model, so it uses no tokens. Limits of the stop: a little can still spill over between checks; it covers only sessions running in Fanout, not shells, VS Code or other terminals; it relies on an experimental part of Claude Code. The only guaranteed stop is turning off usage credits in your Claude account.
+Fanout asks Claude Code for your usage when Claude starts or finishes working, and when you come back to the window; there is no timer. No message is sent to a model, so it uses no tokens. Limits of the stop: a long task that crosses the limit while running is not caught until it ends; it covers only sessions running in Fanout, not shells, VS Code or other terminals; it relies on an experimental part of Claude Code. The only guaranteed stop is turning off usage credits in your Claude account.
 
 ### Spaces (work and personal side by side)
 Create the first space with the **Spaces** button at the bottom of the activity rail. A strip of logos then appears at the far left, with **All** at the top and **+** for another space. Right-click a logo to edit or delete it.

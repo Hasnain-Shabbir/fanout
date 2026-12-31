@@ -20,9 +20,10 @@ export interface GuardDeps {
   now?: () => number
 }
 
-const EVERY_MS = 60_000
-const NEAR_MS = 20_000
-const NEAR_PERCENT = 90
+/** For the status bar: how old a reading may be before showing it reads again. */
+const STALE_MS = 60_000
+/** A terminal's status can flip several times within one turn; that is not several reasons to read. */
+const MIN_GAP_MS = 15_000
 /** Esc twice in a row opens Claude Code's rewind menu, and a stopped session still redraws for a moment. */
 const AGAIN_MS = 15_000
 
@@ -34,11 +35,12 @@ interface Account extends AccountLimits {
   alerted: string
 }
 
-/** Watches the plan limits while sessions work and interrupts them when a limit is used up. No timer while nothing works. */
+/** Reads the plan limits when a session starts or finishes working, and interrupts sessions when a limit is used up. No timers. */
 export class LimitGuard {
   private accounts = new Map<string, Account>()
   private interrupted = new Map<string, number>()
-  private timer: NodeJS.Timeout | null = null
+  /** Sessions working at the last update, by id, with their account. */
+  private before = new Map<string, string>()
   private sent = ''
 
   constructor(private deps: GuardDeps) {}
@@ -53,33 +55,23 @@ export class LimitGuard {
     return a
   }
 
-  private due(a: Account): boolean {
-    const near = Math.max(a.reading?.session?.percent ?? 0, a.reading?.week?.percent ?? 0) >= NEAR_PERCENT
-    return !a.checking && this.now() - a.checkedAt >= (near ? NEAR_MS : EVERY_MS)
+  private due(a: Account, age: number): boolean {
+    return !a.checking && this.now() - a.checkedAt >= age
   }
 
   /** Call whenever a session starts or stops working. */
   update(): void {
     const working = this.deps.working()
-    for (const name of new Set(working.map((s) => s.account))) {
-      const a = this.account(name)
-      if (this.due(a)) void this.check(name)
-    }
+    const now = new Map(working.map((s) => [s.id, s.account]))
+    const changed = new Set([...[...now].filter(([id]) => !this.before.has(id)), ...[...this.before].filter(([id]) => !now.has(id))].map(([, account]) => account))
+    this.before = now
+    for (const name of changed) if (this.due(this.account(name), MIN_GAP_MS)) void this.check(name)
     this.enforce(working)
-    if (!working.length) {
-      if (this.timer) clearTimeout(this.timer)
-      this.timer = null
-    } else if (!this.timer) {
-      this.timer = setTimeout(() => {
-        this.timer = null
-        this.update()
-      }, NEAR_MS)
-    }
   }
 
   /** For the status bar: read unless the last reading is recent. */
   async refresh(name: string): Promise<LimitState> {
-    if (this.due(this.account(name))) await this.check(name)
+    if (this.due(this.account(name), STALE_MS)) await this.check(name)
     return this.state()
   }
 
@@ -145,10 +137,5 @@ export class LimitGuard {
     if (json === this.sent) return
     this.sent = json
     this.deps.onState(state)
-  }
-
-  dispose(): void {
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = null
   }
 }

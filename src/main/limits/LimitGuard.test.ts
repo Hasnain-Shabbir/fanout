@@ -25,35 +25,41 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('LimitGuard', () => {
-  it('reads only while something works', async () => {
+  it('reads when work starts and ends, never on its own', async () => {
     const { guard, world } = make({ value: 10 })
     guard.update()
     await vi.advanceTimersByTimeAsync(300_000)
     expect(world.reads).toBe(0)
     world.working = [session]
     guard.update()
-    await vi.advanceTimersByTimeAsync(121_000)
-    expect(world.reads).toBe(3)
+    await vi.advanceTimersByTimeAsync(300_000)
+    guard.update()
+    expect(world.reads).toBe(1)
     world.working = []
     guard.update()
-    await vi.advanceTimersByTimeAsync(300_000)
-    expect(world.reads).toBe(3)
+    await settle()
+    expect(world.reads).toBe(2)
+    expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('interrupts once and says which sessions, when the limit fills up', async () => {
+  it('interrupts once and says which sessions, when a new turn finds the limit full', async () => {
     const percent = { value: 50 }
     const { guard, world } = make(percent)
     world.working = [session]
     guard.update()
     await settle()
     expect(world.interrupted).toEqual([])
-    percent.value = 99
-    await vi.advanceTimersByTimeAsync(61_000)
-    expect(world.interrupted[0]).toBe('a')
-    expect(world.alerts).toEqual([['api / fix']])
-    const sent = world.interrupted.length
+    world.working = []
     guard.update()
-    expect(world.interrupted).toHaveLength(sent)
+    percent.value = 99
+    await vi.advanceTimersByTimeAsync(20_000)
+    world.working = [session]
+    guard.update()
+    await settle()
+    expect(world.interrupted).toEqual(['a'])
+    expect(world.alerts).toEqual([['api / fix']])
+    guard.update()
+    expect(world.interrupted).toEqual(['a'])
   })
 
   it('stops a new session at once while blocked, without reading again', async () => {
@@ -103,6 +109,5 @@ describe('LimitGuard', () => {
     working = [session]
     guard.update()
     expect(interrupted).toEqual(['a'])
-    guard.dispose()
   })
 })
