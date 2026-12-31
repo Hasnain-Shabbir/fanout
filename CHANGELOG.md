@@ -12,6 +12,7 @@ All notable changes to Fanout. Format follows [Keep a Changelog](https://keepach
 - Colouring of markdown and diffs inside terminals, and its copy buttons on code blocks. It cost CPU for every session that was printing. Chats, the Reply pane and file preview still format markdown.
 
 ### Added
+- Review by flow: one click groups a branch's changed files by what they do, in the order the code runs, with each step explained and the token cost shown.
 - Voice input in chats (macOS 26+): click the microphone, speak English, and the words appear in the message box. Recognised on your Mac; nothing is sent until you send it.
 - Chat: copy a whole reply as markdown or a single code block; code is coloured; replies are larger and easier to read; the view glides to new messages.
 - Plan limits: the status bar shows session, weekly and extra usage. At 98% of a limit, working terminals and chats are interrupted and you are alerted, so work does not spill into paid usage (Settings can turn the stop off). Checking uses no tokens.
