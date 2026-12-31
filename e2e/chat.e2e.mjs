@@ -1,5 +1,5 @@
 // The chat tab: the Agent SDK drives a fake claude (e2e/fake-chat.cjs) with the project's account.
-import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, seedConfig, waitTerm } from './harness.mjs'
 
@@ -174,6 +174,10 @@ try {
   check('the same command is not asked again', (await page.locator('[data-testid="chat-request"]').count()) === 0)
 
   await closeApp(app, pid, 'chat')
+  // This part is about the saved rules, so it starts from an empty screen (reopening tabs has its own test).
+  const cfgFile = join(sb.data, 'config.json')
+  const cfg = JSON.parse(readFileSync(cfgFile, 'utf8'))
+  writeFileSync(cfgFile, JSON.stringify({ ...cfg, settings: { ...cfg.settings, reopenOnLaunch: false } }))
   ;({ app, page, pid } = await launch(sb))
   await page.click('text=chat-wt')
   await waitTerm(page, /FAKE-CLAUDE-READY/)

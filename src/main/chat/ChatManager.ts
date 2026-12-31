@@ -39,6 +39,8 @@ interface Chat {
   query: ReturnType<QueryFn>
   pending: Map<string, Pending>
   working: boolean
+  /** Claude Code itself reports a turn under way; `working` is already true while a message is still on its way. */
+  running: boolean
   tasks: Set<string>
   mode: ChatMode
   /** The mode still to be told to the renderer, which only listens once the tab is mounted. */
@@ -120,7 +122,7 @@ export class ChatManager {
       ...(opts.model ? { model: opts.model } : {}),
       ...(opts.resume ? { resume: opts.resume } : {})
     }
-    const chat: Chat = { projectId: opts.projectId, cwd: opts.cwd, push: input.push, abort, pending, working: false, tasks: new Set(), mode, ...(saved.edits ? { announce: mode } : {}), query: run({ prompt: input.read(), options }) }
+    const chat: Chat = { projectId: opts.projectId, cwd: opts.cwd, push: input.push, abort, pending, working: false, running: false, tasks: new Set(), mode, ...(saved.edits ? { announce: mode } : {}), query: run({ prompt: input.read(), options }) }
     this.chats.set(id, chat)
     // Sent before the first message, over stdin: inline `settings` would show on the command line.
     if (saved.rules.length || saved.folders.length) void this.apply(chat, saved)
@@ -139,7 +141,7 @@ export class ChatManager {
           if (e.type === 'taskDone') chat.tasks.delete(e.id)
           if (e.type === 'state') {
             if (e.state === 'idle' && chat.working) this.onAttention(chat.projectId, chat.cwd, 'finished')
-            chat.working = e.state === 'working'
+            chat.working = chat.running = e.state === 'working'
           }
           this.onEvent(id, e)
         }
@@ -243,6 +245,14 @@ export class ChatManager {
     await chat.query.setPermissionMode(mode)
     chat.mode = mode
     delete chat.announce
+  }
+
+  has(id: string): boolean {
+    return this.chats.has(id)
+  }
+
+  working(): { id: string; projectId: string; path: string }[] {
+    return [...this.chats].filter(([, c]) => c.running).map(([id, c]) => ({ id, projectId: c.projectId, path: c.cwd }))
   }
 
   close(id: string): void {

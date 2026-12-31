@@ -7,3 +7,6 @@ dist
 # Local brand work and design inputs: never published
 /brand/
 /brand-input/
+
+# Built from native/fanout-speech.swift (npm run build:speech)
+/build/speech/

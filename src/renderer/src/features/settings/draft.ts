@@ -4,10 +4,11 @@ import type { TerminalThemeId } from '@shared/terminalThemes'
 import type { NotifySounds } from '@shared/notifications'
 import type { Settings } from '@shared/types'
 
-export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; updateCheck: string; cursorBlink: string; copyClean: string; editorWordWrap: string; editorAutoSave: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
+export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; reopenOnLaunch: string; notifyEnabled: string; updateCheck: string; stopAtLimit: string; cursorBlink: string; copyClean: string; editorWordWrap: string; editorAutoSave: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
 
 export const toDraft = (s: Settings): Draft => ({
   autoStartClaude: String(s.autoStartClaude),
+  reopenOnLaunch: String(s.reopenOnLaunch),
   claudeArgs: s.claudeArgs.join('\n'),
   claudeAccounts: s.claudeAccounts.map((a) => `${a.name} = ${a.configDir}`).join('\n'),
   defaultAccountName: s.defaultAccountName,
@@ -36,6 +37,7 @@ export const toDraft = (s: Settings): Draft => ({
   notifySounds: JSON.stringify(s.notifySounds),
   fileLinks: s.fileLinks,
   updateCheck: String(s.updateCheck),
+  stopAtLimit: String(s.stopAtLimit),
   gitPollMs: String(s.gitPollMs)
 })
 
@@ -65,6 +67,7 @@ export const num = (x: string) => (x.trim() === '' ? NaN : Number(x))
 
 export const fromDraft = (d: Draft) => ({
   autoStartClaude: d.autoStartClaude === 'true',
+  reopenOnLaunch: d.reopenOnLaunch === 'true',
   claudeArgs: d.claudeArgs.split('\n').map((l) => l.trim()).filter(Boolean),
   claudeAccounts: d.claudeAccounts.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
     const i = l.indexOf('=')
@@ -96,5 +99,6 @@ export const fromDraft = (d: Draft) => ({
   fileLinks: d.fileLinks as Settings['fileLinks'],
   notifyEnabled: d.notifyEnabled === 'true',
   updateCheck: d.updateCheck === 'true',
+  stopAtLimit: d.stopAtLimit === 'true',
   gitPollMs: num(d.gitPollMs)
 })

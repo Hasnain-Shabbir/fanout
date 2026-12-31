@@ -248,6 +248,11 @@ export class StatusTracker {
   }
 
   /** Meta of a tracked terminal (used to validate hook events against the terminal they claim to come from). */
+  /** Claude terminals that are working now. */
+  working(): { id: string; projectId: string; path: string }[] {
+    return [...this.entries].filter(([, e]) => e.meta.kind === 'claude' && e.status === 'working').map(([id, e]) => ({ id, projectId: e.meta.projectId, path: e.meta.worktreePath }))
+  }
+
   meta(id: string): TermMeta | undefined {
     return this.entries.get(id)?.meta
   }

@@ -88,6 +88,8 @@ Renderer → main, request/response:
 | `groups:open` | id, `finder`\|`editor` | opens the group folder; path derived in main |
 | `diff:summary` | projectId, worktree path, mode (`changes`\|`branch`) → `{files[], baseLabel, from, truncated}` | read-only `git diff` (`--no-optional-locks`); `changes` = working tree vs HEAD + untracked, `branch` = vs merge-base with the default branch; capped at 500 files |
 | `diff:file` | projectId, worktree path, mode, file path → `{patch, binary, truncated}` | the file must be in the recomputed change list (never a raw renderer path); patch capped at 1 MB |
+| `review:summary` | projectId, worktree path, mode → the `diff:summary` result with `sig` and `reviewed` per file | signature = status + `git hash-object` of the working file; links and folders are not read |
+| `review:mark` | projectId, worktree path, mode, file, sig, reviewed | the file must be in the recomputed change list, and marking is refused if its signature changed since it was read; stored in the config |
 | `servers:list` | projectId, `fresh?` → `{[worktreePath]: {pid, command, port}[]}` | passive: `lsof` TCP listeners whose process cwd is inside a worktree of the project; cached ~4s; polled with the git poll (expanded projects, visible window, >= 5s); `fresh: true` (Servers dialog open/refresh) skips the cache |
 | `claude:usage` | projectId, worktreePath → `SessionUsage \| null` | read-only: token counts (numbers only, never text) of the newest assistant reply in the worktree's newest session; bounded 1 MB tail read in `claude/sessions.ts`; window size (200k/1M) is an estimate. Status-bar chip refreshes on selection/status change, no timer |
 | `claude:context` | projectId, worktreePath, sessionId → `ContextReport` | the real `/context` breakdown: runs the user's own `claude -p /context --resume <id> --no-session-persistence` (read-only, nothing saved, no model call) via the login shell under the spawn cap, only when the user clicks the ctx chip or Refresh; the id must be a session of that worktree. Parsed by `shared/contextReport.ts`; text never logged |
@@ -100,6 +102,8 @@ Renderer → main, request/response:
 | `files:duplicate` | projectId, worktreePath, relPath → new relPath | copy beside the original as "name copy"; bounded, `.git` skipped, links copied as links |
 | `files:trash` | projectId, worktreePath, relPath → void | `shell.trashItem` only; refused for a folder holding a repository |
 | `files:reveal` | projectId, worktreePath, relPath → void | shows the entry in Finder |
+| `session:take` | → `{screen, screens}` or null | the last screens, once per app run; null when `reopenOnLaunch` is off |
+| `session:save` | `{screen, screens}` | each screen validated like a workspace, invalid ones dropped; stored in `config.lastSession` |
 | `workspaces:save` | `{name, tabs, tree, panes, focus, collapsed, sidebarW?, appTheme?}` → `SavedWorkspace` | validates strictly (`shared/workspaces.ts`), sets id/time in main, overwrites a workspace of the same name, max 30. Stored in `config.workspaces` (additive). Holds no commands or text; opening a tab goes through `pty:create` |
 | `workspaces:delete` | id → void | removes one saved workspace |
 | `pty:create` `newSessionId?` | uuid | Claude tabs only, not with resume/continue: starts the conversation under that id (`claude --session-id`) so a saved workspace can `--resume` it |
@@ -119,6 +123,8 @@ Renderer → main, request/response:
 | `chat:resume` | projectId, path, session id | `knownWorktree()`, id must be one `listSessions` lists for it; returns the new chat id and the past messages (`chat/history.ts`, bounded, never stored) |
 | `chat:send` / `chat:answer` / `chat:interrupt` / `chat:setMode` / `chat:close` | chat id, … | prompt length, images (`shared/chatImages.ts`: type, magic bytes, size, count), answer shape and mode validated; events come back on `chat:event` (id, `ChatEvent`) |
 | `chat:allowed` / `chat:forget` | projectId, (kind, value) → `ChatAllow` | the project's saved "Always allow" list (`shared/chatAllow.ts`); forget removes one entry and re-applies the list to running chats |
+| `speech:available` / `speech:start` / `speech:stop` / `speech:cancel` | chat id | voice input: the chat must be open; helper and arguments fixed in main. Events come back on `speech:event` (chat id, `SpeechEvent`) |
+| `limits:get` / `limits:continue` | account name ('' = default) → `LimitState` | plan limits; folder and binary decided in main, no prompt sent. Changes come on `limits:update` |
 | `editor:open` | projectId, path | `editorCmd` resolved through the login shell; falls back to `open -a "Visual Studio Code"` |
 | `editor:openProject` | projectId | writes `<data>/workspaces/<project>-all-worktrees.code-workspace` (folders = git's worktree list; app-managed, rewritten atomically) and opens it with the editor; a single-worktree project just opens the folder |
 | `link:check` | projectId, path, candidates[] → boolean[] | which candidates are real files inside the worktree |

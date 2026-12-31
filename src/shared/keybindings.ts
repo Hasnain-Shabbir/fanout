@@ -31,6 +31,7 @@ export const APP_ACTIONS: readonly AppAction[] = [
   { id: 'next-worktree', label: 'Next worktree', combo: 'Cmd+Shift+]' },
   { id: 'open-editor', label: 'Open in VS Code', combo: 'Cmd+Shift+O' },
   { id: 'open-diff', label: 'View changes (diff)', combo: 'Cmd+Shift+D' },
+  { id: 'open-review', label: 'Review changes (focused)', combo: 'Cmd+Shift+R' },
   { id: 'open-settings', label: 'Settings', combo: 'Cmd+,' }
 ]
 
