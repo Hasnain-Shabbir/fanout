@@ -1,7 +1,8 @@
 import type { Settings } from '@shared/types'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ExternalLink, Save, X, WrapText } from 'lucide-react'
+import { BookOpenText, Code, ExternalLink, Save, X, WrapText } from 'lucide-react'
 import { Ico } from '../../components/ui/primitives'
+import { Markdown } from '../../components/ui/Markdown'
 import { CodeEditor } from './CodeEditor'
 import { FileTypeIcon } from '../../components/ui/MaterialIcon'
 import { useAutoSave } from './useAutoSave'
@@ -35,6 +36,7 @@ export interface FilesReveal {
 }
 
 const CHANGED = 'CHANGED_ON_DISK'
+const MARKDOWN = /\.(md|markdown|mdx)$/i
 /** One open file: what was on disk when read (and its mtime, which a save is checked against). */
 interface Doc {
   disk: string
@@ -54,6 +56,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   const [active, setActive] = useState<string | null>(null)
   const [conflict, setConflict] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [previews, setPreviews] = useState<ReadonlySet<string>>(new Set()) // markdown files shown rendered
   const docsRef = useRef(docs)
   docsRef.current = docs
   const draftsRef = useRef(drafts)
@@ -115,6 +118,24 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   const text = active && doc ? (drafts[active] ?? doc.disk) : ''
   const unsaved = !!active && !!doc && active in drafts
   const trashed = !!active && gone.includes(active)
+  const markdown = !!active && MARKDOWN.test(active)
+  const preview = markdown && previews.has(active!)
+  const togglePreview = () => setPreviews((p) => {
+    const next = new Set(p)
+    if (!next.delete(active!)) next.add(active!)
+    return next
+  })
+  // ⇧⌘V as in VS Code; taken before the editor and the menu's "paste and match style".
+  const onKeys = (e: React.KeyboardEvent) => {
+    if (!markdown || !e.metaKey || !e.shiftKey || e.altKey || e.ctrlKey || e.code !== 'KeyV') return
+    e.preventDefault()
+    e.stopPropagation()
+    togglePreview()
+  }
+  const previewRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (preview) previewRef.current?.focus()
+  }, [preview, active])
 
   const save = async (force = false, path = activeRef.current) => {
     const d = path ? docsRef.current[path] : undefined
@@ -177,7 +198,7 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
   }, [visible, syncActive])
   const style = { ...rect, display: visible ? 'flex' : 'none' } as CSSProperties
   return (
-    <div className="filesview" data-testid="files-view" data-visible={visible} style={style} onMouseDown={onFocusPane}>
+    <div className="filesview" data-testid="files-view" data-visible={visible} style={style} onMouseDown={onFocusPane} onKeyDownCapture={onKeys}>
       <div className="fv-main" data-testid="fv-main">
         {tabs.length > 0 && (
           <div className="fv-tabs" role="tablist">
@@ -196,6 +217,11 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
             <div className="diff-bar">
               <span className="diff-sum"><code>{active}</code>{unsaved ? ' · unsaved' : ''}</span>
               <span className="diff-bar-actions">
+                {markdown && (
+                  <button type="button" className={`gf-btn ${preview ? 'on' : ''}`} title={preview ? 'Back to the text (⇧⌘V)' : 'Show it formatted (⇧⌘V)'} aria-pressed={preview} data-testid="fv-preview" onClick={togglePreview}>
+                    <Ico as={preview ? Code : BookOpenText} size={13} /> {preview ? 'Source' : 'Preview'}
+                  </button>
+                )}
                 <button type="button" className={`gf-btn ${wordWrap ? 'on' : ''}`} title="Word wrap (⌥Z)" aria-pressed={wordWrap} data-testid="fv-wrap" onClick={() => onEditorSettings({ editorWordWrap: !wordWrap })}><Ico as={WrapText} size={13} /></button>
                 <button type="button" className={`gf-btn ${autoSave ? 'on' : ''}`} title="Save by itself a second after you stop typing" aria-pressed={autoSave} data-testid="fv-autosave" onClick={() => onEditorSettings({ editorAutoSave: !autoSave })}>Auto save</button>
                 <button type="button" className="gf-btn" title="Save (⌘S)" data-testid="fv-save" disabled={!unsaved || busy} onClick={() => void save()}><Ico as={Save} size={13} /> Save</button>
@@ -217,6 +243,11 @@ export function FilesView({ projectId, worktreePath, visible, rect, onFocusPane,
               </div>
             )}
             <div className="fv-editor">
+              {preview && (
+                <div className="fv-preview" ref={previewRef} tabIndex={-1} data-testid="fv-markdown">
+                  <div className="md"><Markdown text={text} /></div>
+                </div>
+              )}
               <CodeEditor
                 key={active}
                 path={active}
