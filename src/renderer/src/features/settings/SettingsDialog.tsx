@@ -29,7 +29,7 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
   const set = (k: keyof Draft, v: string) => { setD((x) => ({ ...x, [k]: v })); setSaved(null) }
   /** One click to the settings that read best: bigger text, roomier lines, soft theme. Still needs Save like any edit. */
   const applyReadable = () => { setD((x) => ({ ...x, fontSize: '14', lineHeightPct: '125', letterSpacing: '0', terminalTheme: 'reading', readingWidthCols: '110', minimumContrastRatio: '4.5', markdownStyling: 'true', fontFamily: '"SF Mono", Menlo, Monaco, monospace' })); setSaved(null) }
-  const bool = (k: 'autoStartClaude' | 'notifyEnabled' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'markdownStyling' | 'editorWordWrap' | 'editorAutoSave') => (
+  const bool = (k: 'autoStartClaude' | 'notifyEnabled' | 'stopAtLimit' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'markdownStyling' | 'editorWordWrap' | 'editorAutoSave') => (
     <input type="checkbox" checked={d[k] === 'true'} onChange={(e) => set(k, String(e.target.checked))} data-testid={`set-${k}`} />
   )
   const numField = (k: keyof typeof NUMBER_LIMITS, label: string, hint: string) => (
@@ -230,6 +230,7 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
             {numField('statusEchoMs', 'Echo window (ms)', 'Applies live.')}
             {numField('gitPollMs', 'Git refresh interval (ms)', 'Applies live. Never faster than 5 s.')}
           </div>
+          <label><span className="inline">{bool('stopAtLimit')} Stop sessions at the plan limit</span><small>Applies live. At 98% of the session or weekly limit, working sessions are interrupted (and stay open), so work does not spill into paid extra usage. You are alerted either way.</small></label>
           <label><span className="inline">{bool('notifyEnabled')} macOS notifications</span><small>Applies live.</small></label>
           <NotifyControls sounds={parseJsonObject(d.notifySounds)} onSounds={(v) => set('notifySounds', JSON.stringify(v))} error={errors.notifySounds} />
         </fieldset>

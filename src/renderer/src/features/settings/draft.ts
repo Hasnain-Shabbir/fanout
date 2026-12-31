@@ -4,7 +4,7 @@ import type { TerminalThemeId } from '@shared/terminalThemes'
 import type { NotifySounds } from '@shared/notifications'
 import type { Settings } from '@shared/types'
 
-export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; updateCheck: string; cursorBlink: string; copyClean: string; editorWordWrap: string; editorAutoSave: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
+export type Draft = Record<keyof Settings, string> & { claudeArgs: string; autoStartClaude: string; notifyEnabled: string; updateCheck: string; stopAtLimit: string; cursorBlink: string; copyClean: string; editorWordWrap: string; editorAutoSave: string; appTheme: string; terminalTheme: string; keybindings: string; terminalKeys: string }
 
 export const toDraft = (s: Settings): Draft => ({
   autoStartClaude: String(s.autoStartClaude),
@@ -36,6 +36,7 @@ export const toDraft = (s: Settings): Draft => ({
   notifySounds: JSON.stringify(s.notifySounds),
   fileLinks: s.fileLinks,
   updateCheck: String(s.updateCheck),
+  stopAtLimit: String(s.stopAtLimit),
   gitPollMs: String(s.gitPollMs)
 })
 
@@ -96,5 +97,6 @@ export const fromDraft = (d: Draft) => ({
   fileLinks: d.fileLinks as Settings['fileLinks'],
   notifyEnabled: d.notifyEnabled === 'true',
   updateCheck: d.updateCheck === 'true',
+  stopAtLimit: d.stopAtLimit === 'true',
   gitPollMs: num(d.gitPollMs)
 })

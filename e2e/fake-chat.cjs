@@ -16,6 +16,15 @@ const queued = []
 const state = (value) => out({ type: 'system', subtype: 'session_state_changed', state: value, ...base })
 const lifecycle = (uuid, value) => out({ type: 'command_lifecycle', command_uuid: uuid, state: value, ...base })
 
+// The e2e writes the percentage to report; without it there are no plan limits.
+const usage = () => {
+  try {
+    const percent = Number(require('node:fs').readFileSync(require('node:path').join(process.env.FANOUT_SESSIONS_DIR, 'usage'), 'utf8'))
+    return { rate_limits_available: true, rate_limits: { five_hour: { utilization: percent, resets_at: new Date(Date.now() + 3600000).toISOString() } } }
+  } catch {
+    return { rate_limits_available: false, rate_limits: null }
+  }
+}
 const say = (text) => {
   const id = `msg_${++turn}`
   out({ type: 'stream_event', ...base, event: { type: 'message_start', message: { id } } })
@@ -32,6 +41,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const m = JSON.parse(line)
   if (m.type === 'control_request') {
     if (m.request.subtype === 'apply_flag_settings') rules = m.request.settings.permissions.allow
+    if (m.request.subtype === 'get_usage') return out({ type: 'control_response', response: { subtype: 'success', request_id: m.request_id, response: usage() } })
     const response = m.request.subtype === 'initialize'
       ? { commands: [{ name: 'clear', description: 'Start over', argumentHint: '' }, { name: 'model', description: 'Set the model', argumentHint: '<model>' }], models: [{ value: 'opus', displayName: 'Opus', description: 'Big' }] }
       : {}

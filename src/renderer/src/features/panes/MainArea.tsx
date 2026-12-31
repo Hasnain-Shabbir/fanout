@@ -10,6 +10,8 @@ import { closePane, collapseEmpty, equalize, focusPane, moveTab, tileGrid } from
 import { ChatView } from '../chat/ChatView'
 import { ChangesView } from '../diff/ChangesView'
 import { FilesView } from '../files/FilesView'
+import { LimitBanner, LimitMeters } from '../limits/Limits'
+import { useLimits } from '../limits/useLimits'
 import { GroupFilesView } from '../groups/GroupFilesView'
 import { ReplyView } from '../reply/ReplyView'
 import { TerminalView } from '../terminal/TerminalView'
@@ -18,11 +20,13 @@ import { PaneHead } from './PaneHead'
 export function MainArea({ m }: { m: AppModel }) {
   const { accountOf, spaceOfProject, config, servers, snap, terms, layout, setToast, setSettingsOpen, tools, toolsDismissed, setToolsDismissed, exits, setWorkspaceOpen, setContextFor, usage, drag, setDrag, dropHint, setDropHint, resizing, areaRef, showError, updateLayout, activeId, recheckTools, respawn, openDiff, openReply, openFiles, filesReveal, diffRequest, setSideView, setActiveFile, setSaveTick, revealInTree, openFileAt, dirtyGfiles, closeTerm, requestCloseTerm, saveEditorSettings, openEditor, openProjectEditor, selProject, activeTerm, activeGroup, activeMember, selWt, termById, wtLabel, renameTerm, focusTerm, contextOf, newInPane, newChatInPane, chatToTerminal, setChatSession, pastChats, setChatStatus, refreshGit, splitPaneWith, groupMenu, dropOn, zoneAt, endDrag, startResize, toggleSidebar, popup, selGit, selStatus, rects, dividers, paneIds, multi, termPane } = m
 
+  const limits = useLimits(selProject ? (activeTerm ? activeTerm.account : accountOf(selProject)) ?? '' : undefined, showError)
   const space = selProject && spaceOfProject(selProject.id)
   const spaceStyle = space && { borderTop: `2px solid ${tintAt(space.color).fg}` }
 
   return (
       <main className="main">
+        <LimitBanner limits={limits} stopping={config.settings.stopAtLimit} />
         <div className="topbar">
           <div className="drag-fill" />
           {config.ui.sidebarHidden && <IconButton icon={PanelLeft} title="Show sidebar (⌘B)" onClick={toggleSidebar} />}
@@ -281,6 +285,7 @@ export function MainArea({ m }: { m: AppModel }) {
                   ctx {fmtTok(usage.contextTokens)} / {fmtTok(usage.windowTokens)} · {Math.round((usage.contextTokens / usage.windowTokens) * 100)}%
                 </button>
               )}
+              <LimitMeters limits={limits.current} />
               {selStatus && <span className={`st st-${selStatus}`} data-testid="wt-status">{STATUS_LABEL[selStatus]}</span>}
               {(servers[selProject.id]?.[selWt.path] ?? []).length > 0 && (
                 <span className="srv-status" data-testid="srv-summary">
