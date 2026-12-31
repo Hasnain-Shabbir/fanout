@@ -9,6 +9,7 @@ export function installQuitHandler(): void {
   let quitting = false
   app.on('before-quit', (e) => {
     ctx.status?.dispose()
+    ctx.limits?.dispose()
     ctx.hookWatcher?.stop()
     ctx.chats?.closeAll()
     if (quitting || !ctx.ptys || ctx.ptys.count() === 0) return

@@ -11,6 +11,7 @@ import { ChatManager } from '../chat/ChatManager'
 import { updateBadge } from './badge'
 import { notifyAttention } from './notifyAttention'
 import { onHookEvents } from './hookEvents'
+import { createLimitGuard } from './limits'
 import { ctx, send } from './state'
 
 /** Creates the long-lived services once, after `app.whenReady()`. Handlers read them through `ctx`. */
@@ -30,6 +31,7 @@ export function initServices(): void {
       ctx.lastWorktreeStatus = snap.worktree
       send('status:update', snap)
       updateBadge()
+      ctx.limits.update()
     },
     (changes) => {
       for (const c of changes) if (c.notify) notifyAttention(c.meta.projectId, c.meta.worktreePath, c.notify)
@@ -38,10 +40,14 @@ export function initServices(): void {
   // Loaded on first use: the SDK is only needed once a chat is opened.
   ctx.chats = new ChatManager(
     async () => (await import('@anthropic-ai/claude-agent-sdk')).query,
-    (id, e) => send('chat:event', id, e),
+    (id, e) => {
+      send('chat:event', id, e)
+      if (e.type === 'state') ctx.limits.update()
+    },
     notifyAttention,
     allowMemory
   )
+  ctx.limits = createLimitGuard()
   // One IPC message per terminal per ~8ms instead of one per pty read (smoother under heavy output).
   const batcher = createBatcher((id, data) => send('pty:data', id, data))
   ctx.ptys = new PtyManager(

@@ -1,4 +1,5 @@
 import { registerChat } from './chat'
+import { registerLimits } from './limits'
 import { registerCleanup } from './cleanup'
 import { registerClaude } from './claude'
 import { registerDiff } from './diff'
@@ -24,6 +25,7 @@ export function registerIpc(): void {
   registerGit()
   registerClaude()
   registerChat()
+  registerLimits()
   registerCleanup()
   registerPty()
   registerEditor()

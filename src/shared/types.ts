@@ -70,6 +70,8 @@ export interface Settings {
   fileLinks: 'fanout' | 'editor'
   /** Opt-in: ask GitHub once a day whether a newer release exists (the app's only network request). Applies live. */
   updateCheck: boolean
+  /** Interrupt working sessions when a plan limit is used up. */
+  stopAtLimit: boolean
   /** Git status polling interval for expanded projects. Clamped to >= 5000. */
   gitPollMs: number
   /** Blinking cursor repaints the terminal ~2x/sec forever, costing ~7% CPU per visible idle terminal. Off by default. */
@@ -311,6 +313,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifySounds: { ...DEFAULT_NOTIFY_SOUNDS },
   fileLinks: 'fanout',
   updateCheck: false,
+  stopAtLimit: true,
   gitPollMs: 12000,
   cursorBlink: false,
   copyClean: false,

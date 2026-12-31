@@ -5,6 +5,7 @@ import type { ToolStatus } from '../shared/tools'
 import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode, ChatResumed } from '../shared/chat'
 import type { ChatAllow, ChatAllowKind } from '../shared/chatAllow'
 import type { ChatImage } from '../shared/chatImages'
+import type { LimitState } from '../shared/limits'
 import type { ContextReport } from '../shared/contextReport'
 import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { UpdateResult } from '../main/update/check'
@@ -162,6 +163,11 @@ const api = {
         ipcRenderer.removeListener('chat:event', h)
       }
     }
+  },
+  limits: {
+    get: (account: string) => call<LimitState>('limits:get', account),
+    continue: (account: string) => call<void>('limits:continue', account),
+    onUpdate: (cb: (state: LimitState) => void) => on('limits:update', cb)
   },
   onFocus: (cb: () => void) => {
     const h = () => cb()
