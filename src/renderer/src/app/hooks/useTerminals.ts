@@ -271,9 +271,10 @@ export function useTerminals(m: M2) {
   const closeTerm = (id: string) => {
     if (dirtyGfiles.current.has(id) && !window.confirm('This tab has unsaved edits. Close it and lose them?')) return
     dirtyGfiles.current.delete(id)
-    const k = termsRef.current.find((t) => t.id === id)?.kind
+    const t = termsRef.current.find((t) => t.id === id)
+    const k = t?.waiting ? undefined : t?.kind
     if (k === 'chat') void window.api.chat.close(id).catch(showError)
-    else if (k !== 'diff' && k !== 'reply' && k !== 'files' && k !== 'gfiles') window.api.pty.kill(id)
+    else if (k === 'claude' || k === 'shell') window.api.pty.kill(id)
     termsRef.current = termsRef.current.filter((t) => t.id !== id)
     setTerms(termsRef.current)
     updateAllScreens((l) => collapseEmpty(removeTerm(l, id)))
@@ -282,7 +283,7 @@ export function useTerminals(m: M2) {
   /** A close the user asked for: one confirm if Claude is busy or servers run in that worktree (they may die with the tab). */
   const requestCloseTerm = (id: string) => {
     const t = termsRef.current.find((x) => x.id === id)
-    const warning = t && closeWarning(t, snapRef.current.pty[id], servers[t.projectId]?.[t.worktreePath] ?? [])
+    const warning = t && !t.waiting && closeWarning(t, snapRef.current.pty[id], servers[t.projectId]?.[t.worktreePath] ?? [])
     if (warning && !window.confirm(warning)) return
     closeTerm(id)
   }

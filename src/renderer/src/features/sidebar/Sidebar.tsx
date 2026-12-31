@@ -74,7 +74,7 @@ export function Sidebar({ m }: { m: AppModel }) {
                   </span>
                   <GitBadges g={g} />
                   <ServerBadges list={servers[p.id]?.[wt.path]} />
-                  {st && st !== 'idle' ? <Dot status={st} /> : live.length > 0 ? <Dot live /> : null}
+                  {st && st !== 'idle' ? <Dot status={st} /> : live.some((t) => !t.waiting) ? <Dot live /> : null}
                   <span className="row-actions">
                     <IconButton icon={Plus} title="New Claude session in this worktree" size={14} testid="wt-new-claude" onClick={stop(() => void openTerminal(p, wt, 'claude', true, { mode: 'new' }))} />
                     <IconButton icon={Ellipsis} title="More" size={14} testid="wt-more" onClick={(e) => popup(e, worktreeMenu(p, wt))} />
@@ -93,7 +93,7 @@ export function Sidebar({ m }: { m: AppModel }) {
                       return (
                         <div
                           key={t.id}
-                          className={`live-row ${t.id === activeId ? 'active' : shown ? 'shown' : ''}`}
+                          className={`live-row ${t.id === activeId ? 'active' : shown ? 'shown' : ''} ${t.waiting ? 'waiting' : ''}`}
                           data-testid="live-session"
                           data-kind={t.kind}
                           draggable
@@ -108,7 +108,7 @@ export function Sidebar({ m }: { m: AppModel }) {
                         >
                           <span className="live-ico"><Ico as={kindIcon(t.kind)} size={12} filled={t.id === activeId} /></span>
                           <span className="live-title">{t.title}</span>
-                          {ts ? <Dot status={ts} shell={t.kind === 'shell'} /> : null}
+                          {t.waiting ? <span className="dot waiting" title="Starts when you open it" /> : ts ? <Dot status={ts} shell={t.kind === 'shell'} /> : null}
                           <span className="row-actions">
                             <IconButton icon={X} title="Close session" size={12} onClick={stop(() => requestCloseTerm(t.id))} />
                           </span>
@@ -203,7 +203,7 @@ export function Sidebar({ m }: { m: AppModel }) {
               <div className="grp-section" data-testid="sb-groups">
                 <div className="group-row grp-head"><span className="group-name">Feature groups</span></div>
                 {groups.map((g) => {
-                  const sum = summarizeGroup(g, terms, snap.pty, gitStatus, (pid, path) => !!worktrees[pid]?.some((w) => w.path === path))
+                  const sum = summarizeGroup(g, terms.filter((t) => !t.waiting), snap.pty, gitStatus, (pid, path) => !!worktrees[pid]?.some((w) => w.path === path))
                   return (
                     <div
                       key={g.id}

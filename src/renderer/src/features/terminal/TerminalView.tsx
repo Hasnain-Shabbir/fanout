@@ -7,8 +7,6 @@ import { comboFromEvent } from '@shared/keybindings'
 import { findFileLinks } from '@shared/links'
 import { resolveTerminalTheme, type AppThemeId } from '@shared/appThemes'
 import type { TerminalTheme, TerminalThemeId } from '@shared/terminalThemes'
-import { attachMarkdownStyling, type MarkdownStyling } from '../../lib/mdDecorations'
-import { DARK_PALETTE, LIGHT_PALETTE } from '../../lib/mdStyle'
 import { cursorIndex, deleteSequence, extendSelection, isEmptySel, isInsideRules, looksLikePromptRow, promptChars, selectedText, selectionCells, type PChar, type Sel, type SelectKey } from '../../lib/promptEdit'
 
 interface Props {
@@ -40,8 +38,6 @@ interface Props {
   readingWidthCols: number
   /** xterm minimumContrastRatio (1 = off). */
   minimumContrastRatio: number
-  /** Colour raw markdown / diff blocks (Claude terminals only; the caller passes false for shells). */
-  markdownStyling: boolean
   /** Claude terminals only: ⌥⇧←/→, ⌘⇧←/→ and ⌘A select text in the prompt line (see lib/promptEdit). */
   promptEdit: boolean
   terminalKeys: Record<string, string>
@@ -60,7 +56,7 @@ const xtermTheme = (id: TerminalThemeId, app: AppThemeId) => {
  * One xterm per pty. The component stays mounted (hidden with display:none) while the user
  * looks at another worktree, so scrollback and the running process are never lost.
  */
-export function TerminalView({ ptyId, projectId, worktreePath, onError, onOpenLink, visible, rect, layoutKey, focused, onFocusPane, scrollback, fontSize, cursorBlink, copyClean, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio, markdownStyling, promptEdit, terminalKeys, appTheme }: Props) {
+export function TerminalView({ ptyId, projectId, worktreePath, onError, onOpenLink, visible, rect, layoutKey, focused, onFocusPane, scrollback, fontSize, cursorBlink, copyClean, fontFamily, lineHeightPct, letterSpacing, terminalTheme, readingWidthCols, minimumContrastRatio, promptEdit, terminalKeys, appTheme }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<Terminal | null>(null)
   const fit = useRef<FitAddon | null>(null)
@@ -78,7 +74,6 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, onOpenLi
   const promptSel = useRef<{ y: number; text: string; sel: Sel } | null>(null)
   const copyCleanRef = useRef(copyClean)
   copyCleanRef.current = copyClean
-  const mdRef = useRef<MarkdownStyling | null>(null)
   const widthCapRef = useRef(readingWidthCols)
   widthCapRef.current = readingWidthCols
   /** Fits to the tile, but never wider than the reading-width cap (one resize, so the pty gets one SIGWINCH). */
@@ -155,8 +150,6 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, onOpenLi
     })
     term.current = t
     fit.current = f
-    const md = attachMarkdownStyling(t, (text) => void navigator.clipboard.writeText(text).catch((err) => onErrorRef.current(err)))
-    mdRef.current = md
 
     const offData = window.api.pty.onData(ptyId, (data) => t.write(data))
     const offExit = window.api.pty.onExit((id, code) => {
@@ -296,8 +289,6 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, onOpenLi
     return () => {
       hostEl.removeEventListener('focusin', onFocusIn)
       linkProvider.dispose()
-      md.dispose()
-      mdRef.current = null
       ro.disconnect()
       offData()
       offExit()
@@ -322,14 +313,6 @@ export function TerminalView({ ptyId, projectId, worktreePath, onError, onOpenLi
     t.options.minimumContrastRatio = minimumContrastRatio
     if (host.current && host.current.offsetParent !== null) fitNow.current()
   }, [fontSize, scrollback, cursorBlink, fontFamily, lineHeightPct, letterSpacing, terminalTheme, appTheme, readingWidthCols, minimumContrastRatio])
-
-  // Markdown styling follows the setting and the theme (light themes need darker colours); all live.
-  useEffect(() => {
-    const md = mdRef.current
-    if (!md) return
-    md.setPalette(resolveTerminalTheme(terminalTheme, appTheme).light ? LIGHT_PALETTE : DARK_PALETTE)
-    md.setEnabled(markdownStyling)
-  }, [markdownStyling, terminalTheme, appTheme])
 
   useEffect(() => {
     if (!visible) return

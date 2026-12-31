@@ -6,7 +6,7 @@ import type { M3 } from './useTerminals'
 
 const SAVE_DELAY_MS = 500
 
-/** Brings back last launch's tabs and splits, then saves them whenever they change. */
+/** Brings back last launch's tabs and splits (sessions start when first shown), then saves them whenever they change. */
 export function useReopen(m: M3) {
   const { config, terms, layout, sidebarW, termsRef, configRef, setTerms, setToast, showError, allScreens, loadScreens, rearrange } = m
   const [ready, setReady] = useState(false)
@@ -28,7 +28,7 @@ export function useReopen(m: M3) {
     const created: typeof terms = []
     const failures: string[] = []
     for (const [key, saved] of Object.entries(last.screens)) {
-      const r = await openTabs(saved.tabs, c, worktrees)
+      const r = await openTabs(saved.tabs, c, worktrees, { later: true })
       created.push(...r.created)
       failures.push(...r.failures)
       screens[key] = restoreLayout(saved, r.termIdAt)

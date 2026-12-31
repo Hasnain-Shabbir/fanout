@@ -1,5 +1,5 @@
 import type { ChatItem } from '@shared/chat'
-import type { SessionLaunch } from '@shared/types'
+import type { SavedTab, SessionLaunch } from '@shared/types'
 
 export interface Term {
   id: string
@@ -16,6 +16,8 @@ export interface Term {
   sessionId?: string
   /** Chat tabs opened from History: what was said before (memory only). */
   past?: ChatItem[]
+  /** A reopened tab whose session has not started: what to start when it is first shown. Its id is a placeholder. */
+  waiting?: SavedTab
   /** The project's account when this terminal started (absent = default login). */
   account?: string
   /** Claude tabs: one-off `--model` chosen when starting this tab (kept on Restart). */

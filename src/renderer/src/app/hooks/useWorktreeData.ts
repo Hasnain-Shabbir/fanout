@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { isProjectVisible } from '../../lib/tree'
 import { errMsg, keyOf } from '../helpers'
 import type { M1 } from './useAppState'
+import { pollDue } from '../../lib/poll'
 
 export function useWorktreeData(m: M1) {
   const { screenRef, config, setConfig, setWorktrees, setGitStatus, setServers, setSnap, setToast, setTools, setToolsDismissed, setExits, setSessions, setSessionErr, termsRef, configRef, snapRef, sessionsOpenRef, showError, sel } = m
@@ -100,12 +101,15 @@ export function useWorktreeData(m: M1) {
   // Remember which ptys have exited so their tab can show "Session ended".
   useEffect(() => window.api.pty.onExit((id, code) => setExits((e) => ({ ...e, [id]: code }))), [])
 
-  // Cheap git polling: only expanded projects, only while the window is visible, every gitPollMs (>= 5s).
+  // Cheap git polling: only expanded projects, only while the window is visible, every gitPollMs (>= 5s), or once a
+  // minute while another app has focus (focusing the window reads again at once, above).
   const pollMs = Math.max(5000, config?.settings.gitPollMs ?? 12000)
   useEffect(() => {
     if (!config) return
+    let last = Date.now()
     const id = setInterval(() => {
-      if (document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible' || !pollDue(document.hasFocus(), Date.now(), last, pollMs)) return
+      last = Date.now()
       const c = configRef.current
       c?.projects.filter((p) => isProjectVisible(p, c.ui.collapsed)).forEach((p) => void refreshGit(p.id))
     }, pollMs)

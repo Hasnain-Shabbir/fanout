@@ -28,8 +28,8 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
   const errors = sanitizeSettings(fromDraft(d), settings).errors
   const set = (k: keyof Draft, v: string) => { setD((x) => ({ ...x, [k]: v })); setSaved(null) }
   /** One click to the settings that read best: bigger text, roomier lines, soft theme. Still needs Save like any edit. */
-  const applyReadable = () => { setD((x) => ({ ...x, fontSize: '14', lineHeightPct: '125', letterSpacing: '0', terminalTheme: 'reading', readingWidthCols: '110', minimumContrastRatio: '4.5', markdownStyling: 'true', fontFamily: '"SF Mono", Menlo, Monaco, monospace' })); setSaved(null) }
-  const bool = (k: 'autoStartClaude' | 'reopenOnLaunch' | 'notifyEnabled' | 'stopAtLimit' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'markdownStyling' | 'editorWordWrap' | 'editorAutoSave') => (
+  const applyReadable = () => { setD((x) => ({ ...x, fontSize: '14', lineHeightPct: '125', letterSpacing: '0', terminalTheme: 'reading', readingWidthCols: '110', minimumContrastRatio: '4.5', fontFamily: '"SF Mono", Menlo, Monaco, monospace' })); setSaved(null) }
+  const bool = (k: 'autoStartClaude' | 'reopenOnLaunch' | 'notifyEnabled' | 'stopAtLimit' | 'updateCheck' | 'cursorBlink' | 'copyClean' | 'editorWordWrap' | 'editorAutoSave') => (
     <input type="checkbox" checked={d[k] === 'true'} onChange={(e) => set(k, String(e.target.checked))} data-testid={`set-${k}`} />
   )
   const numField = (k: keyof typeof NUMBER_LIMITS, label: string, hint: string) => (
@@ -172,7 +172,6 @@ export function SettingsDialog({ settings, tools, onRecheck, onClose, onSaved }:
               <small>{errors.minimumContrastRatio ?? `1 = off, up to ${CONTRAST_RATIO.max}. 4.5 lifts dim grey text to a readable level. Applies live.`}</small>
             </label>
           </div>
-          <label><span className="inline">{bool('markdownStyling')} Colour markdown and diffs in Claude's output</span><small>Applies live, Claude terminals only. Leftover markdown (## headings, **bold**, `code`) and ```diff blocks get colour, and code blocks get a copy button. Colour only: no text is changed or sent anywhere.</small></label>
           <label><span className="inline">{bool('cursorBlink')} Blinking cursor</span><small>Applies live. Costs idle CPU (~7% per visible terminal).</small></label>
           <label><span className="inline">{bool('copyClean')} Copy clean by default</span><small>Applies live. ⌘C unwraps lines and removes the indent and borders (code blocks are kept). ⌘⇧C always copies clean.</small></label>
           <label><span className="inline">{bool('editorWordWrap')} Wrap long lines in the file editor</span><small>Applies live. ⌥Z in the editor switches it too.</small></label>

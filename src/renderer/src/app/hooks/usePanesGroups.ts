@@ -126,7 +126,7 @@ export function usePanesGroups(m: M4) {
   const askGroupPrompt = async (g: Group, me: GroupMember, action: PromptReq['action'], to?: GroupMember) => {
     try {
       const r = await window.api.groupPrompt(g.id, action, me.worktreePath, to?.worktreePath)
-      const live = termsRef.current.filter((t) => t.groupId === g.id && t.projectId === r.target.projectId && t.worktreePath === r.target.worktreePath && t.kind === 'claude' && exits[t.id] === undefined)
+      const live = termsRef.current.filter((t) => t.groupId === g.id && t.projectId === r.target.projectId && t.worktreePath === r.target.worktreePath && t.kind === 'claude' && !t.waiting && exits[t.id] === undefined)
       const pick = live.find((t) => t.id === activeId) ?? live[live.length - 1]
       setPromptFor({ group: g, action, text: r.text, role: r.target.role, termId: pick?.id ?? null })
     } catch (e) {
