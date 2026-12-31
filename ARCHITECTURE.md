@@ -100,6 +100,8 @@ Renderer → main, request/response:
 | `files:duplicate` | projectId, worktreePath, relPath → new relPath | copy beside the original as "name copy"; bounded, `.git` skipped, links copied as links |
 | `files:trash` | projectId, worktreePath, relPath → void | `shell.trashItem` only; refused for a folder holding a repository |
 | `files:reveal` | projectId, worktreePath, relPath → void | shows the entry in Finder |
+| `session:take` | → `{screen, screens}` or null | the last screens, once per app run; null when `reopenOnLaunch` is off |
+| `session:save` | `{screen, screens}` | each screen validated like a workspace, invalid ones dropped; stored in `config.lastSession` |
 | `workspaces:save` | `{name, tabs, tree, panes, focus, collapsed, sidebarW?, appTheme?}` → `SavedWorkspace` | validates strictly (`shared/workspaces.ts`), sets id/time in main, overwrites a workspace of the same name, max 30. Stored in `config.workspaces` (additive). Holds no commands or text; opening a tab goes through `pty:create` |
 | `workspaces:delete` | id → void | removes one saved workspace |
 | `pty:create` `newSessionId?` | uuid | Claude tabs only, not with resume/continue: starts the conversation under that id (`claude --session-id`) so a saved workspace can `--resume` it |
