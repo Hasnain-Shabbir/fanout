@@ -6,7 +6,7 @@ import type { ChatAnswer, ChatEvent, ChatMenu, ChatMode, ChatResumed } from '../
 import type { ChatAllow, ChatAllowKind } from '../shared/chatAllow'
 import type { ChatImage } from '../shared/chatImages'
 import type { ContextReport } from '../shared/contextReport'
-import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
+import type { AddProjectResult, AddWorktreeInput, AddWorktreeResult, BranchInfo, Config, CreatePtyInput, HooksApplyResult, HooksMode, HooksPreview, Project, WorkspaceInput, WorkspacePreview, DiffMode, DiffSummary, FileDiff, ReviewSummary, Group, GroupMember, GroupPromptResult, ScopeImportResult, ScopeStatusInfo, RemoveWorktreeInput, LatestReply, FileList, SavedWorkspace, SessionUsage, ServerInfo, SessionMeta, Settings, StatusSnapshot, Worktree, WorktreeGitStatus } from '../shared/types'
 import type { UpdateResult } from '../main/update/check'
 import type { GroupFileContent, GroupFileEntry } from '../shared/groupFiles'
 import type { NotifyTestResult } from '../shared/notifications'
@@ -106,6 +106,8 @@ const api = {
   revealFile: (projectId: string, path: string, rel: string) => call<void>('files:reveal', projectId, path, rel),
   diffSummary: (projectId: string, path: string, mode: DiffMode) => call<DiffSummary>('diff:summary', projectId, path, mode),
   diffFile: (projectId: string, path: string, mode: DiffMode, file: string) => call<FileDiff>('diff:file', projectId, path, mode, file),
+  reviewSummary: (projectId: string, path: string, mode: DiffMode) => call<ReviewSummary>('review:summary', projectId, path, mode),
+  reviewMark: (projectId: string, path: string, mode: DiffMode, file: string, sig: string, reviewed: boolean) => call<void>('review:mark', projectId, path, mode, file, sig, reviewed),
   serversList: (projectId: string, fresh?: boolean) => call<Record<string, ServerInfo[]>>('servers:list', projectId, fresh),
   serverOpen: (projectId: string, path: string, port: number) => call<void>('servers:open', projectId, path, port),
   serverStop: (projectId: string, path: string, pid: number) => call<void>('servers:stop', projectId, path, pid),

@@ -5,6 +5,7 @@ import { sanitizeSpaces } from '../../shared/spaces'
 import { sanitizeSettings } from '../../shared/settingsValidation'
 import { GROUP_SLUG_RE } from '../../shared/groupTemplates'
 import { sanitizeWorkspaces } from '../../shared/workspaces'
+import { sanitizeReviewed } from '../../shared/review'
 import { DEFAULT_SETTINGS, type Config, type Group } from '../../shared/types'
 
 export function defaultConfig(): Config {
@@ -31,6 +32,7 @@ function normalize(raw: unknown): Config {
     spaces,
     groups: Array.isArray(r.groups) ? r.groups.filter(isGroup) : d.groups,
     workspaces: sanitizeWorkspaces(r.workspaces),
+    ...(r.reviewed === undefined ? {} : { reviewed: sanitizeReviewed(r.reviewed) }),
     // Additive fields fall back to defaults here, so no schema bump is needed for them.
     ui: {
       collapsed: { ...(r.ui?.collapsed ?? {}) },

@@ -2,6 +2,7 @@ import { registerChat } from './chat'
 import { registerCleanup } from './cleanup'
 import { registerClaude } from './claude'
 import { registerDiff } from './diff'
+import { registerReview } from './review'
 import { registerEditor } from './editor'
 import { registerFiles } from './files'
 import { registerSearch } from './search'
@@ -34,6 +35,7 @@ export function registerIpc(): void {
   registerGroupFiles()
   registerWorkspaces()
   registerDiff()
+  registerReview()
   registerServers()
   registerHooks()
   registerUpdate()
