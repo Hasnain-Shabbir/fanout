@@ -125,9 +125,9 @@ export function seedConfig(sb, patch = {}) {
 }
 
 export async function launch(sb, { packaged = !!process.env.FANOUT_E2E_PACKAGED, extraEnv = {} } = {}) {
-  // Flows that did not seed a config run on the plain terminal baseline (no width cap, 100% line height, no markdown colour),
+  // Flows that did not seed a config run on the plain terminal baseline (no width cap, 100% line height),
   // so they test their own feature and not the readable defaults; flows that seed their own config see the real defaults.
-  if (!existsSync(join(sb.data, 'config.json'))) seedConfig(sb, { settings: { fontSize: 13, lineHeightPct: 100, readingWidthCols: 0, minimumContrastRatio: 1, markdownStyling: false } })
+  if (!existsSync(join(sb.data, 'config.json'))) seedConfig(sb, { settings: { fontSize: 13, lineHeightPct: 100, readingWidthCols: 0, minimumContrastRatio: 1 } })
   const env = {
     ...process.env,
     SHELL: '/bin/zsh',

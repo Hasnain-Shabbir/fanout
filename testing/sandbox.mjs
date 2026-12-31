@@ -51,7 +51,7 @@ while IFS= read -r line; do
     help) echo "work   busy for 12s, then idle (status Working -> Idle, 'finished' notification)"
           echo "ask    permission prompt (status Needs input)"
           echo "bell   terminal bell (Needs input)"
-          echo "md     markdown inside a code fence (markdown styling + copy button)"
+          echo "md     markdown inside a code fence (plain terminal text)"
           echo "diff   a diff code block (red/green)"
           echo "link   file:line links (clickable)"
           echo "long   very long lines (reading width)"

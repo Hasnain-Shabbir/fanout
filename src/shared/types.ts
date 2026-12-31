@@ -93,8 +93,6 @@ export interface Settings {
   readingWidthCols: number
   /** xterm minimumContrastRatio: 1 = off, up to 21 (4.5 = WCAG AA). Lifts dim text without recolouring everything. Applies live. */
   minimumContrastRatio: number
-  /** Colour raw markdown in Claude's output (headings, **bold**, `code`, diff blocks) and add a copy button on code fences. Colour only; no text changes. Claude terminals only. Applies live. */
-  markdownStyling: boolean
   /** The Files editor. Both apply live. */
   editorWordWrap: boolean
   editorAutoSave: boolean
@@ -336,7 +334,6 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalTheme: 'midnight',
   readingWidthCols: 110,
   minimumContrastRatio: 4.5,
-  markdownStyling: true,
   editorWordWrap: false,
   editorAutoSave: false,
   keybindings: {},

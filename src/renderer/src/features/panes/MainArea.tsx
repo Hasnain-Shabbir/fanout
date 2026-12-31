@@ -214,7 +214,6 @@ export function MainArea({ m }: { m: AppModel }) {
                 appTheme={config.settings.appTheme}
                 readingWidthCols={config.settings.readingWidthCols}
                 minimumContrastRatio={config.settings.minimumContrastRatio}
-                markdownStyling={config.settings.markdownStyling && t.kind === 'claude'}
                 promptEdit={t.kind === 'claude'}
                 terminalKeys={config.settings.terminalKeys}
               />

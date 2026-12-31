@@ -46,7 +46,7 @@ In a Claude tab of the sandbox, type `help`:
 | `work` | Spinner for 12 s, then done (Working → Idle, "finished" notification) |
 | `ask` | A permission prompt (Needs input) |
 | `bell` | A terminal bell (Needs input) |
-| `md` | Markdown in a code fence (markdown styling, copy button) |
+| `md` | Markdown in a code fence (plain terminal text) |
 | `diff` | A diff code block |
 | `link` | `file:line` links, one of which must not be clickable |
 | `long` | Very long lines (reading width) |

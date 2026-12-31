@@ -157,16 +157,8 @@ describe('terminal appearance settings', () => {
     expect(sanitizeSettings({ minimumContrastRatio: 'high' }).errors.minimumContrastRatio).toBeTruthy()
     expect(sanitizeSettings({ minimumContrastRatio: Infinity }).errors.minimumContrastRatio).toBeTruthy()
   })
-  it('markdown styling is a boolean, on by default', () => {
-    expect(DEFAULT_SETTINGS.markdownStyling).toBe(true)
-    expect(sanitizeSettings({ markdownStyling: true }).value.markdownStyling).toBe(true)
-    const bad = sanitizeSettings({ markdownStyling: 'yes' })
-    expect(bad.errors.markdownStyling).toBeTruthy()
-    expect(bad.value.markdownStyling).toBe(true)
-  })
   it('an old settings object without the new fields gets the defaults', () => {
     const v = sanitizeSettings({ fontSize: 15 }).value
-    expect(v.markdownStyling).toBe(true)
     expect(v.readingWidthCols).toBe(110)
     expect(v.minimumContrastRatio).toBe(4.5)
   })
