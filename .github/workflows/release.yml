@@ -34,7 +34,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dmg-${{ matrix.arch }}
           path: dist/*.dmg
