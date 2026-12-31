@@ -5,6 +5,9 @@ import { Ico, StatusBadge } from '../../components/ui/primitives'
 import { annotateWordDiff, parsePatch } from '../../lib/diff'
 import { languageFor } from '../../lib/syntax'
 import { UnifiedLine } from '../diff/DiffLines'
+import { FlowNav, flowsWithRest } from './FlowNav'
+import { FlowStepHead } from './FlowStepHead'
+import { useFlows } from './useFlows'
 import { useReview } from './useReview'
 
 const MAX_LINES = 3000
@@ -23,6 +26,9 @@ export function ReviewView({ projectId, path, label, needsCount, onClose, onAtte
 }) {
   const { mode, setMode, summary, files, current, selected, setSelected, patch, error, step, toggleMark } = useReview(projectId, path)
   const [showAll, setShowAll] = useState(false)
+  const [byFlow, setByFlow] = useState(false)
+  const [flowAt, setFlowAt] = useState(0)
+  const { flows: view, building, error: flowError, build } = useFlows(projectId, path, mode, summary)
   const root = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLElement>(null)
 
@@ -39,12 +45,35 @@ export function ReviewView({ projectId, path, label, needsCount, onClose, onAtte
 
   const lines = useMemo(() => (patch ? annotateWordDiff(parsePatch(patch.patch)) : []), [patch])
   const done = files.filter((f) => f.reviewed).length
-  const at = files.findIndex((f) => f.path === selected)
   const lang = current ? languageFor(current.path) : null
+  const flows = useMemo(() => (byFlow && view ? flowsWithRest(view) : []), [byFlow, view])
+  const flowIndex = Math.min(flowAt, Math.max(0, flows.length - 1))
+  const flow = flows[flowIndex]
+  const reviewed = new Set(files.filter((f) => f.reviewed).map((f) => f.path))
+  /** What Next and Previous walk. */
+  const order = flow ? flow.steps.map((s) => s.path) : files.map((f) => f.path)
+  const pos = order.indexOf(selected ?? '')
+
+  const openFlow = (i: number) => {
+    setFlowAt(i)
+    const steps = flows[i]?.steps ?? []
+    const first = steps.find((s) => !reviewed.has(s.path)) ?? steps[0]
+    if (first) setSelected(first.path)
+  }
+  const group = async () => {
+    const built = await build()
+    if (!built) return
+    setFlowAt(0)
+    setSelected(built.flows[0]?.steps[0]?.path ?? built.other[0] ?? selected)
+  }
+  // Entering a flow (or a rebuild) puts the reader on one of its steps.
+  useEffect(() => {
+    if (flow && !order.includes(selected ?? '')) openFlow(flowIndex)
+  }, [flows]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
-    const run = { Escape: onClose, j: () => step(1), k: () => step(-1), m: () => void toggleMark() }[e.key]
+    const run = { Escape: onClose, j: () => step(1, order), k: () => step(-1, order), m: () => void toggleMark(order) }[e.key]
     if (!run) return
     e.preventDefault()
     run()
@@ -59,6 +88,10 @@ export function ReviewView({ projectId, path, label, needsCount, onClose, onAtte
           <button type="button" className={mode === 'branch' ? 'on' : ''} data-testid="review-mode-branch" onClick={() => setMode('branch')}>Whole branch</button>
           <button type="button" className={mode === 'changes' ? 'on' : ''} data-testid="review-mode-changes" onClick={() => setMode('changes')}>Uncommitted</button>
         </div>
+        <div className="seg" role="group" aria-label="How to read it">
+          <button type="button" className={byFlow ? 'on' : ''} data-testid="review-by-flow" onClick={() => setByFlow(true)}>By flow</button>
+          <button type="button" className={byFlow ? '' : 'on'} data-testid="review-by-file" onClick={() => setByFlow(false)}>By file</button>
+        </div>
         <span className="review-space" />
         {needsCount > 0 && (
           <button type="button" className="review-needs" data-testid="review-attention" onClick={onAttention}>
@@ -69,6 +102,10 @@ export function ReviewView({ projectId, path, label, needsCount, onClose, onAtte
       </header>
       <div className="review-body">
         <nav className="review-files" ref={list} aria-label="Changed files">
+          {byFlow ? (
+            <FlowNav view={view} flows={flows} at={flowIndex} files={files} selected={selected} building={building} error={flowError} onFlow={openFlow} onSelect={setSelected} onBuild={() => void group()} />
+          ) : (
+          <>
           <div className="review-progress" data-testid="review-progress">
             {done} of {files.length} reviewed{summary?.baseLabel ? ` · against ${summary.baseLabel}` : ''}
             <progress value={done} max={files.length || 1} />
@@ -92,14 +129,17 @@ export function ReviewView({ projectId, path, label, needsCount, onClose, onAtte
           })}
           {summary && files.length === 0 && <div className="hint indent" data-testid="review-empty">{mode === 'changes' ? 'No uncommitted changes.' : 'Nothing differs from the base branch.'}</div>}
           {summary?.truncated && <div className="hint indent err-text">Showing the first files only: this review is not complete.</div>}
+          </>
+          )}
         </nav>
         <main className="review-main">
           {error && <pre className="err" data-testid="review-error">{error}</pre>}
+          {flow && <FlowStepHead flow={flow} selected={selected} reviewed={reviewed} />}
           {current && (
             <div className="review-title">
               <StatusBadge status={current.status} />
               <span>{current.oldPath ? `${current.oldPath} → ` : ''}{current.path}</span>
-              <span className="review-pos">File {at + 1} of {files.length}</span>
+              <span className="review-pos">{flow ? 'Step' : 'File'} {pos + 1} of {order.length}</span>
             </div>
           )}
           <div className="review-lines" data-testid="review-lines" key={selected}>
@@ -114,9 +154,9 @@ export function ReviewView({ projectId, path, label, needsCount, onClose, onAtte
             {patch?.truncated && <div className="hint indent err-text">This diff is larger than 1 MB; the rest is cut off.</div>}
           </div>
           <footer className="review-foot">
-            <button type="button" className="mini" data-testid="review-prev" disabled={at <= 0} onClick={() => step(-1)}>Previous · K</button>
-            <button type="button" className="mini" data-testid="review-next" disabled={at >= files.length - 1} onClick={() => step(1)}>Next · J</button>
-            <button type="button" className="mini review-mark" data-testid="review-mark" disabled={!current} onClick={() => void toggleMark()}>
+            <button type="button" className="mini" data-testid="review-prev" disabled={pos <= 0} onClick={() => step(-1, order)}>Previous · K</button>
+            <button type="button" className="mini" data-testid="review-next" disabled={pos >= order.length - 1} onClick={() => step(1, order)}>Next · J</button>
+            <button type="button" className="mini review-mark" data-testid="review-mark" disabled={!current} onClick={() => void toggleMark(order)}>
               {current?.reviewed ? 'Unmark' : 'Mark reviewed'} · M
             </button>
           </footer>

@@ -1,5 +1,5 @@
 // Focused review: covers the window, lists risky files first, keeps marks until a file changes, and kills nothing.
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { addProjectAndWorktree, check, closeApp, failed, launch, makeSandbox, ptyChildren, settledPtyCount, waitTerm } from './harness.mjs'
 
@@ -52,6 +52,31 @@ try {
   await page.click('[data-testid="review-mode-changes"]')
   await page.waitForSelector(`${file('models/cart.py')}[data-reviewed="false"]`)
   check('a changed file loses its mark', true)
+
+  // The fake claude answers with one flow that also names a file that did not change.
+  writeFileSync(join(wt, '.env.local'), 'TOKEN=do-not-send\n')
+  const stepOf = (path) => ({ path, title: `About ${path}`, what: 'w', input: 'in', output: 'out' })
+  writeFileSync(join(sb.root, 'flows.json'), JSON.stringify({ is_error: false, structured_output: { flows: [{ title: 'Add to cart', steps: [stepOf('models/cart.py'), stepOf('made/up.py'), stepOf('package.json')] }] }, modelUsage: { m: { inputTokens: 7000, outputTokens: 400 } } }) + '\n')
+  await page.click('[data-testid="review-by-flow"]')
+  await page.click('[data-testid="flow-build"]')
+  await page.waitForSelector('[data-testid="flow-step-models/cart.py"]')
+  const steps = () => page.locator('.flow-steps button').evaluateAll((b) => b.map((x) => x.dataset.testid.replace('flow-step-', '')))
+  check('only changed files become steps, in Claude\'s order', (await steps()).join() === 'models/cart.py,package.json', (await steps()).join())
+  check('a new grouping opens at its first step', (await page.getAttribute('.flow-steps button.sel', 'data-testid')) === 'flow-step-models/cart.py')
+  check('the step says what it does', (await page.textContent('[data-testid="flow-step-head"]')).includes('About models/cart.py'))
+  check('the token cost is shown', (await page.textContent('[data-testid="flow-cost"]')).includes('7k tokens'))
+  const sent = readFileSync(join(sb.root, 'flow-prompt.log'), 'utf8')
+  check('diffs are sent, secrets by name only', sent.includes('class Cart') && sent.includes('.env.local') && !sent.includes('do-not-send'), sent.slice(0, 300))
+  await page.click('[data-testid="flow-rest"]')
+  check('files in no flow are all listed', (await steps()).includes('notes.md') && (await steps()).includes('.env.local'), (await steps()).join())
+
+  writeFileSync(join(wt, 'models/cart.py'), 'class Cart: total = 1\n')
+  await page.click('[data-testid="review-by-file"]')
+  await page.click('[data-testid="review-mode-branch"]')
+  await page.click('[data-testid="review-mode-changes"]')
+  await page.click('[data-testid="review-by-flow"]')
+  await page.waitForFunction(() => document.querySelector('[data-testid="flow-cost"]')?.textContent?.includes('code changed'))
+  check('flows from before a change say so', true)
 } catch (e) {
   check(`unexpected error: ${e.message}`, false)
 } finally {

@@ -251,6 +251,12 @@ New sessions always open in the focused pane's worktree. The layout is not saved
 
 These are read-only tabs that sit next to your terminals. None of them has a terminal behind it and none can change your repo.
 
+### Review by flow
+
+Open a review (⇧⌘R), choose **By flow** and click **Group into flows**. Claude reads the changed file names and shortened diffs and groups the files by what they do, in the order the code runs. Each step says what changed, what comes in and what goes out. **J** and **K** move between steps and **M** marks one reviewed. Changed files that fit no flow are under **Other changes**.
+
+It is one call on your account, only when you click, and the screen shows how many tokens it used. Secret-looking files (such as `.env` or keys) and lock files are sent by name only. Claude can be wrong about what a step does, so check the diff.
+
 ### Changes (diff) tab: ⇧⌘D
 
 ![Diff, unified](screenshots/06-diff-unified-vscode-colours.png)
